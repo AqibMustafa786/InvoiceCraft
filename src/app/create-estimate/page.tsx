@@ -17,7 +17,7 @@ import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { sendDocumentByEmail } from '@/app/actions';
-import { DocumentTemplateSelector } from '@/components/document-template-selector';
+import { DocumentTemplateSelector, getTemplateCategories } from '@/components/document-template-selector';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -285,9 +285,11 @@ export default function CreateEstimatePage() {
   const [isSendingEmail, setIsSendingEmail] = useState(false);
   const { toast } = useToast();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [selectedTemplateCategory, setSelectedTemplateCategory] = useState<string>('All');
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const estimateTemplateCategories = useMemo(() => getTemplateCategories('estimate'), []);
 
   const { firestore } = useFirebase();
   const router = useRouter();
@@ -701,6 +703,12 @@ export default function CreateEstimatePage() {
         isSavingPdf={isSavingPdf}
         isTemplatesOpen={isSidebarOpen}
         onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        templateCategories={estimateTemplateCategories}
+        selectedTemplateCategory={selectedTemplateCategory}
+        onSelectTemplateCategory={(cat) => {
+          setSelectedTemplateCategory(cat);
+          setIsSidebarOpen(true);
+        }}
         onSaveDraft={() => handleSaveDraft(false)}
         onSavePdf={handleSavePdf}
         onPrint={handlePrint}
@@ -708,7 +716,7 @@ export default function CreateEstimatePage() {
         moreMenuItems={
           <>
             <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-              <Brush className="mr-2 h-4 w-4" /> Change Template
+              <Brush className="mr-2 h-4 w-4" /> Templates
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handlePrint} disabled={!document}>
               <Printer className="mr-2 h-4 w-4" /> Print Preview
@@ -792,6 +800,8 @@ export default function CreateEstimatePage() {
                         onSelectTemplate={(template) => setDocument(prev => prev ? ({ ...prev, template }) : null)}
                         documentType="estimate"
                         category={document!.category}
+                        selectedCategory={selectedTemplateCategory}
+                        onSelectCategory={setSelectedTemplateCategory}
                       />
                     </ScrollArea>
                   </div>

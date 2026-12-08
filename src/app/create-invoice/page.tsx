@@ -15,7 +15,7 @@ import { useFirebase, useMemoFirebase } from '@/firebase';
 import { doc, serverTimestamp, Timestamp, collection, getDoc } from 'firebase/firestore';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 import { useDoc } from '@/firebase/firestore/use-doc';
-import { DocumentTemplateSelector } from '@/components/document-template-selector';
+import { DocumentTemplateSelector, getTemplateCategories } from '@/components/document-template-selector';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -373,9 +373,11 @@ export default function CreateInvoicePage() {
   const [textColor, setTextColor] = useState<string>('#374151');
   const [isUploading, setIsUploading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [selectedTemplateCategory, setSelectedTemplateCategory] = useState<string>('All');
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const invoiceTemplateCategories = useMemo(() => getTemplateCategories('invoice'), []);
   const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -846,13 +848,19 @@ export default function CreateInvoicePage() {
         isSavingPdf={isSavingPdf}
         isTemplatesOpen={isSidebarOpen}
         onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        templateCategories={invoiceTemplateCategories}
+        selectedTemplateCategory={selectedTemplateCategory}
+        onSelectTemplateCategory={(cat) => {
+          setSelectedTemplateCategory(cat);
+          setIsSidebarOpen(true);
+        }}
         onSaveDraft={() => handleSaveDraft(false)}
         onSavePdf={handleSavePdf}
         onPrint={handlePrint}
         moreMenuItems={
           <>
             <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-              <Brush className="mr-2 h-4 w-4" /> Change Template
+              <Brush className="mr-2 h-4 w-4" /> Templates
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" /> Print Preview
@@ -942,6 +950,8 @@ export default function CreateInvoicePage() {
                         }}
                         documentType="invoice"
                         category={invoice.category}
+                        selectedCategory={selectedTemplateCategory}
+                        onSelectCategory={setSelectedTemplateCategory}
                       />
                     </ScrollArea>
                   </div>

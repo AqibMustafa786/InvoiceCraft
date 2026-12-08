@@ -7,11 +7,17 @@ import { Badge } from '@/components/ui/badge';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   ArrowLeft,
   Brush,
+  Check,
+  ChevronDown,
   Download,
   Loader2,
   MoreVertical,
@@ -19,6 +25,7 @@ import {
   Save,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { TemplateCategoryOption } from '@/components/document-template-selector';
 
 interface BuilderHeaderProps {
   title: string;
@@ -29,6 +36,9 @@ interface BuilderHeaderProps {
   isSavingPdf?: boolean;
   isTemplatesOpen?: boolean;
   onToggleTemplates?: () => void;
+  templateCategories?: TemplateCategoryOption[];
+  selectedTemplateCategory?: string;
+  onSelectTemplateCategory?: (category: string) => void;
   onSaveDraft: () => void | Promise<void>;
   onSavePdf: () => void | Promise<void>;
   onPrint: () => void;
@@ -45,6 +55,9 @@ export function BuilderHeader({
   isSavingPdf = false,
   isTemplatesOpen = false,
   onToggleTemplates,
+  templateCategories,
+  selectedTemplateCategory = 'All',
+  onSelectTemplateCategory,
   onSaveDraft,
   onSavePdf,
   onPrint,
@@ -52,6 +65,7 @@ export function BuilderHeader({
   disabled = false,
 }: BuilderHeaderProps) {
   const isBusy = disabled || isSavingDraft || isSavingPdf;
+  const totalTemplatesCount = templateCategories?.reduce((acc, c) => acc + c.count, 0) || 0;
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border/60 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 shadow-sm print-hide">
@@ -102,21 +116,88 @@ export function BuilderHeader({
 
         {/* Right: Enterprise SaaS Action Bar */}
         <div className="flex items-center gap-2 shrink-0">
-          {onToggleTemplates && (
+          {/* Templates Category Dropdown right next to Save Draft */}
+          {templateCategories && templateCategories.length > 0 && onSelectTemplateCategory ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant={isTemplatesOpen ? 'secondary' : 'outline'}
+                  size="sm"
+                  className={cn(
+                    'h-9 px-3 text-xs font-medium rounded-lg border-border/60 transition-all',
+                    isTemplatesOpen && 'border-primary/40 bg-primary/10 text-primary'
+                  )}
+                >
+                  <Brush className="mr-1.5 h-3.5 w-3.5" />
+                  <span>Templates</span>
+                  <ChevronDown className="ml-1.5 h-3.5 w-3.5 opacity-60" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60 p-0">
+                <DropdownMenuLabel className="text-xs font-semibold px-3 py-2 text-muted-foreground">
+                  Template Categories
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator className="my-0" />
+                <ScrollArea className="max-h-72">
+                  <div className="p-1">
+                    <DropdownMenuItem
+                      onClick={() => onSelectTemplateCategory('All')}
+                      className="flex items-center justify-between text-xs cursor-pointer rounded-md"
+                    >
+                      <span className="flex items-center gap-2 font-medium">
+                        <Check
+                          className={cn(
+                            'h-3.5 w-3.5 text-primary',
+                            selectedTemplateCategory === 'All' && isTemplatesOpen ? 'opacity-100' : 'opacity-0'
+                          )}
+                        />
+                        All Templates
+                      </span>
+                      <Badge variant="secondary" className="text-[10px] h-4 px-1.5">
+                        {totalTemplatesCount}
+                      </Badge>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    {templateCategories.map((cat) => (
+                      <DropdownMenuItem
+                        key={cat.name}
+                        onClick={() => onSelectTemplateCategory(cat.name)}
+                        className="flex items-center justify-between text-xs cursor-pointer rounded-md"
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <Check
+                            className={cn(
+                              'h-3.5 w-3.5 text-primary shrink-0',
+                              selectedTemplateCategory === cat.name && isTemplatesOpen ? 'opacity-100' : 'opacity-0'
+                            )}
+                          />
+                          <span className="truncate">{cat.name}</span>
+                        </span>
+                        <Badge variant="outline" className="text-[10px] h-4 px-1.5 ml-2 shrink-0">
+                          {cat.count}
+                        </Badge>
+                      </DropdownMenuItem>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : onToggleTemplates ? (
             <Button
               type="button"
               onClick={onToggleTemplates}
               variant={isTemplatesOpen ? 'secondary' : 'outline'}
               size="sm"
               className={cn(
-                'h-9 px-3 text-xs font-medium rounded-lg border-border/60 hidden md:inline-flex transition-all',
+                'h-9 px-3 text-xs font-medium rounded-lg border-border/60 transition-all',
                 isTemplatesOpen && 'border-primary/40 bg-primary/10 text-primary'
               )}
             >
               <Brush className="mr-1.5 h-3.5 w-3.5" />
-              Templates
+              <span>Templates</span>
             </Button>
-          )}
+          ) : null}
 
           <div className="flex items-center bg-muted/40 p-1 rounded-lg border border-border/60">
             <Button

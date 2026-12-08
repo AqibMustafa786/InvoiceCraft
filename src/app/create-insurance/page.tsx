@@ -607,7 +607,7 @@ export default function CreateInsurancePage() {
         moreMenuItems={
           <>
             <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-              <Brush className="mr-2 h-4 w-4" /> Change Template
+              <Brush className="mr-2 h-4 w-4" /> Templates
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" /> Print Preview

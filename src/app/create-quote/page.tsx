@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { Quote, LineItem, Estimate } from '@/lib/types';
 import { DocumentForm } from '@/components/document-form';
 import { ClientDocumentPreview } from '@/components/document-preview';
 import { Button } from '@/components/ui/button';
-import { Printer, FilePlus, LayoutDashboard, Edit, Share2, Mail, Loader2, MoreVertical, Brush } from 'lucide-react';
+import { Printer, FilePlus, LayoutDashboard, Edit, Share2, Mail, Loader2, MoreVertical, Brush, X } from 'lucide-react';
 import { addDays, isValid } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -31,6 +31,9 @@ import { useUserAuth } from '@/context/auth-provider';
 import { getCollectionPath } from '@/lib/data-helper';
 import { BuilderHeader } from '@/components/builder-header';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
+import { DocumentTemplateSelector, getTemplateCategories } from '@/components/document-template-selector';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { motion, AnimatePresence } from 'framer-motion';
 
 const QUOTES_COLLECTION = 'quotes';
 
@@ -127,8 +130,10 @@ export default function CreateQuotePage() {
   const router = useRouter();
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [selectedTemplateCategory, setSelectedTemplateCategory] = useState<string>('All');
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const quoteTemplateCategories = useMemo(() => getTemplateCategories('quote'), []);
   const searchParams = useSearchParams();
 
   const draftId = searchParams.get('draftId');
@@ -390,6 +395,12 @@ export default function CreateQuotePage() {
         isSavingPdf={isSavingPdf}
         isTemplatesOpen={isSidebarOpen}
         onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        templateCategories={quoteTemplateCategories}
+        selectedTemplateCategory={selectedTemplateCategory}
+        onSelectTemplateCategory={(cat) => {
+          setSelectedTemplateCategory(cat);
+          setIsSidebarOpen(true);
+        }}
         onSaveDraft={() => handleSaveDraft(false)}
         onSavePdf={handleSavePdf}
         onPrint={handlePrint}
@@ -406,7 +417,7 @@ export default function CreateQuotePage() {
               Email
             </DropdownMenuItem>
             <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-              <Brush className="mr-2 h-4 w-4" /> Change Template
+              <Brush className="mr-2 h-4 w-4" /> Templates
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
@@ -422,11 +433,15 @@ export default function CreateQuotePage() {
       />
       <div className="container mx-auto p-4 md:px-8 pt-6">
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <div className="lg:col-span-1">
+        <div className="flex gap-4">
+          <motion.div
+            animate={{ width: isSidebarOpen ? '35%' : '50%' }}
+            transition={{ duration: 0.3 }}
+            className="transition-all"
+          >
             <div className="space-y-6">
               <div>
-                <h2 className="text-2xl font-bold font-headline mb-4 text-center lg:text-left">Fill in Details</h2>
+                <h2 className="text-xl font-semibold tracking-tight mb-4 text-center lg:text-left">Fill in Details</h2>
                 <DocumentForm
                   document={document}
                   setDocument={setDocument as React.Dispatch<React.SetStateAction<Estimate | Quote>>}
@@ -441,13 +456,49 @@ export default function CreateQuotePage() {
                 />
               </div>
             </div>
-          </div>
-          <div className="lg:col-span-1">
+          </motion.div>
+          <motion.div
+            animate={{ width: isSidebarOpen ? '35%' : '50%' }}
+            transition={{ duration: 0.3 }}
+            className="transition-all"
+          >
             <div className="sticky top-24">
-              <h2 className="text-2xl font-bold font-headline mb-6">Live Preview</h2>
-              <ClientDocumentPreview document={document as Quote} accentColor={accentColor} plan={userProfile?.plan || 'free'} />
+              <h2 className="text-xl font-semibold tracking-tight mb-4">Live Preview</h2>
+              <ClientDocumentPreview document={document as Quote} accentColor={accentColor} backgroundColor={backgroundColor} textColor={textColor} plan={userProfile?.plan || 'free'} />
             </div>
-          </div>
+          </motion.div>
+          <AnimatePresence>
+            {isSidebarOpen && (
+              <motion.div
+                initial={{ width: 0, opacity: 0 }}
+                animate={{ width: '30%', opacity: 1 }}
+                exit={{ width: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: 'easeInOut' }}
+                className="relative"
+              >
+                <div className="h-full sticky top-24">
+                  <div className="h-full w-full bg-card rounded-xl p-4 overflow-hidden">
+                    <div className="flex justify-between items-center mb-4">
+                      <h2 className="text-xl font-semibold tracking-tight">Templates</h2>
+                      <Button onClick={() => setIsSidebarOpen(false)} variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <ScrollArea className="h-[calc(100vh-12rem)]">
+                      <DocumentTemplateSelector
+                        selectedTemplate={document.template}
+                        onSelectTemplate={(template) => setDocument(prev => prev ? ({ ...prev, template }) : null)}
+                        documentType="quote"
+                        category={document.category}
+                        selectedCategory={selectedTemplateCategory}
+                        onSelectCategory={setSelectedTemplateCategory}
+                      />
+                    </ScrollArea>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       </div>
       {document && <PrintableDocument doc={document as Quote} accentColor={accentColor} />}
