@@ -484,7 +484,7 @@ export default function CreateQuotePage() {
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
-                    <ScrollArea className="h-[calc(100vh-12rem)]">
+                    <div className="h-[calc(100vh-12rem)] overflow-y-auto overflow-x-hidden pr-1">
                       <DocumentTemplateSelector
                         selectedTemplate={document.template}
                         onSelectTemplate={(template) => setDocument(prev => prev ? ({ ...prev, template }) : null)}
@@ -493,7 +493,7 @@ export default function CreateQuotePage() {
                         selectedCategory={selectedTemplateCategory}
                         onSelectCategory={setSelectedTemplateCategory}
                       />
-                    </ScrollArea>
+                    </div>
                   </div>
                 </div>
               </motion.div>

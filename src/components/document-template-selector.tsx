@@ -1,12 +1,18 @@
 'use client';
 
-import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import type { EstimateCategory, InvoiceCategory } from '@/lib/types';
 import { useState, useMemo, useEffect } from 'react';
 import { allTemplates, Template } from '@/lib/template-data';
 import { TemplateCard } from './templates/template-card';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { Search } from 'lucide-react';
 
 export interface TemplateCategoryOption {
@@ -110,63 +116,48 @@ export function DocumentTemplateSelector({
   }, [filteredTemplates]);
 
   return (
-    <div className="space-y-4">
-      <div className="sticky top-0 z-10 bg-card pt-1 pb-2 space-y-2.5">
+    <div className="w-full max-w-full space-y-4 overflow-x-hidden">
+      <div className="sticky top-0 z-10 bg-card pt-1 pb-3 space-y-2.5 border-b border-border/40">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search templates..."
-            className="pl-9 h-9 text-xs"
+            className="pl-9 h-9 text-xs w-full"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
 
-        {/* Category filter pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-          <button
-            type="button"
-            onClick={() => handleCategoryChange('All')}
-            className={cn(
-              'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all',
-              activeCategory === 'All'
-                ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                : 'bg-muted/40 text-muted-foreground border-border/60 hover:bg-muted hover:text-foreground'
-            )}
-          >
-            All
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.name}
-              type="button"
-              onClick={() => handleCategoryChange(cat.name)}
-              className={cn(
-                'shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all',
-                activeCategory === cat.name
-                  ? 'bg-primary text-primary-foreground border-primary shadow-sm'
-                  : 'bg-muted/40 text-muted-foreground border-border/60 hover:bg-muted hover:text-foreground'
-              )}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
+        <Select value={activeCategory} onValueChange={handleCategoryChange}>
+          <SelectTrigger className="h-9 text-xs w-full">
+            <SelectValue placeholder="All Categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="All" className="text-xs font-medium">
+              All Categories
+            </SelectItem>
+            {categories.map((cat) => (
+              <SelectItem key={cat.name} value={cat.name} className="text-xs">
+                {cat.name} ({cat.count})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {groupedTemplates.length > 0 ? (
-        <div className="space-y-6 pb-4">
+        <div className="space-y-6 pb-6">
           {groupedTemplates.map(([catName, templates]) => (
-            <div key={catName} className="space-y-2.5">
+            <div key={catName} className="space-y-3">
               <div className="flex items-center justify-between border-b border-border/50 pb-1.5">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
                   {catName}
                 </h3>
-                <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-medium">
+                <Badge variant="secondary" className="text-[10px] h-4 px-1.5 font-medium shrink-0">
                   {templates.length}
                 </Badge>
               </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-3">
+              <div className="flex flex-col gap-4">
                 {templates.map((template) => (
                   <TemplateCard
                     key={`${template.id}-${template.toolType}`}

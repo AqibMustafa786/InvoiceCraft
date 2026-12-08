@@ -942,7 +942,7 @@ export default function CreateInvoicePage() {
                         <X className="h-4 w-4" />
                       </Button>
                     </div>
-                    <ScrollArea className="h-[calc(100vh-12rem)]">
+                    <div className="h-[calc(100vh-12rem)] overflow-y-auto overflow-x-hidden pr-1">
                       <DocumentTemplateSelector
                         selectedTemplate={invoice.template}
                         onSelectTemplate={(templateId: string) => {
@@ -953,7 +953,7 @@ export default function CreateInvoicePage() {
                         selectedCategory={selectedTemplateCategory}
                         onSelectCategory={setSelectedTemplateCategory}
                       />
-                    </ScrollArea>
+                    </div>
                   </div>
                 </div>
               </motion.div>
