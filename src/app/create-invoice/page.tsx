@@ -32,6 +32,8 @@ import { checkUsageLimit } from '@/lib/limits';
 import { getCollectionPath } from '@/lib/data-helper';
 import { UpgradeModal } from '@/components/upgrade-modal';
 import { hasAccess } from '@/lib/permissions';
+import { BuilderHeader } from '@/components/builder-header';
+import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 
 const INVOICES_COLLECTION = 'invoices';
 const CLIENTS_COLLECTION = 'clients';
@@ -372,6 +374,8 @@ export default function CreateInvoicePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
   const { toast } = useToast();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -580,93 +584,124 @@ export default function CreateInvoicePage() {
 
 
 
-  const handleSaveDraft = async () => {
-    if (!invoice || !firestore || !user || !originalInvoice) return;
+  const handleSaveDraft = async (silent = false): Promise<boolean> => {
+    if (!invoice || !firestore || !user || !originalInvoice) return false;
+    if (!silent) setIsSavingDraft(true);
 
-    const isNew = !searchParams.get('draftId');
+    try {
+      const isNew = !searchParams.get('draftId');
+      const newId = isNew ? generateNewId(invoice) : invoice.id;
 
-    const newId = isNew ? generateNewId(invoice) : invoice.id;
+      const changes = diff(originalInvoice, invoice);
+      const existingLog = normalizeAuditLog(invoice.auditLog);
 
-    const changes = diff(originalInvoice, invoice);
-    const existingLog = normalizeAuditLog(invoice.auditLog);
+      let updatedAuditLog: AuditLogEntry[] = [...existingLog];
 
-    let updatedAuditLog: AuditLogEntry[] = [...existingLog];
+      if (changes.length > 0) {
+        const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
+        const newAuditLogEntry: AuditLogEntry = {
+          id: crypto.randomUUID(),
+          action: isNew ? 'created' : 'updated',
+          timestamp: new Date(),
+          user: { name: user.displayName || user.email, email: user.email },
+          version: newVersion,
+          changes: changes
+        };
+        updatedAuditLog.push(newAuditLogEntry);
+      }
 
-    if (changes.length > 0) {
-      const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
-      const newAuditLogEntry: AuditLogEntry = {
-        id: crypto.randomUUID(),
-        action: isNew ? 'created' : 'updated',
-        timestamp: new Date(),
-        user: { name: user.displayName || user.email, email: user.email },
-        version: newVersion,
-        changes: changes
+      const safeTimestamp = (value: any): Timestamp | null => {
+        if (!value) return null;
+        if (value instanceof Timestamp) return value;
+        const d = value.toDate ? value.toDate() : new Date(value);
+        return isValid(d) ? Timestamp.fromDate(d) : null;
       };
-      updatedAuditLog.push(newAuditLogEntry);
-    }
 
-    const safeTimestamp = (value: any): Timestamp | null => {
-      if (!value) return null;
-      if (value instanceof Timestamp) return value;
-      const d = value.toDate ? value.toDate() : new Date(value);
-      return isValid(d) ? Timestamp.fromDate(d) : null;
-    };
+      const draftToSave: any = {
+        ...processedInvoice,
+        id: newId,
+        userId: user.uid,
+        companyId: companyId || user.uid,
+        client: {
+          ...invoice.client,
+          clientId: invoice.client.clientId || null, // Ensure clientId is saved cleanly without undefined
+        },
+        updatedAt: serverTimestamp(),
+        auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
+        invoiceDate: safeTimestamp(invoice.invoiceDate),
+        dueDate: toDateSafe(invoice.dueDate),
+        accentColor: invoice.accentColor || accentColor,
+        backgroundColor: invoice.backgroundColor || backgroundColor,
+        textColor: invoice.textColor || textColor,
+        createdAt: safeTimestamp(invoice.createdAt) || Timestamp.now(),
+      };
 
-    const draftToSave: any = {
-      ...processedInvoice,
-      id: newId,
-      userId: user.uid,
-      companyId: companyId || null, // Can be null for free users
-      client: {
-        ...invoice.client,
-        clientId: invoice.client.clientId || null, // Ensure clientId is saved cleanly without undefined
-      },
-      updatedAt: serverTimestamp(),
-      auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
-      invoiceDate: safeTimestamp(invoice.invoiceDate),
-      dueDate: toDateSafe(invoice.dueDate),
-      accentColor: invoice.accentColor || accentColor,
-      backgroundColor: invoice.backgroundColor || backgroundColor,
-      textColor: invoice.textColor || textColor,
-      createdAt: safeTimestamp(invoice.createdAt) || Timestamp.now(),
-    };
+      const dateCategories = ['construction', 'medical', 'photography', 'rental'];
+      dateCategories.forEach(cat => {
+        if ((invoice as any)[cat]) {
+          draftToSave[cat] = { ...(invoice as any)[cat] };
+          Object.keys(draftToSave[cat]).forEach(key => {
+            if (key.toLowerCase().includes('date')) {
+              const dateVal = draftToSave[cat][key];
+              draftToSave[cat][key] = safeTimestamp(dateVal);
+            }
+          });
+        }
+      });
 
-    const dateCategories = ['construction', 'medical', 'photography', 'rental'];
-    dateCategories.forEach(cat => {
-      if ((invoice as any)[cat]) {
-        draftToSave[cat] = { ...(invoice as any)[cat] };
-        Object.keys(draftToSave[cat]).forEach(key => {
-          if (key.toLowerCase().includes('date')) {
-            const dateVal = draftToSave[cat][key];
-            draftToSave[cat][key] = safeTimestamp(dateVal);
-          }
+      // RESOLVE PATH DYNAMICALLY
+      const profileForPath = userProfile ? { ...userProfile, uid: user.uid, plan: userProfile.plan || 'free' } : { uid: user.uid, plan: 'free' };
+      const collectionPath = getCollectionPath(profileForPath, INVOICES_COLLECTION);
+      if (!collectionPath) {
+        console.error("Could not resolve collection path");
+        return false;
+      }
+
+      // Construct full doc path
+      const docRef = doc(firestore, collectionPath, newId);
+      await setDocumentNonBlocking(docRef, draftToSave, { merge: true });
+
+      if (!silent) {
+        toast({
+          title: "Draft Saved",
+          description: "Your invoice draft has been saved to your Dashboard.",
         });
       }
-    });
 
-    // RESOLVE PATH DYNAMICALLY
-    const profileForPath = userProfile ? { ...userProfile, uid: user.uid, plan: userProfile.plan || 'free' } : { uid: user.uid, plan: 'free' };
-    const collectionPath = getCollectionPath(profileForPath, INVOICES_COLLECTION);
-    if (!collectionPath) {
-      console.error("Could not resolve collection path");
-      return;
+      const updatedInvoiceState = { ...invoice, id: newId, auditLog: updatedAuditLog };
+      setInvoice(updatedInvoiceState);
+      setOriginalInvoice(JSON.parse(JSON.stringify(updatedInvoiceState)));
+
+      if (isNew) {
+        router.push(`/create-invoice?draftId=${newId}`, { scroll: false });
+      }
+      return true;
+    } finally {
+      if (!silent) setIsSavingDraft(false);
     }
+  };
 
-    // Construct full doc path
-    const docRef = doc(firestore, collectionPath, newId);
-    await setDocumentNonBlocking(docRef, draftToSave, { merge: true });
-
-    toast({
-      title: "Draft Saved",
-      description: "Your invoice draft has been saved online.",
-    });
-
-    const updatedInvoiceState = { ...invoice, id: newId, auditLog: updatedAuditLog };
-    setInvoice(updatedInvoiceState);
-    setOriginalInvoice(JSON.parse(JSON.stringify(updatedInvoiceState)));
-
-    if (isNew) {
-      router.push(`/create-invoice?draftId=${newId}`, { scroll: false });
+  const handleSavePdf = async () => {
+    if (!processedInvoice) return;
+    setIsSavingPdf(true);
+    try {
+      await handleSaveDraft(true);
+      const fileName = buildPdfFileName(processedInvoice.invoiceNumber, processedInvoice.client?.name, 'Invoice');
+      const downloaded = await downloadDocumentPDF(processedInvoice, fileName, processedInvoice.language || 'en', userProfile?.plan || 'free');
+      if (downloaded) {
+        toast({
+          title: "PDF Saved & Downloaded",
+          description: `Saved to your Dashboard and downloaded as ${fileName}.`,
+        });
+      } else {
+        toast({
+          title: "Saved to Dashboard",
+          description: "Your invoice is saved. Opening print dialog to save PDF.",
+        });
+        window.print();
+      }
+    } finally {
+      setIsSavingPdf(false);
     }
   };
 
@@ -802,63 +837,39 @@ export default function CreateInvoicePage() {
         onClose={() => setIsUpgradeModalOpen(false)}
         featureName="Invoices"
       />
-      <header className="sticky top-0 z-20 w-full border-b bg-background/80 backdrop-blur-md supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <div className="h-8 w-1 bg-primary rounded-full hidden md:block" />
-            <div>
-              <h1 className="text-lg font-bold tracking-tight bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-transparent">Create Invoice</h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-md border border-border/50">
-              <Button
-                onClick={handleSaveDraft}
-                variant="ghost"
-                size="sm"
-                className="h-8 px-3 text-xs font-medium hover:bg-background hover:shadow-sm transition-all"
-              >
-                <Edit className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
-                Save Draft
-              </Button>
-              <div className="w-px h-4 bg-border/50 mx-1" />
-              <Button
-                onClick={handlePrint}
-                variant="ghost"
-                size="sm"
-                className="h-8 px-3 text-xs font-medium hover:bg-background hover:shadow-sm transition-all"
-              >
-                <Printer className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
-                PDF
-              </Button>
-            </div>
-
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8 ml-1 shadow-sm border-border/50 bg-background/50 hover:bg-background hover:border-primary/20 transition-all">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-                  <Brush className="mr-2 h-4 w-4" /> Change Template
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard">
-                    <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleNew}>
-                  <FilePlus className="mr-2 h-4 w-4" /> New Invoice
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-      </header >
+      <BuilderHeader
+        title="Create Invoice"
+        documentNumber={invoice.invoiceNumber}
+        status={invoice.status}
+        dashboardHref="/dashboard?tab=invoices"
+        isSavingDraft={isSavingDraft}
+        isSavingPdf={isSavingPdf}
+        isTemplatesOpen={isSidebarOpen}
+        onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        onSaveDraft={() => handleSaveDraft(false)}
+        onSavePdf={handleSavePdf}
+        onPrint={handlePrint}
+        moreMenuItems={
+          <>
+            <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+              <Brush className="mr-2 h-4 w-4" /> Change Template
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" /> Print Preview
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard?tab=invoices">
+                <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleNew}>
+              <FilePlus className="mr-2 h-4 w-4" /> New Invoice
+            </DropdownMenuItem>
+          </>
+        }
+      />
 
       <div className="container mx-auto p-4 md:p-8 pt-6">
 

@@ -29,6 +29,8 @@ import { UpgradeModal } from '@/components/upgrade-modal';
 import { checkUsageLimit } from '@/lib/limits';
 import { useUserAuth } from '@/context/auth-provider';
 import { getCollectionPath } from '@/lib/data-helper';
+import { BuilderHeader } from '@/components/builder-header';
+import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 
 const QUOTES_COLLECTION = 'quotes';
 
@@ -125,6 +127,8 @@ export default function CreateQuotePage() {
   const router = useRouter();
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
   const searchParams = useSearchParams();
 
   const draftId = searchParams.get('draftId');
@@ -209,52 +213,85 @@ export default function CreateQuotePage() {
     window.print();
   };
 
-  const handleSaveDraft = async () => {
-    if (!document || !firestore || !user || !userProfile) return;
+  const handleSaveDraft = async (silent = false): Promise<boolean> => {
+    if (!document || !firestore || !user || !userProfile) return false;
+    if (!silent) setIsSavingDraft(true);
 
-    const normalizeDate = (val: any): Timestamp | null => {
-      if (!val) return null;
-      if (val instanceof Timestamp) return val;
-      const d = val.toDate ? val.toDate() : new Date(val);
-      return isValid(d) ? Timestamp.fromDate(d) : null;
-    };
+    try {
+      const normalizeDate = (val: any): Timestamp | null => {
+        if (!val) return null;
+        if (val instanceof Timestamp) return val;
+        const d = val.toDate ? val.toDate() : new Date(val);
+        return isValid(d) ? Timestamp.fromDate(d) : null;
+      };
 
-    const effectiveCompanyId = userProfile.companyId || user.uid;
-    const draftToSave: any = {
-      ...computeSummary(document),
-      userId: user.uid,
-      companyId: effectiveCompanyId,
-      client: {
-        ...document.client,
-        clientId: document.client.clientId || null,
-      },
-      updatedAt: serverTimestamp(),
-      createdAt: document.createdAt || serverTimestamp(), // Add createdAt if it doesn't exist
-      accentColor: document.accentColor || accentColor,
-      backgroundColor: document.backgroundColor || backgroundColor,
-      textColor: document.textColor || textColor,
-    };
+      const effectiveCompanyId = userProfile.companyId || user.uid;
+      const draftToSave: any = {
+        ...computeSummary(document),
+        userId: user.uid,
+        companyId: effectiveCompanyId,
+        client: {
+          ...document.client,
+          clientId: document.client.clientId || null,
+        },
+        updatedAt: serverTimestamp(),
+        createdAt: document.createdAt || serverTimestamp(),
+        accentColor: document.accentColor || accentColor,
+        backgroundColor: document.backgroundColor || backgroundColor,
+        textColor: document.textColor || textColor,
+      };
 
-    const estimateDate = normalizeDate(document.estimateDate);
-    if (estimateDate) draftToSave.estimateDate = estimateDate;
+      const estimateDate = normalizeDate(document.estimateDate);
+      if (estimateDate) draftToSave.estimateDate = estimateDate;
 
-    const validUntilDate = normalizeDate(document.validUntilDate);
-    if (validUntilDate) draftToSave.validUntilDate = validUntilDate;
+      const validUntilDate = normalizeDate(document.validUntilDate);
+      if (validUntilDate) draftToSave.validUntilDate = validUntilDate;
 
-    const path = getCollectionPath(userProfile, QUOTES_COLLECTION);
-    if (!path) {
-      toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
-      return;
+      const path = getCollectionPath(userProfile, QUOTES_COLLECTION);
+      if (!path) {
+        toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
+        return false;
+      }
+      const docRef = doc(firestore, path, document.id);
+      await setDocumentNonBlocking(docRef, draftToSave, { merge: true });
+
+      if (!silent) {
+        toast({
+          title: "Quote Draft Saved",
+          description: "Your quote has been saved to your Dashboard.",
+        });
+      }
+      if (!searchParams.get('draftId')) {
+        router.push(`/create-quote?draftId=${document.id}`, { scroll: false });
+      }
+      return true;
+    } finally {
+      if (!silent) setIsSavingDraft(false);
     }
-    const docRef = doc(firestore, path, document.id);
-    setDocumentNonBlocking(docRef, draftToSave, { merge: true });
+  };
 
-    toast({
-      title: "Quote Draft Saved",
-      description: "Your quote draft has been saved online.",
-    });
-    if (!searchParams.get('draftId')) {
-      router.push(`/create-quote?draftId=${document.id}`, { scroll: false });
+  const handleSavePdf = async () => {
+    if (!document) return;
+    setIsSavingPdf(true);
+    try {
+      await handleSaveDraft(true);
+      const computed = computeSummary(document);
+      const fileName = buildPdfFileName(computed.estimateNumber, computed.client?.name, 'Quote');
+      const downloaded = await downloadDocumentPDF(computed, fileName, computed.language || 'en', userProfile?.plan || 'free');
+      if (downloaded) {
+        toast({
+          title: "PDF Saved & Downloaded",
+          description: `Saved to your Dashboard and downloaded as ${fileName}.`,
+        });
+      } else {
+        toast({
+          title: "Saved to Dashboard",
+          description: "Your quote is saved. Opening print dialog to save PDF.",
+        });
+        window.print();
+      }
+    } finally {
+      setIsSavingPdf(false);
     }
   };
 
@@ -344,50 +381,46 @@ export default function CreateQuotePage() {
         onClose={() => setIsUpgradeModalOpen(false)}
         featureName="Quotes"
       />
-      <div className="container mx-auto p-4 md:px-6 md:py-8">
-        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-2xl font-bold font-headline">Create Quote</h1>
-            <p className="text-sm text-muted-foreground">Fill out the form to generate your professional quote.</p>
-          </div>
-          {/* Actions Buttons */}
-          <div className="flex w-full md:w-auto items-center gap-2">
-            <Button onClick={handleSaveDraft} className="w-full md:w-auto h-8 px-3 text-xs">
-              <Edit className="mr-2 h-4 w-4" /> Save Draft
-            </Button>
-            <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto h-8 px-3 text-xs">
-              <Printer className="mr-2 h-4 w-4" /> Save as PDF
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0 h-8 w-8">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={handleNew}>
-                  <FilePlus className="mr-2 h-4 w-4" /> New
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleEmail} disabled={isSendingEmail}>
-                  {isSendingEmail ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : (<Mail className="mr-2 h-4 w-4" />)}
-                  Email
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-                  <Brush className="mr-2 h-4 w-4" /> Change Template
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard">
-                    <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleShare}>
-                  <Share2 className="mr-2 h-4 w-4" /> Share
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+      <BuilderHeader
+        title="Create Quote"
+        documentNumber={document.estimateNumber}
+        status={document.status}
+        dashboardHref="/dashboard?tab=quotes"
+        isSavingDraft={isSavingDraft}
+        isSavingPdf={isSavingPdf}
+        isTemplatesOpen={isSidebarOpen}
+        onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        onSaveDraft={() => handleSaveDraft(false)}
+        onSavePdf={handleSavePdf}
+        onPrint={handlePrint}
+        moreMenuItems={
+          <>
+            <DropdownMenuItem onClick={handleNew}>
+              <FilePlus className="mr-2 h-4 w-4" /> New Quote
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" /> Print Preview
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleEmail} disabled={isSendingEmail}>
+              {isSendingEmail ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : (<Mail className="mr-2 h-4 w-4" />)}
+              Email
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+              <Brush className="mr-2 h-4 w-4" /> Change Template
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard?tab=quotes">
+                <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleShare}>
+              <Share2 className="mr-2 h-4 w-4" /> Share
+            </DropdownMenuItem>
+          </>
+        }
+      />
+      <div className="container mx-auto p-4 md:px-8 pt-6">
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <div className="lg:col-span-1">

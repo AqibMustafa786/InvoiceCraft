@@ -28,6 +28,7 @@ import { checkUsageLimit } from '@/lib/limits';
 import { UpgradeModal } from '@/components/upgrade-modal';
 import { getCollectionPath } from '@/lib/data-helper';
 import { hasAccess } from '@/lib/permissions';
+import { BuilderHeader } from '@/components/builder-header';
 import { Skeleton } from '@/components/ui/skeleton';
 import { HistoryModal } from '@/components/dashboard/history-modal';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -267,6 +268,8 @@ export default function CreateInsurancePage() {
   }, [userProfile, isAuthLoading, router, toast]);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
 
   const draftId = searchParams.get('draftId');
   const prefillClientId = searchParams.get('clientId');
@@ -385,82 +388,104 @@ export default function CreateInsurancePage() {
     window.print();
   };
 
-  const handleSaveDraft = async () => {
-    if (!document || !firestore || !user || !userProfile?.companyId || !originalDocument) {
+  const handleSaveDraft = async (silent = false): Promise<boolean> => {
+    if (!document || !firestore || !user || !userProfile || !originalDocument) {
       toast({
         title: "Cannot Save Draft",
         description: "You must be logged in to save a draft.",
         variant: "destructive",
       });
-      return;
+      return false;
     }
 
-    const companyId = userProfile.companyId || user.uid;
-    const isNew = !searchParams.get('draftId');
+    if (!silent) setIsSavingDraft(true);
+    try {
+      const effectiveCompanyId = userProfile.companyId || user.uid;
+      const isNew = !searchParams.get('draftId');
+      const newId = isNew ? generateNewId(document) : document.id;
 
-    const newId = isNew ? generateNewId(document) : document.id;
+      const changes = diff(originalDocument, document);
+      const existingLog = normalizeAuditLog(document.auditLog);
 
-    const changes = diff(originalDocument, document);
-    const existingLog = normalizeAuditLog(document.auditLog);
+      let updatedAuditLog: AuditLogEntry[] = [...existingLog];
 
-    let updatedAuditLog: AuditLogEntry[] = [...existingLog];
+      if (changes.length > 0) {
+        const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
+        const newAuditLogEntry: AuditLogEntry = {
+          id: crypto.randomUUID(),
+          action: 'updated',
+          timestamp: new Date(),
+          user: { name: user.displayName || user.email || '', email: user.email || '' },
+          version: newVersion,
+          changes: changes,
+        };
+        updatedAuditLog.push(newAuditLogEntry);
+      }
 
-    if (changes.length > 0) {
-      const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
-      const newAuditLogEntry: AuditLogEntry = {
-        id: crypto.randomUUID(),
-        action: 'updated',
-        timestamp: new Date(),
-        user: { name: user.displayName || user.email || '', email: user.email || '' },
-        version: newVersion,
-        changes: changes,
+      const safeTimestamp = (value: any): Timestamp | null => {
+        if (!value) return null;
+        if (value instanceof Timestamp) return value;
+        const d = value.toDate ? value.toDate() : new Date(value);
+        return isValid(d) ? Timestamp.fromDate(d) : null;
       };
-      updatedAuditLog.push(newAuditLogEntry);
+
+      const draftToSave: any = {
+        ...document,
+        id: newId,
+        userId: user.uid,
+        companyId: effectiveCompanyId,
+        policyHolder: {
+          ...document.policyHolder,
+          clientId: document.policyHolder.clientId || null,
+        },
+        updatedAt: Timestamp.now(),
+        auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
+        documentDate: safeTimestamp(document.documentDate),
+        policyStartDate: safeTimestamp(document.policyStartDate),
+        policyEndDate: safeTimestamp(document.policyEndDate),
+        createdAt: safeTimestamp(document.createdAt) || Timestamp.now(),
+      };
+
+      const path = getCollectionPath(userProfile, INSURANCE_COLLECTION);
+      if (!path) {
+        toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
+        return false;
+      }
+      const finalDocRef = doc(firestore, path, newId);
+      await setDocumentNonBlocking(finalDocRef, draftToSave, { merge: true });
+
+      if (!silent) {
+        toast({
+          title: "Insurance Document Saved",
+          description: "Your document has been saved to your Dashboard.",
+        });
+      }
+
+      const updatedDocState = { ...document, id: newId, auditLog: updatedAuditLog };
+      setDocument(updatedDocState);
+      setOriginalDocument(JSON.parse(JSON.stringify(updatedDocState)));
+
+      if (isNew) {
+        router.push(`/create-insurance?draftId=${newId}`, { scroll: false });
+      }
+      return true;
+    } finally {
+      if (!silent) setIsSavingDraft(false);
     }
+  };
 
-    const safeTimestamp = (value: any): Timestamp | null => {
-      if (!value) return null;
-      if (value instanceof Timestamp) return value;
-      const d = value.toDate ? value.toDate() : new Date(value);
-      return isValid(d) ? Timestamp.fromDate(d) : null;
-    };
-
-    const draftToSave: any = {
-      ...document,
-      id: newId,
-      userId: user.uid,
-      companyId: companyId,
-      policyHolder: {
-        ...document.policyHolder,
-        clientId: document.policyHolder.clientId || null,
-      },
-      updatedAt: Timestamp.now(),
-      auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
-      documentDate: safeTimestamp(document.documentDate),
-      policyStartDate: safeTimestamp(document.policyStartDate),
-      policyEndDate: safeTimestamp(document.policyEndDate),
-      createdAt: safeTimestamp(document.createdAt) || Timestamp.now(),
-    };
-
-    const path = getCollectionPath(userProfile, INSURANCE_COLLECTION);
-    if (!path) {
-      toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
-      return;
-    }
-    const finalDocRef = doc(firestore, path, newId);
-    setDocumentNonBlocking(finalDocRef, draftToSave, { merge: true });
-
-    toast({
-      title: "Insurance Document Saved",
-      description: "Your document has been saved online.",
-    });
-
-    const updatedDocState = { ...document, id: newId, auditLog: updatedAuditLog };
-    setDocument(updatedDocState);
-    setOriginalDocument(JSON.parse(JSON.stringify(updatedDocState)));
-
-    if (isNew) {
-      router.push(`/create-insurance?draftId=${newId}`, { scroll: false });
+  const handleSavePdf = async () => {
+    if (!document) return;
+    setIsSavingPdf(true);
+    try {
+      await handleSaveDraft(true);
+      toast({
+        title: "Saved to Dashboard",
+        description: "Your insurance document is saved. Opening Save as PDF dialog.",
+      });
+      window.print();
+    } finally {
+      setIsSavingPdf(false);
     }
   };
 
@@ -567,60 +592,56 @@ export default function CreateInsurancePage() {
         onClose={() => setHistoryModalState({ isOpen: false, auditLog: [] })}
         auditLog={historyModalState.auditLog}
       />
-      <div className="container mx-auto p-4 md:p-8">
-        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-xl font-bold font-headline">Create Insurance Document</h1>
-            <p className="text-muted-foreground">Select a template and fill out the form to generate your claim document.</p>
-          </div>
-          <div className="flex w-full md:w-auto items-center gap-2">
-            <Button onClick={handleSaveDraft} className="w-full md:w-auto h-9 px-4 text-sm">
-              <Edit className="mr-2 h-4 w-4" /> Save Draft
-            </Button>
-            <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto h-9 px-4 text-sm">
-              <Printer className="mr-2 h-4 w-4" />
-              Save as PDF
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0 h-9 w-9">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-                  <Brush className="mr-2 h-4 w-4" /> Change Template
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleNew}>
-                  <FilePlus className="mr-2 h-4 w-4" /> New
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleDuplicate}>
-                  <Copy className="mr-2 h-4 w-4" /> Duplicate
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard?tab=insurance">
-                    <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleShare}>
-                  <Share2 className="mr-2 h-4 w-4" /> Share COI
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleStatusChange('active')}>
-                  <ShieldCheck className="mr-2 h-4 w-4" /> Activate Policy
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleStatusChange('cancelled')} className="text-destructive">
-                  <Archive className="mr-2 h-4 w-4" /> Archive (Cancel)
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => handleHistoryClick(document.auditLog)}>
-                  <History className="mr-2 h-4 w-4" /> History
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+      <BuilderHeader
+        title="Create Insurance Document"
+        documentNumber={document.policyNumber || document.claimNumber}
+        status={document.status}
+        dashboardHref="/dashboard?tab=insurance"
+        isSavingDraft={isSavingDraft}
+        isSavingPdf={isSavingPdf}
+        isTemplatesOpen={isSidebarOpen}
+        onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        onSaveDraft={() => handleSaveDraft(false)}
+        onSavePdf={handleSavePdf}
+        onPrint={handlePrint}
+        moreMenuItems={
+          <>
+            <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+              <Brush className="mr-2 h-4 w-4" /> Change Template
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handlePrint}>
+              <Printer className="mr-2 h-4 w-4" /> Print Preview
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleNew}>
+              <FilePlus className="mr-2 h-4 w-4" /> New
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleDuplicate}>
+              <Copy className="mr-2 h-4 w-4" /> Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard?tab=insurance">
+                <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleShare}>
+              <Share2 className="mr-2 h-4 w-4" /> Share COI
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => handleStatusChange('active')}>
+              <ShieldCheck className="mr-2 h-4 w-4" /> Activate Policy
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleStatusChange('cancelled')} className="text-destructive">
+              <Archive className="mr-2 h-4 w-4" /> Archive (Cancel)
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => handleHistoryClick(document.auditLog)}>
+              <History className="mr-2 h-4 w-4" /> History
+            </DropdownMenuItem>
+          </>
+        }
+      />
+      <div className="container mx-auto p-4 md:px-8 pt-6">
 
         <div className="flex gap-4">
           <motion.div

@@ -32,6 +32,8 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { checkUsageLimit } from '@/lib/limits';
 import { UpgradeModal } from '@/components/upgrade-modal';
 import { getCollectionPath } from '@/lib/data-helper';
+import { BuilderHeader } from '@/components/builder-header';
+import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 
 const ESTIMATES_COLLECTION = 'estimates';
 const CLIENTS_COLLECTION = 'clients';
@@ -284,6 +286,8 @@ export default function CreateEstimatePage() {
   const { toast } = useToast();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [isSavingPdf, setIsSavingPdf] = useState(false);
 
   const { firestore } = useFirebase();
   const router = useRouter();
@@ -459,93 +463,124 @@ export default function CreateEstimatePage() {
     window.print();
   };
 
-  const handleSaveDraft = async () => {
-    if (!document || !firestore || !user || !userProfile?.companyId || !originalDocument) {
+  const handleSaveDraft = async (silent = false): Promise<boolean> => {
+    if (!document || !firestore || !user || !userProfile || !originalDocument) {
       toast({
         title: "Cannot Save Draft",
         description: "You must be logged in to save a draft.",
         variant: "destructive",
       });
-      return;
+      return false;
     }
 
-    const companyId = userProfile.companyId || user.uid;
-    const isNew = !searchParams.get('draftId');
+    if (!silent) setIsSavingDraft(true);
+    try {
+      const effectiveCompanyId = userProfile.companyId || user.uid;
+      const isNew = !searchParams.get('draftId');
+      const newId = isNew ? generateNewId(document) : document.id;
 
-    const newId = isNew ? generateNewId(document) : document.id;
+      const changes = diff(originalDocument, document);
+      const existingLog = normalizeAuditLog(document.auditLog);
 
-    const changes = diff(originalDocument, document);
-    const existingLog = normalizeAuditLog(document.auditLog);
+      let updatedAuditLog: AuditLogEntry[] = [...existingLog];
 
-    let updatedAuditLog: AuditLogEntry[] = [...existingLog];
+      if (changes.length > 0) {
+        const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
+        const newAuditLogEntry: AuditLogEntry = {
+          id: crypto.randomUUID(),
+          action: 'updated',
+          timestamp: new Date(),
+          user: { name: user.displayName || user.email, email: user.email },
+          version: newVersion,
+          changes: changes,
+        };
+        updatedAuditLog.push(newAuditLogEntry);
+      }
 
-    if (changes.length > 0) {
-      const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
-      const newAuditLogEntry: AuditLogEntry = {
-        id: crypto.randomUUID(),
-        action: 'updated',
-        timestamp: new Date(),
-        user: { name: user.displayName || user.email, email: user.email },
-        version: newVersion,
-        changes: changes,
+      const safeTimestamp = (value: any): Timestamp | null => {
+        if (!value) return null;
+        if (value instanceof Timestamp) return value;
+        const d = value.toDate ? value.toDate() : new Date(value);
+        return isValid(d) ? Timestamp.fromDate(d) : null;
       };
-      updatedAuditLog.push(newAuditLogEntry);
+
+      const draftToSave: any = {
+        ...processedDocument,
+        id: newId,
+        userId: user.uid,
+        companyId: effectiveCompanyId,
+        client: {
+          ...document.client,
+          clientId: document.client.clientId || null,
+        },
+        updatedAt: Timestamp.now(),
+        auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
+        estimateDate: safeTimestamp(document.estimateDate),
+        validUntilDate: safeTimestamp(document.validUntilDate),
+        createdAt: safeTimestamp(document.createdAt) || Timestamp.now(),
+        accentColor: document.accentColor || accentColor,
+        backgroundColor: document.backgroundColor || backgroundColor,
+        textColor: document.textColor || textColor,
+      };
+
+      // Correctly handle optional category data
+      if (document.homeRemodeling) {
+        draftToSave.homeRemodeling = { ...document.homeRemodeling };
+        const start = safeTimestamp(document.homeRemodeling.expectedStartDate);
+        if (start) draftToSave.homeRemodeling.expectedStartDate = start;
+        const end = safeTimestamp(document.homeRemodeling.expectedCompletionDate);
+        if (end) draftToSave.homeRemodeling.expectedCompletionDate = end;
+      }
+
+      const path = getCollectionPath(userProfile, ESTIMATES_COLLECTION);
+      if (!path) {
+        toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
+        return false;
+      }
+      const finalDocRef = doc(firestore, path, newId);
+      await setDocumentNonBlocking(finalDocRef, draftToSave, { merge: true });
+
+      if (!silent) {
+        toast({
+          title: "Estimate Draft Saved",
+          description: "Your estimate has been saved to your Dashboard.",
+        });
+      }
+
+      const updatedDocState = { ...document, id: newId, auditLog: updatedAuditLog };
+      setDocument(updatedDocState);
+      setOriginalDocument(JSON.parse(JSON.stringify(updatedDocState)));
+
+      if (isNew) {
+        router.push(`/create-estimate?draftId=${newId}`, { scroll: false });
+      }
+      return true;
+    } finally {
+      if (!silent) setIsSavingDraft(false);
     }
+  };
 
-    const safeTimestamp = (value: any): Timestamp | null => {
-      if (!value) return null;
-      if (value instanceof Timestamp) return value;
-      const d = value.toDate ? value.toDate() : new Date(value);
-      return isValid(d) ? Timestamp.fromDate(d) : null;
-    };
-
-    const draftToSave: any = {
-      ...processedDocument,
-      id: newId,
-      userId: user.uid,
-      companyId: companyId,
-      client: {
-        ...document.client,
-        clientId: document.client.clientId || null,
-      },
-      updatedAt: Timestamp.now(),
-      auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
-      estimateDate: safeTimestamp(document.estimateDate),
-      validUntilDate: safeTimestamp(document.validUntilDate),
-      createdAt: safeTimestamp(document.createdAt) || Timestamp.now(),
-      accentColor: document.accentColor || accentColor,
-      backgroundColor: document.backgroundColor || backgroundColor,
-      textColor: document.textColor || textColor,
-    };
-
-    // Correctly handle optional category data
-    if (document.homeRemodeling) {
-      draftToSave.homeRemodeling = { ...document.homeRemodeling };
-      const start = safeTimestamp(document.homeRemodeling.expectedStartDate);
-      if (start) draftToSave.homeRemodeling.expectedStartDate = start;
-      const end = safeTimestamp(document.homeRemodeling.expectedCompletionDate);
-      if (end) draftToSave.homeRemodeling.expectedCompletionDate = end;
-    }
-
-    const path = getCollectionPath(userProfile, ESTIMATES_COLLECTION);
-    if (!path) {
-      toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
-      return;
-    }
-    const finalDocRef = doc(firestore, path, newId);
-    await setDocumentNonBlocking(finalDocRef, draftToSave, { merge: true });
-
-    toast({
-      title: "Estimate Draft Saved",
-      description: "Your estimate draft has been saved online.",
-    });
-
-    const updatedDocState = { ...document, id: newId, auditLog: updatedAuditLog };
-    setDocument(updatedDocState);
-    setOriginalDocument(JSON.parse(JSON.stringify(updatedDocState)));
-
-    if (isNew) {
-      router.push(`/create-estimate?draftId=${newId}`, { scroll: false });
+  const handleSavePdf = async () => {
+    if (!processedDocument) return;
+    setIsSavingPdf(true);
+    try {
+      await handleSaveDraft(true);
+      const fileName = buildPdfFileName(processedDocument.estimateNumber, processedDocument.client?.name, 'Estimate');
+      const downloaded = await downloadDocumentPDF(processedDocument, fileName, processedDocument.language || 'en', userProfile?.plan || 'free');
+      if (downloaded) {
+        toast({
+          title: "PDF Saved & Downloaded",
+          description: `Saved to your Dashboard and downloaded as ${fileName}.`,
+        });
+      } else {
+        toast({
+          title: "Saved to Dashboard",
+          description: "Your estimate is saved. Opening print dialog to save PDF.",
+        });
+        window.print();
+      }
+    } finally {
+      setIsSavingPdf(false);
     }
   };
 
@@ -657,50 +692,48 @@ export default function CreateEstimatePage() {
         onClose={() => setIsUpgradeModalOpen(false)}
         featureName="Estimates"
       />
-      <div className="container mx-auto p-4 md:px-6 md:py-8">
-        <div className="flex flex-col md:flex-row justify-between md:items-center gap-4 mb-8">
-          <div>
-            <h1 className="text-xl font-bold font-headline">Create Estimate</h1>
-            <p className="text-sm text-muted-foreground">Fill out the form to generate your professional estimate.</p>
-          </div>
-          <div className="flex w-full md:w-auto items-center gap-2">
-            <Button onClick={handleSaveDraft} className="w-full md:w-auto h-9 px-4 text-sm" disabled={!document}>
-              <Edit className="mr-2 h-4 w-4" /> Save Draft
-            </Button>
-            <Button onClick={handlePrint} variant="outline" className="w-full md:w-auto h-9 px-4 text-sm" disabled={!document}>
-              <Printer className="mr-2 h-4 w-4" /> Save as PDF
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="shrink-0 h-9 w-9">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-                  <Brush className="mr-2 h-4 w-4" /> Change Template
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard">
-                    <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleNew}>
-                  <FilePlus className="mr-2 h-4 w-4" /> New
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleEmail} disabled={isSendingEmail || !document}>
-                  {isSendingEmail ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : (<Mail className="mr-2 h-4 w-4" />)}
-                  Email
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={handleShare} disabled={!document}>
-                  <Share2 className="mr-2 h-4 w-4" /> Share
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+      <BuilderHeader
+        title="Create Estimate"
+        documentNumber={document?.estimateNumber}
+        status={document?.status}
+        dashboardHref="/dashboard?tab=estimates"
+        isSavingDraft={isSavingDraft}
+        isSavingPdf={isSavingPdf}
+        isTemplatesOpen={isSidebarOpen}
+        onToggleTemplates={() => setIsSidebarOpen(!isSidebarOpen)}
+        onSaveDraft={() => handleSaveDraft(false)}
+        onSavePdf={handleSavePdf}
+        onPrint={handlePrint}
+        disabled={!document}
+        moreMenuItems={
+          <>
+            <DropdownMenuItem onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+              <Brush className="mr-2 h-4 w-4" /> Change Template
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handlePrint} disabled={!document}>
+              <Printer className="mr-2 h-4 w-4" /> Print Preview
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem asChild>
+              <Link href="/dashboard?tab=estimates">
+                <LayoutDashboard className="mr-2 h-4 w-4" /> Dashboard
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={handleNew}>
+              <FilePlus className="mr-2 h-4 w-4" /> New Estimate
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleEmail} disabled={isSendingEmail || !document}>
+              {isSendingEmail ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : (<Mail className="mr-2 h-4 w-4" />)}
+              Email
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleShare} disabled={!document}>
+              <Share2 className="mr-2 h-4 w-4" /> Share
+            </DropdownMenuItem>
+          </>
+        }
+      />
+      <div className="container mx-auto p-4 md:px-8 pt-6">
 
         <div className="flex gap-4">
           <motion.div
