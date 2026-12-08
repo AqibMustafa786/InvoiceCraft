@@ -46,6 +46,16 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { sendDocumentByEmail, sendInvitationAction } from '@/app/actions';
 import { InviteUserDialog } from '@/components/dashboard/invite-user-dialog';
 import { InviteLinkDialog } from '@/components/dashboard/invite-link-dialog';
+import { BentoOverview } from '@/components/dashboard/bento-overview';
+import { Input } from '@/components/ui/input';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { Search } from 'lucide-react';
 import { checkUsageLimit } from '@/lib/limits';
 import { UpgradeModal } from '@/components/upgrade-modal';
 import { hasAccess } from '@/lib/permissions';
@@ -319,44 +329,87 @@ const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docT
 
     if (docType === 'invoice') {
         const s = stats as any;
+        const segments = [
+            { label: 'All Invoices', value: documents.length.toLocaleString(), dot: 'bg-zinc-500', onClick: undefined },
+            { label: 'Paid Revenue', value: formatCurrency(s.totalRevenue), dot: 'bg-emerald-500', onClick: () => onKpiClick('Total Revenue', s.paidInvoices) },
+            { label: 'Pending', value: formatCurrency(s.outstanding), dot: 'bg-amber-500', onClick: () => onKpiClick('Pending Invoices', s.outstandingInvoices) },
+            { label: 'Overdue', value: formatCurrency(s.overdue), dot: 'bg-rose-500', onClick: () => onKpiClick('Overdue Invoices', s.overdueInvoices) },
+            { label: 'Drafts', value: s.drafts.toLocaleString(), dot: 'bg-primary', onClick: () => onKpiClick('Draft Invoices', s.draftInvoices) },
+        ];
         return (
-            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Total Revenue" value={formatCurrency(s.totalRevenue)} icon={DollarSign} accent="emerald" subtext={`${s.paidCount} paid invoices`} onClick={() => onKpiClick('Total Revenue', s.paidInvoices)} delay={0.05} />
-                <StatCard title="Pending" value={formatCurrency(s.outstanding)} icon={Clock} accent="amber" subtext={`${s.outstandingInvoices.length} awaiting payment`} onClick={() => onKpiClick('Pending Invoices', s.outstandingInvoices)} delay={0.1} />
-                <StatCard title="Overdue" value={formatCurrency(s.overdue)} icon={FileWarning} accent="rose" subtext={`${s.overdueInvoices.length} overdue`} onClick={() => onKpiClick('Overdue Invoices', s.overdueInvoices)} delay={0.15} trend={s.overdueInvoices.length > 0 ? 'down' : undefined} />
-                <StatCard title="Total Invoiced" value={formatCurrency(s.totalInvoiced)} icon={Files} accent="violet" subtext={`${documents.length} total invoices`} delay={0.2} />
-                <StatCard title="Avg. Value" value={formatCurrency(s.avgInvoiceValue)} icon={AreaChart} accent="blue" subtext="Per issued invoice" delay={0.25} />
-                <StatCard title="Unique Clients" value={s.uniqueClients} icon={Users} accent="cyan" subtext="Billed clients" delay={0.3} />
-                <StatCard title="Top Category" value={s.mostUsedCategory || 'N/A'} icon={Package} accent="violet" subtext="Most frequent service" delay={0.35} />
-                <StatCard title="Drafts" value={s.drafts} icon={FileText} accent="slate" subtext="Saved in progress" onClick={() => onKpiClick('Draft Invoices', s.draftInvoices)} delay={0.4} />
+            <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                {segments.map((seg) => (
+                    <button
+                        key={seg.label}
+                        type="button"
+                        onClick={seg.onClick}
+                        disabled={!seg.onClick}
+                        className="px-5 py-3.5 text-left transition-colors hover:bg-muted/40 disabled:hover:bg-transparent disabled:cursor-default"
+                    >
+                        <div className="text-xl font-bold tracking-tight tabular-nums text-foreground truncate">
+                            {seg.value}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+                            <span className={`h-2 w-2 rounded-full shrink-0 ${seg.dot}`} />
+                            <span className="truncate">{seg.label}</span>
+                        </div>
+                    </button>
+                ))}
             </div>
         );
     } else if (docType === 'insurance') {
         const s = stats as any;
+        const segments = [
+            { label: 'All Policies', value: s.totalPolicies.toLocaleString(), dot: 'bg-zinc-500' },
+            { label: 'Active', value: s.activePolicies.toLocaleString(), dot: 'bg-emerald-500' },
+            { label: 'Expired', value: s.expiredPolicies.toLocaleString(), dot: 'bg-rose-500' },
+            { label: 'Drafts', value: s.draftPolicies.toLocaleString(), dot: 'bg-amber-500' },
+            { label: 'Insured Clients', value: s.insuredClients.toLocaleString(), dot: 'bg-primary' },
+        ];
         return (
-            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-                <StatCard title="Total Policies" value={s.totalPolicies} icon={Shield} accent="violet" subtext="All records" delay={0.05} />
-                <StatCard title="Active Policies" value={s.activePolicies} icon={CheckCircle} accent="emerald" subtext="Currently active" delay={0.1} trend="up" />
-                <StatCard title="Expired" value={s.expiredPolicies} icon={FileWarning} accent="rose" subtext="Needs renewal" delay={0.15} trend={s.expiredPolicies > 0 ? 'down' : undefined} />
-                <StatCard title="Drafts" value={s.draftPolicies} icon={FileText} accent="slate" subtext="In progress" delay={0.2} />
-                <StatCard title="Insured Clients" value={s.insuredClients} icon={Users} accent="cyan" subtext="Unique policyholders" delay={0.25} />
-                <StatCard title="Top Policy" value={s.mostUsedPolicyType} icon={Package} accent="blue" subtext="Most common type" delay={0.3} />
+            <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                {segments.map((seg) => (
+                    <div key={seg.label} className="px-5 py-3.5 text-left">
+                        <div className="text-xl font-bold tracking-tight tabular-nums text-foreground truncate">
+                            {seg.value}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+                            <span className={`h-2 w-2 rounded-full shrink-0 ${seg.dot}`} />
+                            <span className="truncate">{seg.label}</span>
+                        </div>
+                    </div>
+                ))}
             </div>
-        )
-    }
-    else {
+        );
+    } else {
         const s = stats as any;
         const docTypeCap = docType.charAt(0).toUpperCase() + docType.slice(1);
+        const segments = [
+            { label: `All ${docTypeCap}s`, value: s.totalCount.toLocaleString(), dot: 'bg-zinc-500', onClick: undefined },
+            { label: 'Accepted', value: s.acceptedCount.toLocaleString(), dot: 'bg-emerald-500', onClick: undefined },
+            { label: 'Pending', value: s.pendingCount.toLocaleString(), dot: 'bg-amber-500', onClick: undefined },
+            { label: 'Est. Value', value: formatCurrency(s.totalValue), dot: 'bg-primary', onClick: undefined },
+            { label: 'Drafts', value: s.draftCount.toLocaleString(), dot: 'bg-rose-500', onClick: () => onKpiClick(`Draft ${docTypeCap}s`, s.draftDocs) },
+        ];
         return (
-            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title={`Total ${docTypeCap}s`} value={s.totalCount} icon={Files} accent="violet" subtext="All documents" delay={0.05} />
-                <StatCard title="Accepted" value={s.acceptedCount} icon={CheckCircle} accent="emerald" subtext="Approved by client" delay={0.1} trend="up" />
-                <StatCard title="Rejected" value={s.rejectedCount} icon={XCircle} accent="rose" subtext="Declined" delay={0.15} trend={s.rejectedCount > 0 ? 'down' : undefined} />
-                <StatCard title="Pending" value={s.pendingCount} icon={Clock} accent="amber" subtext="Awaiting response" delay={0.2} />
-                <StatCard title="Est. Value" value={formatCurrency(s.totalValue)} icon={DollarSign} accent="blue" subtext="Non-draft total" delay={0.25} />
-                <StatCard title="Conversion" value={`${s.conversionRate.toFixed(1)}%`} icon={Percent} accent="cyan" subtext="Acceptance rate" delay={0.3} />
-                <StatCard title="Avg. Value" value={formatCurrency(s.avgValue)} icon={AreaChart} accent="violet" subtext={`Per ${docType}`} delay={0.35} />
-                <StatCard title="Drafts" value={s.draftCount} icon={FileText} accent="slate" subtext="Saved in progress" onClick={() => onKpiClick(`Draft ${docTypeCap}s`, s.draftDocs)} delay={0.4} />
+            <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+                {segments.map((seg) => (
+                    <button
+                        key={seg.label}
+                        type="button"
+                        onClick={seg.onClick}
+                        disabled={!seg.onClick}
+                        className="px-5 py-3.5 text-left transition-colors hover:bg-muted/40 disabled:hover:bg-transparent disabled:cursor-default"
+                    >
+                        <div className="text-xl font-bold tracking-tight tabular-nums text-foreground truncate">
+                            {seg.value}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+                            <span className={`h-2 w-2 rounded-full shrink-0 ${seg.dot}`} />
+                            <span className="truncate">{seg.label}</span>
+                        </div>
+                    </button>
+                ))}
             </div>
         );
     }
@@ -387,12 +440,26 @@ const ClientStatsGrid: React.FC<ClientStatsGridProps> = ({ clients, invoices }) 
     const currency = invoices?.[0]?.currency || 'USD';
     const symbol = currencySymbols[currency] || '$';
 
+    const segments = [
+        { label: 'All Clients', value: stats.totalClients.toLocaleString(), dot: 'bg-zinc-500' },
+        { label: 'Paid Revenue', value: `${symbol}${stats.totalRevenue.toFixed(2)}`, dot: 'bg-emerald-500' },
+        { label: 'Active Clients', value: stats.activeClients.toLocaleString(), dot: 'bg-primary' },
+        { label: 'Avg. Revenue', value: `${symbol}${stats.avgRevenue.toFixed(2)}`, dot: 'bg-amber-500' },
+    ];
+
     return (
-        <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 mb-6">
-            <StatCard title="Total Clients" value={stats.totalClients} icon={Users} delay={0.1} />
-            <StatCard title="Revenue" value={`${symbol}${stats.totalRevenue.toFixed(2)}`} icon={DollarSign} delay={0.2} />
-            <StatCard title="Active" value={stats.activeClients} icon={CheckCircle} delay={0.3} trend="up" />
-            <StatCard title="Avg. Revenue" value={`${symbol}${stats.avgRevenue.toFixed(2)}`} icon={AreaChart} delay={0.4} />
+        <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+            {segments.map((seg) => (
+                <div key={seg.label} className="px-5 py-3.5 text-left">
+                    <div className="text-xl font-bold tracking-tight tabular-nums text-foreground truncate">
+                        {seg.value}
+                    </div>
+                    <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+                        <span className={`h-2 w-2 rounded-full shrink-0 ${seg.dot}`} />
+                        <span className="truncate">{seg.label}</span>
+                    </div>
+                </div>
+            ))}
         </div>
     );
 };
@@ -846,143 +913,29 @@ function DashboardPageContent() {
 
     const isLoading = isAuthLoading || isLoadingInvoices || isLoadingEstimates || isLoadingQuotes || isLoadingInsurance || isLoadingUsers;
 
-    const renderDashboardOverview = () => {
-        const employees = users; // Assuming 'users' are employees
-        return (
-            <div className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <Card className="bg-card/50 backdrop-blur-sm border-white/10 overflow-hidden group hover:border-primary/50 transition-all duration-300">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('dashboard.totalInvoices')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between">
-                                <span className="text-3xl font-bold font-headline">{invoices?.length || 0}</span>
-                                <FileText className="h-8 w-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-card/50 backdrop-blur-sm border-white/10 overflow-hidden group hover:border-primary/50 transition-all duration-300">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('dashboard.activeQuotes')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between">
-                                <span className="text-3xl font-bold font-headline">{quotes?.filter(q => q.status === 'sent').length || 0}</span>
-                                <FilePlus2 className="h-8 w-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-card/50 backdrop-blur-sm border-white/10 overflow-hidden group hover:border-primary/50 transition-all duration-300">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('dashboard.totalClients')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between">
-                                <span className="text-3xl font-bold font-headline">{validClients?.length || 0}</span>
-                                <Users className="h-8 w-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                    <Card className="bg-card/50 backdrop-blur-sm border-white/10 overflow-hidden group hover:border-primary/50 transition-all duration-300">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-xs font-bold uppercase tracking-widest text-muted-foreground">{t('dashboard.staffMembers')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <div className="flex items-center justify-between">
-                                <span className="text-3xl font-bold font-headline">{employees?.length || 0}</span>
-                                <ShieldCheck className="h-8 w-8 text-primary/20 group-hover:text-primary/40 transition-colors" />
-                            </div>
-                        </CardContent>
-                    </Card>
-                </div>
-
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <Card className="bg-card/50 backdrop-blur-sm border-white/10">
-                        <CardHeader className="pb-2">
-                            <CardTitle className="text-lg font-bold">{t('dashboard.recentActivity')}</CardTitle>
-                        </CardHeader>
-                        <CardContent>
-                            <ScrollArea className="h-[250px] pr-4">
-                                <div className="space-y-3">
-                                    {[...invoices || [], ...estimates || [], ...quotes || [], ...insuranceDocs || []]
-                                        .sort((a, b) => {
-                                            const dateA = toDateSafe(a.createdAt);
-                                            const dateB = toDateSafe(b.createdAt);
-                                            return (dateB?.getTime() || 0) - (dateA?.getTime() || 0);
-                                        })
-                                        .slice(0, 20)
-                                        .map((doc: any, i) => {
-                                            const docType = doc.documentType || (doc.policyNumber ? 'insurance' : 'invoice');
-                                            let viewUrl = '';
-                                            if (docType === 'invoice') viewUrl = `/create-invoice?draftId=${doc.id}`;
-                                            else if (docType === 'estimate') viewUrl = `/create-estimate?draftId=${doc.id}`;
-                                            else if (docType === 'quote') viewUrl = `/create-quote?draftId=${doc.id}`;
-                                            else viewUrl = `/create-insurance?draftId=${doc.id}`;
-
-                                            return (
-                                                <Link href={viewUrl} key={i} className="block group/item">
-                                                    <div className="flex items-center justify-between p-2.5 rounded-lg bg-white/5 border border-white/5 transition-all duration-200 hover:bg-white/10 hover:border-primary/20 hover:scale-[1.01] cursor-pointer">
-                                                        <div className="flex items-center gap-3">
-                                                            <div className="h-7 w-7 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover/item:bg-primary/20 transition-colors">
-                                                                {docType === 'invoice' ? <FileText className="h-3.5 w-3.5" /> :
-                                                                    docType === 'insurance' ? <ShieldCheck className="h-3.5 w-3.5" /> :
-                                                                        <FilePlus2 className="h-3.5 w-3.5" />}
-                                                            </div>
-                                                            <div>
-                                                                <p className="text-sm font-semibold group-hover/item:text-primary transition-colors">{doc.customerName || doc.client?.name || doc.policyHolder?.name || 'New Document'}</p>
-                                                                <p className="text-[10px] text-muted-foreground uppercase">{docType} • {doc.status}</p>
-                                                            </div>
-                                                        </div>
-                                                        <span className="text-sm font-bold font-headline">${(calculateTotal(doc) || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
-                                                    </div>
-                                                </Link>
-                                            );
-                                        })}
-                                </div>
-                            </ScrollArea>
-                        </CardContent>
-                    </Card>
-
-                    <Card className="bg-card/50 backdrop-blur-sm border-white/10">
-                        <CardHeader className="flex flex-row items-center justify-between pb-2">
-                            <CardTitle className="text-lg font-bold">{t('dashboard.quickActions')}</CardTitle>
-                        </CardHeader>
-                        <CardContent className="grid grid-cols-2 gap-2">
-                            <Button variant="outline" className="h-16 flex flex-col gap-1 rounded-xl hover:bg-primary/5 hover:border-primary/30" onClick={handleCreateInvoice}>
-                                <FilePlus2 className="h-4 w-4 text-primary" />
-                                <span className="text-xs">{t('dashboard.newInvoice')}</span>
-                            </Button>
-                            <Button variant="outline" className="h-16 flex flex-col gap-1 rounded-xl hover:bg-primary/5 hover:border-primary/30" onClick={handleCreateEstimate}>
-                                <FileQuestion className="h-4 w-4 text-primary" />
-                                <span className="text-xs">{t('dashboard.newEstimate')}</span>
-                            </Button>
-                            <Button variant="outline" className="h-16 flex flex-col gap-1 rounded-xl hover:bg-primary/5 hover:border-primary/30" onClick={handleAddClient}>
-                                <UserPlus className="h-4 w-4 text-primary" />
-                                <span className="text-xs">{t('dashboard.addClient')}</span>
-                            </Button>
-                            <Button variant="outline" className="h-16 flex flex-col gap-1 rounded-xl hover:bg-primary/5 hover:border-primary/30" onClick={() => router.push('/dashboard/analytics')}>
-                                <AreaChart className="h-4 w-4 text-primary" />
-                                <span className="text-xs">{t('dashboard.viewReports')}</span>
-                            </Button>
-                        </CardContent>
-                    </Card>
-                </div>
-            </div>
-        );
-    };
+    const renderDashboardOverview = () => (
+        <BentoOverview
+            invoices={invoices || []}
+            estimates={estimates || []}
+            quotes={quotes || []}
+            insuranceDocs={insuranceDocs || []}
+            clients={validClients || []}
+            calculateTotal={calculateTotal}
+            currencySymbols={currencySymbols}
+        />
+    );
 
     const renderDocumentsTable = (docs: DocumentType[], docType: 'invoice' | 'estimate' | 'quote' | 'insurance') => (
-        <div className="overflow-hidden rounded-2xl border border-white/10 bg-card/40 backdrop-blur-md shadow-sm transition-all duration-300 hover:shadow-primary/5">
+        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
             <Table>
-                <TableHeader className="bg-primary/5">
-                    <TableRow className="hover:bg-transparent border-white/5">
-                        <TableHead className="text-xs font-semibold text-primary hidden sm:table-cell py-4">{t('dashboard.docNumber')}</TableHead>
-                        <TableHead className="text-xs font-semibold text-primary py-4">{t('dashboard.client')}</TableHead>
-                        <TableHead className="text-xs font-semibold text-primary hidden md:table-cell py-4">{t('dashboard.amount')}</TableHead>
-                        <TableHead className="text-xs font-semibold text-primary py-4">{t('dashboard.status')}</TableHead>
-                        <TableHead className="text-center text-xs font-semibold text-primary hidden lg:table-cell py-4">{t('dashboard.history')}</TableHead>
-                        <TableHead className="text-right text-xs font-semibold text-primary py-4 pr-6">{t('dashboard.actions')}</TableHead>
+                <TableHeader className="bg-muted/60">
+                    <TableRow className="hover:bg-transparent border-border/60">
+                        <TableHead className="text-xs font-semibold text-foreground hidden sm:table-cell py-3">{t('dashboard.docNumber')}</TableHead>
+                        <TableHead className="text-xs font-semibold text-foreground py-3">{t('dashboard.status')}</TableHead>
+                        <TableHead className="text-xs font-semibold text-foreground py-3">{t('dashboard.client')}</TableHead>
+                        <TableHead className="text-xs font-semibold text-foreground hidden md:table-cell py-3">{t('dashboard.amount')}</TableHead>
+                        <TableHead className="text-center text-xs font-semibold text-foreground hidden lg:table-cell py-3">{t('dashboard.history')}</TableHead>
+                        <TableHead className="text-right text-xs font-semibold text-foreground py-3 pr-5">{t('dashboard.actions')}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <MotionTableBody
@@ -992,7 +945,7 @@ function DashboardPageContent() {
                 >
                     {isLoading ? (
                         <TableRow>
-                            <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
+                            <TableCell colSpan={6} className="text-center h-24 text-muted-foreground text-xs">
                                 Loading documents...
                             </TableCell>
                         </TableRow>
@@ -1021,25 +974,37 @@ function DashboardPageContent() {
                             editUrl = `/create-insurance?draftId=${doc.id}`;
                         }
 
+                        const isPositive = doc.status === 'paid' || doc.status === 'accepted' || doc.status === 'active';
+                        const isNegative = doc.status === 'overdue' || doc.status === 'rejected' || doc.status === 'expired' || doc.status === 'cancelled';
+                        const isPending = doc.status === 'sent' || doc.status === 'partially-paid';
+
                         return (
                             <MotionTableRow
                                 key={doc.id}
                                 variants={tableRowVariants}
-                                className="group transition-colors hover:bg-primary/5 data-[state=selected]:bg-muted border-white/5"
+                                className="group transition-colors hover:bg-muted/40 border-border/50"
                             >
-                                <TableCell className="font-medium text-xs hidden sm:table-cell py-4">{docNumber}</TableCell>
-                                <TableCell className="text-xs py-4 font-medium">{clientName}</TableCell>
-                                <TableCell className="text-xs hidden md:table-cell py-4 font-headline">{currencySymbols[(doc as any).currency] || '$'}{calculateTotal(doc).toFixed(2)}</TableCell>
-                                <TableCell className="py-4">
+                                <TableCell className="font-semibold text-xs hidden sm:table-cell py-3.5">
+                                    <Link href={editUrl} className="hover:text-primary transition-colors">
+                                        {docNumber}
+                                    </Link>
+                                </TableCell>
+                                <TableCell className="py-3.5">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <Button variant="outline" className="capitalize w-auto px-3 justify-start rounded-full h-6 text-[10px] border-primary/20 bg-primary/5 hover:bg-primary/10 hover:text-primary transition-colors">
-                                                <div className={`w-1.5 h-1.5 rounded-full mr-2 ${doc.status === 'paid' || doc.status === 'accepted' || doc.status === 'active' ? 'bg-green-500' :
-                                                    doc.status === 'overdue' || doc.status === 'rejected' || doc.status === 'expired' ? 'bg-red-500' :
-                                                        doc.status === 'sent' ? 'bg-blue-500' : 'bg-gray-400'
+                                            <button
+                                                type="button"
+                                                className={`inline-flex items-center gap-1.5 text-xs font-semibold capitalize hover:opacity-80 transition-opacity ${isPositive ? 'text-emerald-600 dark:text-emerald-400' :
+                                                    isNegative ? 'text-rose-600 dark:text-rose-400' :
+                                                        isPending ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
+                                                    }`}
+                                            >
+                                                <span className={`w-2 h-2 rounded-full ${isPositive ? 'bg-emerald-500' :
+                                                    isNegative ? 'bg-rose-500' :
+                                                        isPending ? 'bg-amber-500' : 'bg-zinc-400'
                                                     }`} />
                                                 {doc.status}
-                                            </Button>
+                                            </button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="start">
                                             {STATUS_OPTIONS.map(status => (
@@ -1055,15 +1020,23 @@ function DashboardPageContent() {
                                         </DropdownMenuContent>
                                     </DropdownMenu>
                                 </TableCell>
-                                <TableCell className="text-center hidden lg:table-cell py-4">
-                                    <Button variant="ghost" size="icon" className="rounded-full h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors" onClick={() => handleHistoryClick((doc as any).auditLog)}>
-                                        <History className="h-4 w-4" />
+                                <TableCell className="text-xs py-3.5 font-medium text-foreground">
+                                    <Link href={editUrl} className="hover:text-primary transition-colors">
+                                        {clientName}
+                                    </Link>
+                                </TableCell>
+                                <TableCell className="text-xs hidden md:table-cell py-3.5 font-semibold tabular-nums">
+                                    {currencySymbols[(doc as any).currency] || '$'}{calculateTotal(doc).toFixed(2)}
+                                </TableCell>
+                                <TableCell className="text-center hidden lg:table-cell py-3.5">
+                                    <Button variant="ghost" size="icon" className="rounded-full h-7 w-7 hover:bg-muted text-muted-foreground hover:text-foreground" onClick={() => handleHistoryClick((doc as any).auditLog)}>
+                                        <History className="h-3.5 w-3.5" />
                                     </Button>
                                 </TableCell>
-                                <TableCell className="text-right py-4 pr-6">
+                                <TableCell className="text-right py-3.5 pr-5">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="rounded-full h-8 w-8 hover:bg-primary/10 hover:text-primary transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100">
+                                            <Button variant="ghost" size="icon" className="rounded-full h-7 w-7 hover:bg-muted text-muted-foreground hover:text-foreground">
                                                 <MoreHorizontal className="h-4 w-4" />
                                                 <span className="sr-only">More actions</span>
                                             </Button>
@@ -1400,88 +1373,82 @@ function DashboardPageContent() {
                     </AlertDialogContent>
                 </AlertDialog>
 
-                {/* Clean Enterprise SaaS Header Bar (no heavy outer box-in-box) */}
-                <motion.div variants={pageVariants} className="space-y-4">
-                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-border/60">
-                        <div>
-                            <h1 className="text-xl md:text-2xl font-bold font-headline tracking-tight bg-gradient-to-r from-foreground to-foreground/75 bg-clip-text text-transparent">
-                                {title}
-                            </h1>
-                            <p className="text-xs text-muted-foreground">
-                                {format(new Date(), 'EEEE, MMMM do, yyyy')}
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-2 w-full sm:w-auto">
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                className="rounded-lg h-9 px-3.5 text-xs font-medium border-border/70 bg-card/60 hover:bg-card flex-1 sm:flex-none"
-                                onClick={() => setIsFilterSheetOpen(true)}
-                            >
-                                <Filter className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
-                                Filter
-                                {activeFilterCount > 0 && (
-                                    <Badge variant="secondary" className="ml-2 rounded-full h-5 min-w-5 px-1.5 text-[10px] flex items-center justify-center">
-                                        {activeFilterCount}
-                                    </Badge>
-                                )}
-                            </Button>
-                            {activeFilterCount > 0 && (
-                                <Button variant="ghost" size="icon" className="rounded-lg h-9 w-9" onClick={resetFilters} title="Clear filters">
-                                    <X className="h-4 w-4" />
-                                </Button>
-                            )}
-                            {activeTab === 'clients' ? null : (
-                                <DropdownMenu>
-                                    <DropdownMenuTrigger asChild>
-                                        <Button
-                                            size="sm"
-                                            className="rounded-lg h-9 px-4 text-xs font-semibold bg-gradient-to-r from-primary via-primary to-violet-600 text-primary-foreground shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 hover:opacity-95 transition-all flex-1 sm:flex-none"
-                                        >
-                                            <FilePlus2 className="mr-1.5 h-4 w-4" /> New Document
-                                        </Button>
-                                    </DropdownMenuTrigger>
-                                    <DropdownMenuContent align="end" className="w-48">
-                                        {hasAccess(userProfile, 'create:invoice') && (
-                                            <DropdownMenuItem onClick={handleCreateInvoice} className="cursor-pointer">
-                                                <FileText className="mr-2 h-4 w-4 text-blue-500" /> New Invoice
-                                            </DropdownMenuItem>
-                                        )}
-                                        {hasAccess(userProfile, 'create:estimate') && (
-                                            <DropdownMenuItem onClick={handleCreateEstimate} className="cursor-pointer">
-                                                <FileQuestion className="mr-2 h-4 w-4 text-emerald-500" /> New Estimate
-                                            </DropdownMenuItem>
-                                        )}
-                                        {hasAccess(userProfile, 'create:quote') && (
-                                            <DropdownMenuItem onClick={handleCreateQuote} className="cursor-pointer">
-                                                <FileText className="mr-2 h-4 w-4 text-violet-500" /> New Quote
-                                            </DropdownMenuItem>
-                                        )}
-                                        {hasAccess(userProfile, 'create:insurance') && (
-                                            <DropdownMenuItem onClick={() => router.push('/create-insurance')} className="cursor-pointer">
-                                                <Shield className="mr-2 h-4 w-4 text-amber-500" /> New Insurance Doc
-                                            </DropdownMenuItem>
-                                        )}
-                                    </DropdownMenuContent>
-                                </DropdownMenu>
-                            )}
-                        </div>
-                    </div>
-
-                    {activeTab !== 'clients' && activeTab !== 'users' && activeTab !== 'dashboard' && (
-                        <div>
-                            {activeTab === 'invoices' && <DashboardStatsGrid documents={filteredInvoices} docType="invoice" onKpiClick={handleKpiClick} />}
-                            {activeTab === 'estimates' && <DashboardStatsGrid documents={filteredEstimates} docType="estimate" onKpiClick={handleKpiClick} />}
-                            {activeTab === 'quotes' && <DashboardStatsGrid documents={filteredQuotes} docType="quote" onKpiClick={handleKpiClick} />}
-                            {activeTab === 'insurance' && <DashboardStatsGrid documents={filteredInsurance} docType="insurance" onKpiClick={handleKpiClick} />}
-                        </div>
-                    )}
-                    {activeTab === 'clients' && (
-                        <div>
+                {/* Clean Reference-Style KPI Strip + Inline Search & Filter Bar on inner tabs */}
+                {activeTab !== 'dashboard' && (
+                    <motion.div variants={pageVariants} className="space-y-4">
+                        {activeTab !== 'clients' && activeTab !== 'users' && (
+                            <div>
+                                {activeTab === 'invoices' && <DashboardStatsGrid documents={filteredInvoices} docType="invoice" onKpiClick={handleKpiClick} />}
+                                {activeTab === 'estimates' && <DashboardStatsGrid documents={filteredEstimates} docType="estimate" onKpiClick={handleKpiClick} />}
+                                {activeTab === 'quotes' && <DashboardStatsGrid documents={filteredQuotes} docType="quote" onKpiClick={handleKpiClick} />}
+                                {activeTab === 'insurance' && <DashboardStatsGrid documents={filteredInsurance} docType="insurance" onKpiClick={handleKpiClick} />}
+                            </div>
+                        )}
+                        {activeTab === 'clients' && (
                             <ClientStatsGrid clients={validClients || []} invoices={invoices || []} />
+                        )}
+
+                        {/* Inline Search + Status Filter Toolbar (Exact Reference Style) */}
+                        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+                            <div className="flex flex-wrap items-center gap-2 flex-1">
+                                {activeTab !== 'clients' && activeTab !== 'users' && (
+                                    <Select
+                                        value={filters.status || 'all'}
+                                        onValueChange={(val) => setFilters(prev => ({ ...prev, status: val === 'all' ? '' : val }))}
+                                    >
+                                        <SelectTrigger className="h-9 w-[140px] rounded-xl text-xs bg-card border-border/70">
+                                            <SelectValue placeholder="All status" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            <SelectItem value="all" className="text-xs">All status</SelectItem>
+                                            {STATUS_OPTIONS.map((st) => (
+                                                <SelectItem key={st} value={st} className="text-xs capitalize">{st}</SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
+
+                                <div className="relative flex-1 min-w-[200px] max-w-md">
+                                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                                    <Input
+                                        value={filters.clientName}
+                                        onChange={(e) => setFilters(prev => ({ ...prev, clientName: e.target.value }))}
+                                        placeholder={`Search ${title.toLowerCase()} by client or company...`}
+                                        className="pl-9 h-9 text-xs rounded-xl bg-card border-border/70"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    className="rounded-xl h-9 px-3.5 text-xs font-medium border-border/70 bg-card hover:bg-muted/50"
+                                    onClick={() => setIsFilterSheetOpen(true)}
+                                >
+                                    <Filter className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
+                                    Advanced Filters
+                                    {activeFilterCount > 0 && (
+                                        <Badge variant="secondary" className="ml-2 rounded-full h-5 min-w-5 px-1.5 text-[10px] flex items-center justify-center">
+                                            {activeFilterCount}
+                                        </Badge>
+                                    )}
+                                </Button>
+                                {activeFilterCount > 0 && (
+                                    <Button variant="ghost" size="icon" className="rounded-xl h-9 w-9" onClick={resetFilters} title="Clear filters">
+                                        <X className="h-4 w-4" />
+                                    </Button>
+                                )}
+                            </div>
                         </div>
-                    )}
-                </motion.div>
+
+                        <div className="flex items-center justify-between pt-1">
+                            <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
+                                All {title} List
+                            </h2>
+                        </div>
+                    </motion.div>
+                )}
 
                 <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>
                     {activeTab === 'dashboard' && renderDashboardOverview()}

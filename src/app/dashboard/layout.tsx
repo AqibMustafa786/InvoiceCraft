@@ -1,20 +1,197 @@
 'use client';
 
-import { usePathname } from "next/navigation";
-import { Greeting } from "@/components/dashboard/greeting";
+import { usePathname, useSearchParams, useRouter } from "next/navigation";
 import { AIChatWidget } from "@/components/ai-chat-widget";
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { Button } from '@/components/ui/button';
 import { useUserAuth } from "@/context/auth-provider";
-import { useRouter } from "next/navigation";
 import Link from 'next/link';
-import { ArrowLeft, Menu, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import {
+  Menu,
+  FilePlus2,
+  FileText,
+  FileQuestion,
+  Shield,
+  ChevronDown,
+  Users,
+  Settings,
+  ArrowLeft,
+} from 'lucide-react';
 import { ModeToggle } from "@/components/mode-toggle";
 import { UserProfileNav } from "@/components/dashboard/user-profile-nav";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
-import { motion, AnimatePresence } from 'framer-motion';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { LanguageProvider } from "@/context/language-context";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { LanguageProvider, useLanguage } from "@/context/language-context";
+import { hasAccess } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
+
+const primaryTopNav = [
+  { href: "/dashboard", tab: "dashboard", label: "Dashboard", permission: "view:dashboard" },
+  { href: "/dashboard?tab=invoices", tab: "invoices", label: "Invoices", permission: "view:invoices" },
+  { href: "/dashboard?tab=estimates", tab: "estimates", label: "Estimates", permission: "view:estimates" },
+  { href: "/dashboard?tab=quotes", tab: "quotes", label: "Quotes", permission: "view:quotes" },
+  { href: "/dashboard?tab=insurance", tab: "insurance", label: "Insurance", permission: "view:insurance" },
+  { href: "/dashboard?tab=clients", tab: "clients", label: "Clients", permission: "view:clients" },
+  { href: "/dashboard/analytics", tab: "analytics", label: "Analytics", permission: "view:analytics" },
+  { href: "/dashboard/tasks", tab: "tasks", label: "Tasks", permission: "view:dashboard" },
+];
+
+function DashboardTopNav({ onOpenMobile }: { onOpenMobile: () => void }) {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const activeTab = searchParams.get('tab') || 'dashboard';
+  const { userProfile } = useUserAuth();
+  const { t } = useLanguage();
+
+  const isMoreActive =
+    (pathname === '/dashboard' && activeTab === 'users') ||
+    pathname.startsWith('/dashboard/settings');
+
+  return (
+    <header className="sticky top-0 z-30 w-full border-b border-border/60 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85 shrink-0">
+      <div className="max-w-[1400px] mx-auto h-14 px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-3">
+        {/* Left: Mobile menu + Brand */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onOpenMobile}
+            className="lg:hidden h-8 w-8 rounded-full hover:bg-muted"
+          >
+            <Menu className="h-4 w-4" />
+            <span className="sr-only">Open navigation menu</span>
+          </Button>
+
+          <Link href="/dashboard" className="flex items-center gap-2.5 group">
+            <div className="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shadow-sm shadow-primary/25 transition-transform group-hover:scale-105">
+              IC
+            </div>
+            <span className="font-bold text-base tracking-tight text-foreground">
+              {userProfile?.companyName || 'InvoiceCraft'}
+            </span>
+          </Link>
+        </div>
+
+        {/* Center: Clean Horizontal Pill Navigation (Exact Reference Style) */}
+        <nav className="hidden lg:flex items-center gap-0.5 xl:gap-1">
+          {primaryTopNav
+            .filter(item => hasAccess(userProfile, item.permission))
+            .map((item) => {
+              const isActive =
+                pathname === '/dashboard'
+                  ? activeTab === item.tab
+                  : pathname === item.href;
+
+              return (
+                <button
+                  key={item.href}
+                  type="button"
+                  onClick={() => {
+                    if (item.href.startsWith('/dashboard?')) {
+                      router.push(item.href, { scroll: false });
+                    } else {
+                      router.push(item.href);
+                    }
+                  }}
+                  className={cn(
+                    "px-3.5 py-1.5 rounded-full text-xs font-medium transition-all duration-200 whitespace-nowrap",
+                    isActive
+                      ? "bg-foreground text-background font-semibold shadow-sm"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                  )}
+                >
+                  {t(`sidebar.${item.tab}`) || item.label}
+                </button>
+              );
+            })}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                className={cn(
+                  "inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium transition-all duration-200 whitespace-nowrap",
+                  isMoreActive
+                    ? "bg-foreground text-background font-semibold shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                )}
+              >
+                More
+                <ChevronDown className="h-3 w-3 opacity-70" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="center" className="w-44 rounded-xl">
+              {hasAccess(userProfile, 'view:employees') && (
+                <DropdownMenuItem onClick={() => router.push('/dashboard?tab=users', { scroll: false })} className="cursor-pointer text-xs">
+                  <Users className="mr-2 h-3.5 w-3.5" /> Employees
+                </DropdownMenuItem>
+              )}
+              {hasAccess(userProfile, 'view:settings') && (
+                <DropdownMenuItem onClick={() => router.push('/dashboard/settings')} className="cursor-pointer text-xs">
+                  <Settings className="mr-2 h-3.5 w-3.5" /> Settings
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem asChild className="cursor-pointer text-xs">
+                <Link href="/">
+                  <ArrowLeft className="mr-2 h-3.5 w-3.5" /> Back to Site
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </nav>
+
+        {/* Right: Pill Primary CTA + Circular Utility Icons + Avatar */}
+        <div className="flex items-center gap-2 shrink-0">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                size="sm"
+                className="rounded-full h-9 px-3.5 sm:px-4 text-xs font-semibold bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:opacity-90 transition-all"
+              >
+                <FilePlus2 className="h-3.5 w-3.5 sm:mr-1.5" />
+                <span className="hidden sm:inline">Create Document</span>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48 rounded-xl">
+              {hasAccess(userProfile, 'create:invoice') && (
+                <DropdownMenuItem onClick={() => router.push('/create-invoice')} className="cursor-pointer text-xs">
+                  <FileText className="mr-2 h-3.5 w-3.5 text-primary" /> New Invoice
+                </DropdownMenuItem>
+              )}
+              {hasAccess(userProfile, 'create:estimate') && (
+                <DropdownMenuItem onClick={() => router.push('/create-estimate')} className="cursor-pointer text-xs">
+                  <FileQuestion className="mr-2 h-3.5 w-3.5 text-emerald-500" /> New Estimate
+                </DropdownMenuItem>
+              )}
+              {hasAccess(userProfile, 'create:quote') && (
+                <DropdownMenuItem onClick={() => router.push('/create-quote')} className="cursor-pointer text-xs">
+                  <FileText className="mr-2 h-3.5 w-3.5 text-violet-500" /> New Quote
+                </DropdownMenuItem>
+              )}
+              {hasAccess(userProfile, 'create:insurance') && (
+                <DropdownMenuItem onClick={() => router.push('/create-insurance')} className="cursor-pointer text-xs">
+                  <Shield className="mr-2 h-3.5 w-3.5 text-amber-500" /> New Insurance Doc
+                </DropdownMenuItem>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <div className="flex items-center gap-1.5">
+            <ModeToggle />
+            <UserProfileNav />
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+}
 
 export default function DashboardLayout({
   children,
@@ -24,9 +201,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const { userProfile, isLoading } = useUserAuth();
   const router = useRouter();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     if (!isLoading && userProfile?.plan === 'Business' && !userProfile.companyId) {
@@ -36,103 +211,35 @@ export default function DashboardLayout({
     }
   }, [userProfile, isLoading, pathname, router]);
 
-  useEffect(() => {
-    const checkIsMobile = () => setIsMobile(window.innerWidth < 1024);
-    checkIsMobile();
-    window.addEventListener('resize', checkIsMobile);
-    return () => window.removeEventListener('resize', checkIsMobile);
-  }, []);
-
-  useEffect(() => {
-    if (isMobile) {
-      setIsSidebarOpen(false);
-    } else {
-      setIsSidebarOpen(true);
-    }
-  }, [isMobile]);
-
   // Don't apply this layout to nested client pages like /dashboard/clients/[clientId]
-  if (pathname.startsWith('/dashboard/clients/') || pathname.startsWith('/dashboard/analytics')) {
-    return <main>{children}</main>
+  if (pathname.startsWith('/dashboard/clients/')) {
+    return <main>{children}</main>;
   }
-
-  const sidebarVariants = {
-    open: { width: '196px', x: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } },
-    closed: { width: '52px', x: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } },
-  };
 
   return (
     <LanguageProvider>
-      <div className="flex min-h-screen bg-background overflow-hidden h-screen">
-        {/* Sidebar for Desktop */}
-        {!isMobile && (
-          <motion.aside
-            layout
-            variants={sidebarVariants}
-            animate={isSidebarOpen ? 'open' : 'closed'}
-            className="relative shrink-0 border-r bg-background/95 backdrop-blur z-20"
-          >
-            <div className="h-full flex flex-col">
-              <SidebarNav isSidebarOpen={isSidebarOpen} />
+      <div className="min-h-screen flex flex-col bg-muted/30 dark:bg-background overflow-x-hidden">
+        <Suspense fallback={<div className="h-14 border-b border-border/60 bg-background" />}>
+          <DashboardTopNav onOpenMobile={() => setIsMobileMenuOpen(true)} />
+        </Suspense>
+
+        {/* Mobile & Tablet Slide-Over Drawer */}
+        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+          <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[260px]">
+            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+            <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
+            <div className="h-full w-full bg-white dark:bg-zinc-950">
+              <Suspense fallback={null}>
+                <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
+              </Suspense>
             </div>
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="absolute -right-3 top-14 h-6 w-6 rounded-full shadow-md z-30 bg-background border"
-            >
-              {isSidebarOpen ? <PanelLeftClose className="h-3 w-3" /> : <PanelLeftOpen className="h-3 w-3" />}
-            </Button>
-          </motion.aside>
-        )}
+          </SheetContent>
+        </Sheet>
 
-        {/* Main Content Wrapper */}
-        <div className="flex-1 flex flex-col overflow-hidden w-full min-w-0">
-          {/* Top Minimal Navigation */}
-          <header className="sticky top-0 z-10 w-full border-b border-border/60 bg-background/90 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 shrink-0">
-            <div className="h-12 px-3 md:px-6 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 md:gap-3 min-w-0">
-                {/* Mobile & Tablet Menu Trigger */}
-                {isMobile && (
-                  <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-                    <SheetTrigger asChild>
-                      <Button variant="ghost" size="icon" className="lg:hidden h-8 w-8 shrink-0 rounded-lg hover:bg-muted">
-                        <Menu className="h-4 w-4" />
-                        <span className="sr-only">Open navigation menu</span>
-                      </Button>
-                    </SheetTrigger>
-                    <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[250px] sm:w-[260px]">
-                      <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-                      <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
-                      <div className="h-full w-full bg-white dark:bg-zinc-950">
-                        <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
-                      </div>
-                    </SheetContent>
-                  </Sheet>
-                )}
-                <div className="min-w-0 truncate text-sm">
-                  <Greeting />
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Button variant="ghost" size="sm" asChild className="hidden md:flex h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground">
-                  <Link href="/">
-                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
-                    Back to site
-                  </Link>
-                </Button>
-                <ModeToggle />
-                <UserProfileNav />
-              </div>
-            </div>
-          </header>
-
-          {/* Scrollable Page Content */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-5 lg:p-6">
-            {children}
-          </main>
-        </div>
+        {/* Clean Centered Bento Main Canvas */}
+        <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-8 py-5">
+          {children}
+        </main>
 
         <AIChatWidget />
       </div>
