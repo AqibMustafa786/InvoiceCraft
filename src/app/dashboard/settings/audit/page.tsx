@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { useFirebase, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { useCollection } from "@/firebase/firestore/use-collection";
+import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AuditSettingsPage() {
@@ -28,12 +29,20 @@ export default function AuditSettingsPage() {
         return query(
             collection(firestore, 'audit_logs'),
             where('user.uid', '==', userProfile.uid),
-            orderBy('timestamp', 'desc'),
             limit(50)
         );
     }, [firestore, userProfile?.uid]);
 
-    const { data: logs, isLoading: logsLoading } = useCollection(auditQuery);
+    const { data: rawLogs, isLoading: logsLoading } = useCollection(auditQuery);
+
+    const logs = useMemo(() => {
+        if (!rawLogs) return [];
+        return [...rawLogs].sort((a: any, b: any) => {
+            const ta = a.timestamp?.toMillis ? a.timestamp.toMillis() : (a.timestamp ? new Date(a.timestamp).getTime() : 0);
+            const tb = b.timestamp?.toMillis ? b.timestamp.toMillis() : (b.timestamp ? new Date(b.timestamp).getTime() : 0);
+            return tb - ta;
+        });
+    }, [rawLogs]);
 
     if (!authLoading && !hasAccess(userProfile, 'view:settings:audit')) {
         redirect('/dashboard');
