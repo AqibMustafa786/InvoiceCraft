@@ -270,7 +270,7 @@ export default function CreateInsurancePage() {
 
   const draftId = searchParams.get('draftId');
   const prefillClientId = searchParams.get('clientId');
-  const companyId = userProfile?.companyId;
+  const companyId = userProfile?.companyId || user?.uid;
 
   const docRef = useMemoFirebase(() => {
     if (!draftId || !firestore) return null;
@@ -287,7 +287,7 @@ export default function CreateInsurancePage() {
   const { data: prefillClient, isLoading: isClientLoading } = useDoc<Client>(clientRef);
 
   useEffect(() => {
-    if (isAuthLoading || (draftId && isDraftLoading) || (prefillClientId && isClientLoading)) return;
+    if (isAuthLoading || (draftId && (!docRef || isDraftLoading)) || (prefillClientId && (!clientRef || isClientLoading))) return;
     if (!user || !userProfile) {
       router.push('/login');
       return;
@@ -319,7 +319,7 @@ export default function CreateInsurancePage() {
         ...loadedDraft,
         id: draftId,
         userId: user.uid,
-        companyId: userProfile.companyId || '',
+        companyId: userProfile.companyId || user.uid,
       };
     } else {
       const newDocId = firestore ? doc(collection(firestore, 'companies', 'temp', INSURANCE_COLLECTION)).id : crypto.randomUUID();
@@ -432,7 +432,7 @@ export default function CreateInsurancePage() {
       companyId: companyId,
       policyHolder: {
         ...document.policyHolder,
-        clientId: document.policyHolder.clientId,
+        clientId: document.policyHolder.clientId || null,
       },
       updatedAt: Timestamp.now(),
       auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),

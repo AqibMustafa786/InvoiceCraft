@@ -44,20 +44,22 @@ export function useDoc<T = any>(
   type StateDataType = WithId<T> | null;
 
   const [data, setData] = useState<StateDataType>(null);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isLoading, setIsLoading] = useState<boolean>(Boolean(memoizedDocRef));
+  const [loadedPath, setLoadedPath] = useState<string | null>(null);
   const [error, setError] = useState<FirestoreError | Error | null>(null);
 
   useEffect(() => {
     if (!memoizedDocRef) {
       setData(null);
       setIsLoading(false);
+      setLoadedPath(null);
       setError(null);
       return;
     }
 
+    const targetPath = memoizedDocRef.path;
     setIsLoading(true);
     setError(null);
-    // Optional: setData(null); // Clear previous data instantly
 
     const unsubscribe = onSnapshot(
       memoizedDocRef,
@@ -65,10 +67,10 @@ export function useDoc<T = any>(
         if (snapshot.exists()) {
           setData({ ...(snapshot.data() as T), id: snapshot.id });
         } else {
-          // Document does not exist
           setData(null);
         }
-        setError(null); // Clear any previous error on successful snapshot (even if doc doesn't exist)
+        setError(null);
+        setLoadedPath(targetPath);
         setIsLoading(false);
       },
       (error: FirestoreError) => {
@@ -79,6 +81,7 @@ export function useDoc<T = any>(
 
         setError(contextualError)
         setData(null)
+        setLoadedPath(targetPath)
         setIsLoading(false)
 
         // trigger global error propagation
@@ -89,5 +92,7 @@ export function useDoc<T = any>(
     return () => unsubscribe();
   }, [memoizedDocRef]); // Re-run if the memoizedDocRef changes.
 
-  return { data, isLoading, error };
+  const effectiveLoading = isLoading || (Boolean(memoizedDocRef) && loadedPath !== memoizedDocRef?.path);
+
+  return { data, isLoading: effectiveLoading, error };
 }

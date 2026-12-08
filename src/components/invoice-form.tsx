@@ -1,14 +1,14 @@
 'use client';
 
 import { ChangeEvent, Dispatch, SetStateAction, useState, useEffect } from 'react';
-import type { Invoice, LineItem, InvoiceCategory, CustomField } from '@/lib/types';
+import type { Invoice, LineItem, InvoiceCategory, CustomField, Client } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { DatePicker } from '@/components/ui/datepicker';
-import { ImageUp, Plus, Trash2, Palette, X, Mail, Truck, Hash, Wallet, Phone, Globe, Briefcase, Award, User, FileText, Building, Pencil, Type, Package, Hammer, Ruler, ListTree, CheckSquare, Sparkles, Calendar, TextQuote, Wind, Thermometer, Wrench, Zap, Trees, Droplets, Car, Code, DraftingCompass, PaintBucket, Paintbrush, Receipt, Scale, Hospital, HeartPulse, HardHat, Save, Loader2, Camera, MoreVertical, PlusCircle, Store, ChevronDown } from 'lucide-react';
+import { ImageUp, Plus, Trash2, Palette, X, Mail, Truck, Hash, Wallet, Phone, Globe, Briefcase, Award, User, FileText, Building, Pencil, Type, Package, Hammer, Ruler, ListTree, CheckSquare, Sparkles, Calendar, TextQuote, Wind, Thermometer, Wrench, Zap, Trees, Droplets, Car, Code, DraftingCompass, PaintBucket, Paintbrush, Receipt, Scale, Hospital, HeartPulse, HardHat, Save, Loader2, Camera, MoreVertical, PlusCircle, Store, ChevronDown, Check, ChevronsUpDown, Users, UserPlus } from 'lucide-react';
 import Image from 'next/image';
 import {
   Select,
@@ -34,6 +34,13 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './ui/collapsible';
 import { CategorySpecificFormFields } from './invoice-templates/category-specific-fields';
+import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
+import { useUserAuth } from '@/context/auth-provider';
+import { useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection } from '@/firebase/firestore/use-collection';
+import { collection, query } from 'firebase/firestore';
+import { cn } from '@/lib/utils';
 
 interface InvoiceFormProps {
   invoice: Invoice;
@@ -139,6 +146,65 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   const [selectedCustomFieldPreset, setSelectedCustomFieldPreset] = useState<string>('');
   const [isSaveCustomFieldPresetOpen, setIsSaveCustomFieldPresetOpen] = useState(false);
   const [newCustomFieldPresetName, setNewCustomFieldPresetName] = useState('');
+
+  const { user, userProfile } = useUserAuth();
+  const { firestore } = useFirebase();
+  const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
+  const [clientMode, setClientMode] = useState<'existing' | 'new'>(invoice.client.clientId ? 'existing' : 'existing');
+
+  const effectiveCompanyId = userProfile?.companyId || user?.uid;
+
+  const clientsQuery = useMemoFirebase(() => {
+    if (!firestore || !effectiveCompanyId) return null;
+    return query(collection(firestore, 'companies', effectiveCompanyId, 'clients'));
+  }, [firestore, effectiveCompanyId]);
+
+  const { data: clients } = useCollection<Client>(clientsQuery);
+
+  useEffect(() => {
+    if (invoice.client.clientId) {
+      setClientMode('existing');
+    }
+  }, [invoice.client.clientId]);
+
+  const selectedExistingClient = clients?.find(c => c.id === invoice.client.clientId) || null;
+
+  const handleSelectExistingClient = (c: Client) => {
+    setInvoice(prev => prev ? ({
+      ...prev,
+      client: {
+        ...prev.client,
+        clientId: c.id,
+        name: c.name,
+        companyName: c.companyName || '',
+        email: c.email || '',
+        phone: c.phone || '',
+        address: c.address || '',
+        shippingAddress: c.shippingAddress || '',
+      }
+    }) : null);
+    setClientMode('existing');
+    setIsClientPopoverOpen(false);
+  };
+
+  const handleSwitchClientMode = (mode: 'existing' | 'new') => {
+    setClientMode(mode);
+    if (mode === 'new') {
+      setInvoice(prev => prev ? ({
+        ...prev,
+        client: {
+          ...prev.client,
+          clientId: undefined,
+          name: prev.client.clientId ? '' : prev.client.name,
+          companyName: prev.client.clientId ? '' : (prev.client.companyName || ''),
+          email: prev.client.clientId ? '' : (prev.client.email || ''),
+          phone: prev.client.clientId ? '' : (prev.client.phone || ''),
+          address: prev.client.clientId ? '' : prev.client.address,
+          shippingAddress: prev.client.clientId ? '' : (prev.client.shippingAddress || ''),
+        }
+      }) : null);
+    }
+  };
 
   // Load presets from localStorage on mount
   useEffect(() => {
@@ -648,6 +714,98 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent className="space-y-3">
+              {/* Client Type Selector: Existing Client vs New Client */}
+              <div className="space-y-2">
+                <Label className="text-xs">Client Type</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    type="button"
+                    variant={clientMode === 'existing' ? 'default' : 'outline'}
+                    size="sm"
+                    className="h-9 text-xs justify-center gap-1.5"
+                    onClick={() => handleSwitchClientMode('existing')}
+                  >
+                    <Users className="h-3.5 w-3.5" />
+                    Existing Client {clients && clients.length > 0 ? `(${clients.length})` : ''}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={clientMode === 'new' ? 'default' : 'outline'}
+                    size="sm"
+                    className="h-9 text-xs justify-center gap-1.5"
+                    onClick={() => handleSwitchClientMode('new')}
+                  >
+                    <UserPlus className="h-3.5 w-3.5" />
+                    New Client
+                  </Button>
+                </div>
+              </div>
+
+              {clientMode === 'existing' && (
+                <div className="space-y-2 p-3 rounded-lg border bg-muted/30">
+                  <Label className="text-xs font-medium">Select Existing Client (Auto-fills details & links to profile)</Label>
+                  <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={isClientPopoverOpen}
+                        className="w-full justify-between h-9 text-xs font-normal bg-background"
+                      >
+                        <span className="truncate">
+                          {selectedExistingClient
+                            ? `${selectedExistingClient.name}${selectedExistingClient.companyName ? ` — ${selectedExistingClient.companyName}` : ''}`
+                            : invoice.client.clientId && invoice.client.name
+                              ? `${invoice.client.name}${invoice.client.companyName ? ` — ${invoice.client.companyName}` : ''}`
+                              : "Search & select a saved client..."}
+                        </span>
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                      <Command>
+                        <CommandInput placeholder="Search client by name or company..." className="h-9 text-xs" />
+                        <CommandList>
+                          <CommandEmpty>No saved clients found. Switch to &quot;New Client&quot; or add one from Dashboard.</CommandEmpty>
+                          <CommandGroup>
+                            {clients?.map((c) => (
+                              <CommandItem
+                                key={c.id}
+                                value={`${c.name} ${c.companyName || ''} ${c.email || ''}`}
+                                onSelect={() => handleSelectExistingClient(c)}
+                                className="text-xs"
+                              >
+                                <Check
+                                  className={cn(
+                                    "mr-2 h-4 w-4 shrink-0",
+                                    invoice.client.clientId === c.id ? "opacity-100" : "opacity-0"
+                                  )}
+                                />
+                                <div className="flex flex-col min-w-0">
+                                  <span className="font-medium truncate">{c.name}</span>
+                                  {(c.companyName || c.email) && (
+                                    <span className="text-[11px] text-muted-foreground truncate">
+                                      {[c.companyName, c.email].filter(Boolean).join(' • ')}
+                                    </span>
+                                  )}
+                                </div>
+                              </CommandItem>
+                            ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {selectedExistingClient && (
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                      Linked to <strong>{selectedExistingClient.name}</strong>
+                      {selectedExistingClient.companyName ? ` (${selectedExistingClient.companyName})` : ''} — will appear in Recent Invoices &amp; Client Profile.
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label htmlFor="clientName" className="text-xs">Client Name</Label>
@@ -660,7 +818,15 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                   <Label htmlFor="clientCompanyName" className="text-xs">Client Company Name (optional)</Label>
                   <div className="relative flex items-center">
                     <Building className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                    <Input id="clientCompanyName" name="companyName" value={invoice.client.companyName || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
+                    <Input
+                      id="clientCompanyName"
+                      name="companyName"
+                      value={invoice.client.companyName || ''}
+                      onChange={(e) => handleNestedChange('client', e)}
+                      readOnly={clientMode === 'existing' && Boolean(selectedExistingClient)}
+                      className={cn("pl-9 text-xs h-9", clientMode === 'existing' && selectedExistingClient && "bg-muted/50")}
+                      placeholder={clientMode === 'existing' && selectedExistingClient ? (selectedExistingClient.companyName || 'No company set for this client') : 'Company name'}
+                    />
                   </div>
                 </div>
               </div>

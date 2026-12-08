@@ -144,11 +144,12 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
   const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
   const [newPresetName, setNewPresetName] = useState('');
 
-  const { userProfile } = useUserAuth();
+  const { user, userProfile } = useUserAuth();
   const { firestore } = useFirebase();
   const [isClientPopoverOpen, setIsClientPopoverOpen] = useState(false);
+  const [clientMode, setClientMode] = useState<'existing' | 'new'>('existing');
 
-  const companyId = userProfile?.companyId;
+  const companyId = userProfile?.companyId || user?.uid;
 
   const getInitialClientInfo = (): ClientInfo => ({
     name: '',
@@ -164,6 +165,32 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
   }, [firestore, companyId]);
 
   const { data: clients } = useCollection<Client>(clientsQuery);
+
+  useEffect(() => {
+    if (document.client.clientId) {
+      setClientMode('existing');
+    }
+  }, [document.client.clientId]);
+
+  const selectedExistingClient = clients?.find(c => c.id === document.client.clientId) || null;
+
+  const handleSwitchClientMode = (mode: 'existing' | 'new') => {
+    setClientMode(mode);
+    if (mode === 'new') {
+      setDocument(prev => ({
+        ...prev,
+        client: {
+          ...prev.client,
+          clientId: undefined,
+          name: prev.client.clientId ? '' : prev.client.name,
+          companyName: prev.client.clientId ? '' : (prev.client.companyName || ''),
+          email: prev.client.clientId ? '' : (prev.client.email || ''),
+          phone: prev.client.clientId ? '' : (prev.client.phone || ''),
+          address: prev.client.clientId ? '' : prev.client.address,
+        }
+      }));
+    }
+  };
 
   // Load presets from localStorage on mount
   useEffect(() => {
@@ -686,48 +713,63 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
             </CollapsibleTrigger>
             <CollapsibleContent>
               <CardContent className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label className="text-xs">Client</Label>
+                {/* Client Type Selector: Existing Client vs New Client */}
+                <div className="space-y-2">
+                  <Label className="text-xs">Client Type</Label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <Button
+                      type="button"
+                      variant={clientMode === 'existing' ? 'default' : 'outline'}
+                      size="sm"
+                      className="h-9 text-xs justify-center"
+                      onClick={() => handleSwitchClientMode('existing')}
+                    >
+                      Existing Client {clients && clients.length > 0 ? `(${clients.length})` : ''}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant={clientMode === 'new' ? 'default' : 'outline'}
+                      size="sm"
+                      className="h-9 text-xs justify-center"
+                      onClick={() => handleSwitchClientMode('new')}
+                    >
+                      New Client
+                    </Button>
+                  </div>
+                </div>
+
+                {clientMode === 'existing' && (
+                  <div className="space-y-2 p-3 rounded-lg border bg-muted/30">
+                    <Label className="text-xs font-medium">Select Existing Client (Auto-fills details &amp; links to profile)</Label>
                     <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
                       <PopoverTrigger asChild>
                         <Button
+                          type="button"
                           variant="outline"
                           role="combobox"
                           aria-expanded={isClientPopoverOpen}
-                          className="w-full justify-between h-9 text-xs font-normal"
+                          className="w-full justify-between h-9 text-xs font-normal bg-background"
                         >
-                          <span className="truncate">{document.client.name || "Select client..."}</span>
+                          <span className="truncate">
+                            {selectedExistingClient
+                              ? `${selectedExistingClient.name}${selectedExistingClient.companyName ? ` — ${selectedExistingClient.companyName}` : ''}`
+                              : document.client.clientId && document.client.name
+                                ? `${document.client.name}${document.client.companyName ? ` — ${document.client.companyName}` : ''}`
+                                : "Search & select a saved client..."}
+                          </span>
                           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0">
-                        <Command
-                          filter={(value, search) => {
-                            if (clients?.find(c => c.name.toLowerCase() === value)?.name.toLowerCase().includes(search.toLowerCase())) return 1
-                            return 0
-                          }}
-                        >
-                          <CommandInput
-                            placeholder="Search or create new client..."
-                            value={document.client.name}
-                            onValueChange={(search) => {
-                              setDocument(prev => ({
-                                ...prev,
-                                client: {
-                                  ...getInitialClientInfo(),
-                                  name: search,
-                                }
-                              }));
-                            }}
-                          />
+                      <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
+                        <Command>
+                          <CommandInput placeholder="Search client by name or company..." className="h-9 text-xs" />
                           <CommandList>
-                            <CommandEmpty>No client found.</CommandEmpty>
+                            <CommandEmpty>No saved clients found. Switch to &quot;New Client&quot; or add one from Dashboard.</CommandEmpty>
                             <CommandGroup>
                               {clients?.map((c) => (
                                 <CommandItem
                                   key={c.id}
-                                  value={c.name}
+                                  value={`${c.name} ${c.companyName || ''} ${c.email || ''}`}
                                   onSelect={() => {
                                     setDocument(prev => ({
                                       ...prev,
@@ -736,21 +778,30 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                                         clientId: c.id,
                                         name: c.name,
                                         companyName: c.companyName || '',
-                                        address: c.address,
+                                        address: c.address || '',
                                         phone: c.phone || '',
-                                        email: c.email,
+                                        email: c.email || '',
                                       }
                                     }));
+                                    setClientMode('existing');
                                     setIsClientPopoverOpen(false);
                                   }}
+                                  className="text-xs"
                                 >
                                   <Check
                                     className={cn(
-                                      "mr-2 h-4 w-4",
+                                      "mr-2 h-4 w-4 shrink-0",
                                       document.client.clientId === c.id ? "opacity-100" : "opacity-0"
                                     )}
                                   />
-                                  {c.name}
+                                  <div className="flex flex-col min-w-0">
+                                    <span className="font-medium truncate">{c.name}</span>
+                                    {(c.companyName || c.email) && (
+                                      <span className="text-[11px] text-muted-foreground truncate">
+                                        {[c.companyName, c.email].filter(Boolean).join(' • ')}
+                                      </span>
+                                    )}
+                                  </div>
                                 </CommandItem>
                               ))}
                             </CommandGroup>
@@ -758,12 +809,35 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                         </Command>
                       </PopoverContent>
                     </Popover>
+                    {selectedExistingClient && (
+                      <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
+                        Linked to <strong>{selectedExistingClient.name}</strong>
+                        {selectedExistingClient.companyName ? ` (${selectedExistingClient.companyName})` : ''} — will appear in Dashboard &amp; Client Profile.
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="space-y-2">
+                    <Label htmlFor="clientName" className="text-xs">Client Name</Label>
+                    <div className="relative flex items-center">
+                      <User className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                      <Input id="clientName" name="name" value={document.client.name} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
+                    </div>
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="clientCompanyName" className="text-xs">Client Company Name (optional)</Label>
                     <div className="relative flex items-center">
                       <Building className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="clientCompanyName" name="companyName" value={document.client.companyName || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
+                      <Input
+                        id="clientCompanyName"
+                        name="companyName"
+                        value={document.client.companyName || ''}
+                        onChange={(e) => handleNestedChange('client', e)}
+                        readOnly={clientMode === 'existing' && Boolean(selectedExistingClient)}
+                        className={cn("pl-9 text-xs h-9", clientMode === 'existing' && selectedExistingClient && "bg-muted/50")}
+                      />
                     </div>
                   </div>
                 </div>

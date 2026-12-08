@@ -171,7 +171,7 @@ export default function CreateQuotePage() {
   }, []);
 
   useEffect(() => {
-    if (isUserLoading || (draftId && isDraftLoading)) return;
+    if (isUserLoading || (draftId && (!docRef || isDraftLoading))) return;
     if (!user) {
       router.push('/login');
       return;
@@ -219,9 +219,15 @@ export default function CreateQuotePage() {
       return isValid(d) ? Timestamp.fromDate(d) : null;
     };
 
+    const effectiveCompanyId = userProfile.companyId || user.uid;
     const draftToSave: any = {
       ...computeSummary(document),
       userId: user.uid,
+      companyId: effectiveCompanyId,
+      client: {
+        ...document.client,
+        clientId: document.client.clientId || null,
+      },
       updatedAt: serverTimestamp(),
       createdAt: document.createdAt || serverTimestamp(), // Add createdAt if it doesn't exist
       accentColor: document.accentColor || accentColor,

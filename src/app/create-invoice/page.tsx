@@ -380,7 +380,7 @@ export default function CreateInvoicePage() {
 
   const draftId = searchParams.get('draftId');
   const prefillClientId = searchParams.get('clientId');
-  const companyId = userProfile?.companyId;
+  const companyId = userProfile?.companyId || user?.uid;
 
   // Permission check
   useEffect(() => {
@@ -438,12 +438,12 @@ export default function CreateInvoicePage() {
   }, [invoice]);
 
   useEffect(() => {
-    if (isAuthLoading || (draftId && isDraftLoading) || (prefillClientId && isClientLoading) || isCompanyLoading) return;
+    if (isAuthLoading || (draftId && (!docRef || isDraftLoading)) || (prefillClientId && (!clientRef || isClientLoading)) || isCompanyLoading) return;
     if (!user || !userProfile) {
       router.push('/login');
       return;
     }
-    const companyId = userProfile.companyId;
+    const effectiveCompanyId = userProfile.companyId || user.uid;
     let initialInvoice: Invoice;
 
     const processData = (data: any): any => {
@@ -475,7 +475,7 @@ export default function CreateInvoicePage() {
         ...loadedDraft,
         id: draftId,
         userId: user.uid,
-        companyId: companyId || '',
+        companyId: effectiveCompanyId || '',
         business: { ...baseInvoice.business, ...loadedDraft.business },
         client: { ...baseInvoice.client, ...loadedDraft.client },
         summary: { ...baseInvoice.summary, ...loadedDraft.summary },
@@ -557,15 +557,15 @@ export default function CreateInvoicePage() {
     setOriginalInvoice(JSON.parse(JSON.stringify(initialInvoice))); // Deep copy
     setBackgroundColor(initialInvoice.backgroundColor || '#FFFFFF');
     setTextColor(initialInvoice.textColor || '#374151');
-    if (initialInvoice.accentColor) setAccentColor(initialInvoice.accentColor);
-
-    if (typeof window !== 'undefined' && window.document) {
+    if (initialInvoice.accentColor) {
+      setAccentColor(initialInvoice.accentColor);
+    } else if (typeof window !== 'undefined' && window.document) {
       const computedColor = getComputedStyle(window.document.documentElement).getPropertyValue('--primary').trim();
       if (computedColor) {
         setAccentColor(`hsl(${computedColor})`);
       }
     }
-  }, [draftId, remoteDraft, isDraftLoading, prefillClientId, prefillClient, isClientLoading, user, userProfile, isAuthLoading, companyId, router, firestore, companyData, isCompanyLoading, searchParams]);
+  }, [draftId, docRef, remoteDraft, isDraftLoading, prefillClientId, clientRef, prefillClient, isClientLoading, user, userProfile, isAuthLoading, companyId, router, firestore, companyData, isCompanyLoading, searchParams]);
 
 
   const generateNewId = (doc: Invoice): string => {
@@ -619,7 +619,7 @@ export default function CreateInvoicePage() {
       companyId: companyId || null, // Can be null for free users
       client: {
         ...invoice.client,
-        clientId: invoice.client.clientId, // Ensure clientId is saved
+        clientId: invoice.client.clientId || null, // Ensure clientId is saved cleanly without undefined
       },
       updatedAt: serverTimestamp(),
       auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),

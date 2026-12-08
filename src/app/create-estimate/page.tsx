@@ -291,7 +291,7 @@ export default function CreateEstimatePage() {
 
   const draftId = searchParams.get('draftId');
   const prefillClientId = searchParams.get('clientId');
-  const companyId = userProfile?.companyId;
+  const companyId = userProfile?.companyId || user?.uid;
 
   // Permission check
   useEffect(() => {
@@ -338,14 +338,14 @@ export default function CreateEstimatePage() {
   }, [document]);
 
   useEffect(() => {
-    if (isAuthLoading || (draftId && isDraftLoading) || (prefillClientId && isClientLoading)) return;
+    if (isAuthLoading || (draftId && (!docRef || isDraftLoading)) || (prefillClientId && (!clientRef || isClientLoading))) return;
     if (!user || !userProfile) {
       router.push('/login');
       return;
     }
 
     let initialDocument: Estimate;
-    const companyId = userProfile.companyId;
+    const companyId = userProfile.companyId || user.uid;
 
     const processData = (data: any): any => {
       const processed: any = {};
@@ -506,7 +506,7 @@ export default function CreateEstimatePage() {
       companyId: companyId,
       client: {
         ...document.client,
-        clientId: document.client.clientId,
+        clientId: document.client.clientId || null,
       },
       updatedAt: Timestamp.now(),
       auditLog: updatedAuditLog.map(log => ({ ...log, timestamp: safeTimestamp(log.timestamp) })),
