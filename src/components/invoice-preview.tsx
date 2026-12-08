@@ -303,11 +303,6 @@ const InvoicePreviewInternal: FC<InvoicePreviewProps> = ({ invoice, accentColor,
               pageIndex={pageIndex}
               totalPages={itemsToRender.length}
             />
-            {plan === 'free' && (
-              <div className="watermark-overlay">
-                <span className="watermark-text">Created with InvoiceCraft</span>
-              </div>
-            )}
           </div>
         ))}
       </div>
@@ -325,11 +320,6 @@ const InvoicePreviewInternal: FC<InvoicePreviewProps> = ({ invoice, accentColor,
             pageIndex={0}
             totalPages={1}
           />
-          {plan === 'free' && (
-            <div className="watermark-overlay">
-              <span className="watermark-text">Created with InvoiceCraft</span>
-            </div>
-          )}
         </div>
       </CardContent>
     </Card>

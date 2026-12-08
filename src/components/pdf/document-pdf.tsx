@@ -455,19 +455,6 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
           </View>
         )}
 
-        {/* WATERMARK FOR FREE PLAN */}
-        {plan === 'free' && (
-          <View fixed style={{
-            position: 'absolute',
-            bottom: 300,
-            left: 100,
-            opacity: 0.1,
-            transform: 'rotate(-45deg)',
-          }}>
-            <Text style={{ fontSize: 60, color: 'grey', fontWeight: 'bold' }}>Created with InvoiceCraft</Text>
-          </View>
-        )}
-
         <Text style={styles.footer} fixed>{t.footer}</Text>
       </Page>
     </Document>

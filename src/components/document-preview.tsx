@@ -340,7 +340,7 @@ const DocumentPreviewInternal: FC<DocumentPreviewProps> = ({ document, accentCol
           {/* This is a dummy for measurement */}
         </div>
         {itemsToRender.map((pageItems, pageIndex) => (
-          <div key={pageIndex} className="watermark-container">
+          <div key={pageIndex}>
             <TemplateComponent
               {...commonProps}
               pageItems={pageItems}
@@ -349,11 +349,6 @@ const DocumentPreviewInternal: FC<DocumentPreviewProps> = ({ document, accentCol
               summary={document.summary || {}}
               style={dynamicColorStyle}
             />
-            {plan === 'free' && (
-              <div className="watermark-overlay">
-                <span className="watermark-text">Created with InvoiceCraft</span>
-              </div>
-            )}
           </div>
         ))}
       </div>
@@ -371,11 +366,6 @@ const DocumentPreviewInternal: FC<DocumentPreviewProps> = ({ document, accentCol
           summary={document.summary || {}}
           style={dynamicColorStyle}
         />
-        {plan === 'free' && (
-          <div className="watermark-overlay">
-            <span className="watermark-text">Created with InvoiceCraft</span>
-          </div>
-        )}
       </CardContent>
     </Card>
   );
