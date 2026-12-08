@@ -643,7 +643,7 @@ export default function CreateInsurancePage() {
       />
       <div className="container mx-auto p-4 md:px-8 pt-6">
 
-        <div className="flex flex-col lg:flex-row gap-6 lg:gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-start gap-6 lg:gap-4">
           <div className={isSidebarOpen ? 'w-full lg:w-[35%] transition-all duration-300' : 'w-full lg:w-1/2 transition-all duration-300'}>
             <div className="space-y-6">
               <h2 className="text-lg md:text-xl font-semibold tracking-tight mb-4">Fill in Details</h2>
@@ -680,22 +680,20 @@ export default function CreateInsurancePage() {
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: 24 }}
                   transition={{ duration: 0.25, ease: 'easeInOut' }}
-                  className="fixed inset-y-0 right-0 z-50 w-[88vw] max-w-sm lg:static lg:inset-auto lg:z-auto lg:w-[30%] lg:max-w-none"
+                  className="fixed inset-y-0 right-0 z-50 w-[88vw] max-w-sm lg:sticky lg:top-20 lg:inset-auto lg:z-auto lg:w-[30%] lg:max-w-none lg:h-[calc(100vh-6rem)]"
                 >
-                  <div className="h-full lg:sticky lg:top-24">
-                    <div className="h-full w-full bg-card border-l lg:border border-border lg:rounded-xl p-4 overflow-hidden shadow-2xl lg:shadow-sm">
-                      <div className="flex justify-between items-center mb-4">
-                        <h2 className="text-lg md:text-xl font-semibold tracking-tight">Templates</h2>
-                        <Button onClick={() => setIsSidebarOpen(false)} variant="ghost" size="icon" className="h-8 w-8 rounded-full">
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                      <div className="h-[calc(100vh-6rem)] lg:h-[calc(100vh-12rem)] overflow-y-auto overflow-x-hidden pr-1">
-                        <InsuranceTemplateSelector
-                          selectedTemplate={document.template}
-                          onSelectTemplate={(template) => setDocument(prev => prev ? ({ ...prev, template }) : null)}
-                        />
-                      </div>
+                  <div className="h-full w-full flex flex-col bg-card border-l lg:border border-border lg:rounded-xl p-4 overflow-hidden shadow-2xl lg:shadow-sm">
+                    <div className="flex justify-between items-center mb-3 shrink-0">
+                      <h2 className="text-lg md:text-xl font-semibold tracking-tight">Templates</h2>
+                      <Button onClick={() => setIsSidebarOpen(false)} variant="ghost" size="icon" className="h-8 w-8 rounded-full">
+                        <X className="h-4 w-4" />
+                      </Button>
+                    </div>
+                    <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden pr-1">
+                      <InsuranceTemplateSelector
+                        selectedTemplate={document.template}
+                        onSelectTemplate={(template) => setDocument(prev => prev ? ({ ...prev, template }) : null)}
+                      />
                     </div>
                   </div>
                 </motion.div>
