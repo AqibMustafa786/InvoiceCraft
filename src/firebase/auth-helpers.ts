@@ -36,8 +36,15 @@ export const bootstrapUser = async (user: User, displayName?: string | null) => 
         const userSnap = await getDoc(userRef);
         const userData = userSnap.data();
 
-        // If user profile exists AND is already linked to a company, do nothing.
-        if (userSnap.exists() && userData?.companyId) {
+        // Check if there is an explicit invite companyId hint in URL or sessionStorage
+        let companyIdHint: string | null = null;
+        if (typeof window !== 'undefined') {
+            const params = new URLSearchParams(window.location.search);
+            companyIdHint = params.get('companyId') || sessionStorage.getItem('companyIdHint');
+        }
+
+        // If user profile already exists and is either linked to a company or not joining via an invite link, do nothing.
+        if (userSnap.exists() && (userData?.companyId || !companyIdHint)) {
             return;
         }
 
@@ -48,34 +55,30 @@ export const bootstrapUser = async (user: User, displayName?: string | null) => 
         // CHECK FOR PENDING INVITATIONS
         try {
             console.log("[Bootstrap] Checking for invitations for:", user.email);
-            const emailLower = user.email?.toLowerCase();
             let invitedDoc = null;
 
             // STRATEGY 1: Direct lookup if companyId is in URL or sessionStorage (Most reliable)
-            if (typeof window !== 'undefined') {
-                const params = new URLSearchParams(window.location.search);
-                const companyIdHint = params.get('companyId') || sessionStorage.getItem('companyIdHint');
-                if (companyIdHint) {
-                    console.log("[Bootstrap] Using companyId hint:", companyIdHint);
-                    const hintUserId = `invited_${emailLower?.replace(/[^a-zA-Z0-9]/g, '')}`;
-                    const hintRef = doc(firestore, 'companies', companyIdHint, 'users', hintUserId);
-                    const hintSnap = await getDoc(hintRef);
-                    if (hintSnap.exists() && hintSnap.data().status === 'pending_invitation') {
-                        invitedDoc = hintSnap;
-                        console.log("[Bootstrap] Direct invite lookup successful!");
-                    }
+            if (companyIdHint && emailLower) {
+                console.log("[Bootstrap] Using companyId hint:", companyIdHint);
+                const hintUserId = `invited_${emailLower.replace(/[^a-zA-Z0-9]/g, '')}`;
+                const hintRef = doc(firestore, 'companies', companyIdHint, 'users', hintUserId);
+                const hintSnap = await getDoc(hintRef);
+                if (hintSnap.exists() && hintSnap.data().status === 'pending_invitation') {
+                    invitedDoc = hintSnap;
+                    console.log("[Bootstrap] Direct invite lookup successful!");
                 }
             }
 
-            // STRATEGY 2: Fallback to collectionGroup if direct lookup failed
+            // STRATEGY 2: Fallback to collectionGroup if direct lookup failed (new signups only)
             if (!invitedDoc && emailLower) {
                 console.log("[Bootstrap] Falling back to collectionGroup search...");
                 const q = query(
                     collectionGroup(firestore, 'users'),
-                    where('email', '==', emailLower)
+                    where('email', '==', emailLower),
+                    where('status', '==', 'pending_invitation')
                 );
                 const querySnapshot = await getDocs(q);
-                invitedDoc = querySnapshot.docs.find(d => d.data().status === 'pending_invitation');
+                invitedDoc = querySnapshot.docs[0] || null;
             }
 
             if (invitedDoc) {
