@@ -69,27 +69,27 @@ export function BuilderHeader({
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border/60 bg-background/85 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 shadow-sm print-hide">
-      <div className="container mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-3">
+      <div className="container mx-auto px-3 sm:px-4 md:px-8 h-14 md:h-16 flex items-center justify-between gap-2 md:gap-3">
         {/* Left: Back to Dashboard + Title + Live Document Pill */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0">
           <Button
             asChild
             variant="ghost"
             size="sm"
-            className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/70 rounded-lg shrink-0"
+            className="h-8 px-2 sm:px-2.5 text-xs text-muted-foreground hover:text-foreground hover:bg-muted/70 rounded-lg shrink-0"
           >
             <Link href={dashboardHref}>
-              <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />
+              <ArrowLeft className="h-4 w-4 sm:h-3.5 sm:w-3.5 sm:mr-1.5" />
               <span className="hidden sm:inline">Dashboard</span>
             </Link>
           </Button>
 
           <div className="h-5 w-px bg-border/60 hidden sm:block" />
 
-          <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <div className="h-7 w-1 rounded-full bg-gradient-to-b from-primary to-violet-500 hidden md:block shrink-0" />
-            <div className="flex items-center gap-2.5 min-w-0">
-              <h1 className="text-base md:text-lg font-bold tracking-tight truncate bg-gradient-to-r from-foreground to-foreground/75 bg-clip-text text-transparent">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-sm sm:text-base md:text-lg font-bold tracking-tight truncate bg-gradient-to-r from-foreground to-foreground/75 bg-clip-text text-transparent">
                 {title}
               </h1>
               {documentNumber && (
@@ -115,7 +115,7 @@ export function BuilderHeader({
         </div>
 
         {/* Right: Enterprise SaaS Action Bar */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {/* Templates Category Dropdown right next to Save Draft */}
           {templateCategories && templateCategories.length > 0 && onSelectTemplateCategory ? (
             <DropdownMenu>
@@ -125,13 +125,13 @@ export function BuilderHeader({
                   variant={isTemplatesOpen ? 'secondary' : 'outline'}
                   size="sm"
                   className={cn(
-                    'h-9 px-3 text-xs font-medium rounded-lg border-border/60 transition-all',
+                    'h-8 sm:h-9 px-2 sm:px-3 text-xs font-medium rounded-lg border-border/60 transition-all',
                     isTemplatesOpen && 'border-primary/40 bg-primary/10 text-primary'
                   )}
                 >
-                  <Brush className="mr-1.5 h-3.5 w-3.5" />
-                  <span>Templates</span>
-                  <ChevronDown className="ml-1.5 h-3.5 w-3.5 opacity-60" />
+                  <Brush className="h-3.5 w-3.5 sm:mr-1.5" />
+                  <span className="hidden sm:inline">Templates</span>
+                  <ChevronDown className="ml-1 h-3 w-3 sm:h-3.5 sm:w-3.5 opacity-60" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-60 p-0">
@@ -199,21 +199,22 @@ export function BuilderHeader({
             </Button>
           ) : null}
 
-          <div className="flex items-center bg-muted/40 p-1 rounded-lg border border-border/60">
+          <div className="flex items-center bg-muted/40 p-0.5 sm:p-1 rounded-lg border border-border/60">
             <Button
               type="button"
               onClick={onSaveDraft}
               disabled={isBusy}
               variant="ghost"
               size="sm"
-              className="h-7 px-2.5 md:px-3 text-xs font-medium hover:bg-background hover:shadow-sm transition-all rounded-md"
+              title="Save Draft"
+              className="h-7 px-2 sm:px-3 text-xs font-medium hover:bg-background hover:shadow-sm transition-all rounded-md"
             >
               {isSavingDraft ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin text-primary" />
+                <Loader2 className="h-3.5 w-3.5 sm:mr-1.5 animate-spin text-primary" />
               ) : (
-                <Save className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
+                <Save className="h-3.5 w-3.5 sm:mr-1.5 text-muted-foreground" />
               )}
-              <span>{isSavingDraft ? 'Saving...' : 'Save Draft'}</span>
+              <span className="hidden md:inline">{isSavingDraft ? 'Saving...' : 'Save Draft'}</span>
             </Button>
 
             <div className="w-px h-4 bg-border/60 mx-0.5 hidden sm:block" />
@@ -225,7 +226,7 @@ export function BuilderHeader({
               variant="ghost"
               size="sm"
               title="Print Document"
-              className="h-7 px-2.5 text-xs font-medium hover:bg-background hover:shadow-sm transition-all rounded-md hidden sm:inline-flex"
+              className="h-7 px-2 text-xs font-medium hover:bg-background hover:shadow-sm transition-all rounded-md hidden sm:inline-flex"
             >
               <Printer className="h-3.5 w-3.5 text-muted-foreground" />
             </Button>
@@ -237,14 +238,14 @@ export function BuilderHeader({
             onClick={onSavePdf}
             disabled={isBusy}
             size="sm"
-            className="h-9 px-3.5 md:px-4 text-xs font-semibold rounded-lg bg-gradient-to-r from-primary via-primary to-violet-600 text-primary-foreground shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 hover:opacity-95 transition-all"
+            className="h-8 sm:h-9 px-2.5 sm:px-3.5 md:px-4 text-xs font-semibold rounded-lg bg-gradient-to-r from-primary via-primary to-violet-600 text-primary-foreground shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 hover:opacity-95 transition-all"
           >
             {isSavingPdf ? (
-              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              <Loader2 className="mr-1 sm:mr-1.5 h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Download className="mr-1.5 h-3.5 w-3.5" />
+              <Download className="mr-1 sm:mr-1.5 h-3.5 w-3.5" />
             )}
-            <span>{isSavingPdf ? 'Saving PDF...' : 'Save PDF'}</span>
+            <span>{isSavingPdf ? 'Saving...' : 'Save PDF'}</span>
           </Button>
 
           {moreMenuItems && (
@@ -254,7 +255,7 @@ export function BuilderHeader({
                   type="button"
                   variant="outline"
                   size="icon"
-                  className="h-9 w-9 rounded-lg border-border/60 bg-background/60 hover:bg-background hover:border-primary/30 transition-all"
+                  className="h-8 w-8 sm:h-9 sm:w-9 rounded-lg border-border/60 bg-background/60 hover:bg-background hover:border-primary/30 transition-all"
                 >
                   <MoreVertical className="h-4 w-4" />
                 </Button>

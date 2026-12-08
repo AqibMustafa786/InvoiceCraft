@@ -37,9 +37,10 @@ const mainNavLinks = [
 
 interface SidebarNavProps {
     isSidebarOpen: boolean;
+    onNavigate?: () => void;
 }
 
-export function SidebarNav({ isSidebarOpen }: SidebarNavProps) {
+export function SidebarNav({ isSidebarOpen, onNavigate }: SidebarNavProps) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const router = useRouter();
@@ -63,6 +64,7 @@ export function SidebarNav({ isSidebarOpen }: SidebarNavProps) {
         } else {
             router.push(href);
         }
+        onNavigate?.();
     };
 
     const linkVariants = {
@@ -72,11 +74,11 @@ export function SidebarNav({ isSidebarOpen }: SidebarNavProps) {
 
     return (
         <div className={cn(
-            "flex flex-col h-full bg-background/80 backdrop-blur-xl border-r border-white/10 dark:border-white/5 pb-16 transition-all duration-300 shadow-2xl",
+            "flex flex-col h-full bg-background border-r border-border pb-6 transition-all duration-300",
             !isSidebarOpen && "items-center"
         )}>
             {/* Company Branding Section */}
-            <div className={cn("flex items-center h-16 px-6 border-b border-white/10 dark:border-white/5", !isSidebarOpen && "justify-center px-2")}>
+            <div className={cn("flex items-center h-16 px-5 pr-12 lg:pr-5 border-b border-border shrink-0", !isSidebarOpen && "justify-center px-2 pr-2")}>
                 {company ? (
                     <>
                         <Avatar className={cn("h-8 w-8 ring-2 ring-primary/20 transition-all", isSidebarOpen && "mr-3")}>

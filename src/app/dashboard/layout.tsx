@@ -25,6 +25,7 @@ export default function DashboardLayout({
   const { userProfile, isLoading } = useUserAuth();
   const router = useRouter();
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -86,30 +87,33 @@ export default function DashboardLayout({
         )}
 
         {/* Main Content Wrapper */}
-        <div className="flex-1 flex flex-col overflow-hidden w-full">
+        <div className="flex-1 flex flex-col overflow-hidden w-full min-w-0">
           {/* Top Minimal Navigation */}
           <header className="sticky top-0 z-10 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shrink-0">
-            <div className="h-16 px-4 md:px-8 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                {/* Mobile Menu Trigger */}
+            <div className="h-14 md:h-16 px-3 md:px-8 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5 md:gap-4 min-w-0">
+                {/* Mobile & Tablet Menu Trigger */}
                 {isMobile && (
-                  <Sheet>
+                  <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                     <SheetTrigger asChild>
-                      <Button variant="ghost" size="icon" className="md:hidden">
+                      <Button variant="ghost" size="icon" className="lg:hidden h-9 w-9 shrink-0 rounded-lg hover:bg-muted">
                         <Menu className="h-5 w-5" />
+                        <span className="sr-only">Open navigation menu</span>
                       </Button>
                     </SheetTrigger>
-                    <SheetContent side="left" className="p-0 bg-transparent border-none shadow-none w-[280px]">
+                    <SheetContent side="left" className="p-0 bg-background border-r border-border shadow-2xl w-[280px] sm:w-[300px]">
                       <div className="h-full w-full">
-                        <SidebarNav isSidebarOpen={true} />
+                        <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
                       </div>
                     </SheetContent>
                   </Sheet>
                 )}
-                <Greeting />
+                <div className="min-w-0 truncate">
+                  <Greeting />
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
                 <Button variant="ghost" size="sm" asChild className="hidden md:flex">
                   <Link href="/">
                     <ArrowLeft className="mr-2 h-4 w-4" />
@@ -123,7 +127,7 @@ export default function DashboardLayout({
           </header>
 
           {/* Scrollable Page Content */}
-          <main className="flex-1 overflow-y-auto p-4 md:p-8">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 lg:p-8">
             {children}
           </main>
         </div>
