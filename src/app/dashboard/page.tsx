@@ -337,7 +337,7 @@ const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docT
             { label: 'Drafts', value: s.drafts.toLocaleString(), dot: 'bg-primary', onClick: () => onKpiClick('Draft Invoices', s.draftInvoices) },
         ];
         return (
-            <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+            <div className="rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border">
                 {segments.map((seg) => (
                     <button
                         key={seg.label}
@@ -367,7 +367,7 @@ const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docT
             { label: 'Insured Clients', value: s.insuredClients.toLocaleString(), dot: 'bg-primary' },
         ];
         return (
-            <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+            <div className="rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border">
                 {segments.map((seg) => (
                     <div key={seg.label} className="px-5 py-3.5 text-left">
                         <div className="text-xl font-bold tracking-tight tabular-nums text-foreground truncate">
@@ -392,7 +392,7 @@ const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docT
             { label: 'Drafts', value: s.draftCount.toLocaleString(), dot: 'bg-rose-500', onClick: () => onKpiClick(`Draft ${docTypeCap}s`, s.draftDocs) },
         ];
         return (
-            <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+            <div className="rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 sm:divide-x divide-border">
                 {segments.map((seg) => (
                     <button
                         key={seg.label}
@@ -448,7 +448,7 @@ const ClientStatsGrid: React.FC<ClientStatsGridProps> = ({ clients, invoices }) 
     ];
 
     return (
-        <div className="rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border/60">
+        <div className="rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
             {segments.map((seg) => (
                 <div key={seg.label} className="px-5 py-3.5 text-left">
                     <div className="text-xl font-bold tracking-tight tabular-nums text-foreground truncate">
@@ -926,10 +926,10 @@ function DashboardPageContent() {
     );
 
     const renderDocumentsTable = (docs: DocumentType[], docType: 'invoice' | 'estimate' | 'quote' | 'insurance') => (
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+        <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
             <Table>
                 <TableHeader className="bg-muted/60">
-                    <TableRow className="hover:bg-transparent border-border/60">
+                    <TableRow className="hover:bg-transparent border-border">
                         <TableHead className="text-xs font-semibold text-foreground hidden sm:table-cell py-3">{t('dashboard.docNumber')}</TableHead>
                         <TableHead className="text-xs font-semibold text-foreground py-3">{t('dashboard.status')}</TableHead>
                         <TableHead className="text-xs font-semibold text-foreground py-3">{t('dashboard.client')}</TableHead>
@@ -982,7 +982,7 @@ function DashboardPageContent() {
                             <MotionTableRow
                                 key={doc.id}
                                 variants={tableRowVariants}
-                                className="group transition-colors hover:bg-muted/40 border-border/50"
+                                className="group transition-colors hover:bg-muted/40 border-border/80"
                             >
                                 <TableCell className="font-semibold text-xs hidden sm:table-cell py-3.5">
                                     <Link href={editUrl} className="hover:text-primary transition-colors">
@@ -1423,7 +1423,7 @@ function DashboardPageContent() {
                                 <Button
                                     variant="outline"
                                     size="sm"
-                                    className="rounded-xl h-9 px-3.5 text-xs font-medium border-border/70 bg-card hover:bg-muted/50"
+                                    className="rounded-xl h-9 px-3.5 text-xs font-medium border-border bg-card hover:bg-muted/50"
                                     onClick={() => setIsFilterSheetOpen(true)}
                                 >
                                     <Filter className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />

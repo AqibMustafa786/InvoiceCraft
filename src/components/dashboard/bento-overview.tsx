@@ -194,7 +194,7 @@ export function BentoOverview({
       {/* ROW 1: Monthly Pill Bar Chart (8 cols) + 2x2 Quadrant KPI Card (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Revenue Overview Card */}
-        <div className="lg:col-span-8 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+        <div className="lg:col-span-8 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
           <div className="flex items-center justify-between mb-5">
             <div>
               <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
@@ -251,7 +251,7 @@ export function BentoOverview({
         </div>
 
         {/* Unified 2x2 Quadrant KPI Card (Exact Reference Style) */}
-        <div className="lg:col-span-4 rounded-2xl border border-border/70 bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 divide-x divide-y divide-border/60">
+        <div className="lg:col-span-4 rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 divide-x divide-y divide-border">
           <button
             type="button"
             onClick={() => router.push('/dashboard?tab=invoices', { scroll: false })}
@@ -317,7 +317,7 @@ export function BentoOverview({
       {/* ROW 2: Recent Documents Table (8 cols) + Performance Pie Chart (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Recent Documents */}
-        <div className="lg:col-span-8 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+        <div className="lg:col-span-8 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
               Recent Documents
@@ -342,7 +342,7 @@ export function BentoOverview({
                   <th className="py-2.5 px-3 font-semibold text-right rounded-r-lg">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border/50 text-xs">
+              <tbody className="divide-y divide-border/80 text-xs">
                 {allDocs.length > 0 ? (
                   allDocs.slice(0, 5).map((doc: any) => {
                     const docType = doc.documentType || (doc.policyNumber ? 'insurance' : 'invoice');
@@ -385,7 +385,7 @@ export function BentoOverview({
         </div>
 
         {/* Invoice Performance Pie Chart (Exact Reference Style) */}
-        <div className="lg:col-span-4 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] flex flex-col">
+        <div className="lg:col-span-4 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] flex flex-col">
           <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground mb-2">
             Invoice Performance
           </h2>
@@ -436,7 +436,7 @@ export function BentoOverview({
       {/* ROW 3: Recent Activity Feed (8 cols) + Top Clients (4 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Recent Activity */}
-        <div className="lg:col-span-8 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+        <div className="lg:col-span-8 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
               Recent Activity
@@ -512,7 +512,7 @@ export function BentoOverview({
         </div>
 
         {/* Top Clients (Matching Top Routes in Reference) */}
-        <div className="lg:col-span-4 rounded-2xl border border-border/70 bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+        <div className="lg:col-span-4 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
           <div className="flex items-center justify-between gap-2 mb-4">
             <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
               Top Clients

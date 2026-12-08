@@ -55,7 +55,7 @@ function DashboardTopNav({ onOpenMobile }: { onOpenMobile: () => void }) {
     pathname.startsWith('/dashboard/settings');
 
   return (
-    <header className="sticky top-0 z-30 w-full border-b border-border/60 bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85 shrink-0">
+    <header className="sticky top-0 z-30 w-full border-b border-border bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85 shrink-0">
       <div className="max-w-[1400px] mx-auto h-14 px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-3">
         {/* Left: Mobile menu + Brand */}
         <div className="flex items-center gap-2.5 shrink-0">

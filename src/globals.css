@@ -35,8 +35,8 @@
     --success: 142.1 76.2% 36.3%;
     --success-foreground: 142.1 76.2% 96.3%;
 
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
+    --border: 0 0% 82%;
+    --input: 0 0% 82%;
     --ring: hsl(var(--primary));
 
     --radius: 0.75rem;
@@ -80,8 +80,8 @@
     --success: 142.1 76.2% 36.3%;
     --success-foreground: 142.1 76.2% 96.3%;
 
-    --border: 0 0% 15%;
-    --input: 0 0% 15%;
+    --border: 0 0% 22%;
+    --input: 0 0% 22%;
     --ring: hsl(var(--primary));
   }
 }
