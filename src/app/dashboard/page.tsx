@@ -104,51 +104,114 @@ interface DashboardStatsGridProps {
     onKpiClick: (title: string, data: DocumentType[]) => void;
 }
 
+type StatAccent = 'emerald' | 'amber' | 'rose' | 'violet' | 'blue' | 'cyan' | 'slate';
+
+const STAT_ACCENTS: Record<StatAccent, { iconBox: string; glow: string; topBar: string }> = {
+    emerald: {
+        iconBox: 'bg-emerald-500/12 text-emerald-500 ring-1 ring-emerald-500/20',
+        glow: 'from-emerald-500/10 via-transparent to-transparent',
+        topBar: 'from-emerald-500/70 to-emerald-400/20',
+    },
+    amber: {
+        iconBox: 'bg-amber-500/12 text-amber-500 ring-1 ring-amber-500/20',
+        glow: 'from-amber-500/10 via-transparent to-transparent',
+        topBar: 'from-amber-500/70 to-amber-400/20',
+    },
+    rose: {
+        iconBox: 'bg-rose-500/12 text-rose-500 ring-1 ring-rose-500/20',
+        glow: 'from-rose-500/10 via-transparent to-transparent',
+        topBar: 'from-rose-500/70 to-rose-400/20',
+    },
+    violet: {
+        iconBox: 'bg-violet-500/12 text-violet-500 ring-1 ring-violet-500/20',
+        glow: 'from-violet-500/10 via-transparent to-transparent',
+        topBar: 'from-violet-500/70 to-violet-400/20',
+    },
+    blue: {
+        iconBox: 'bg-blue-500/12 text-blue-500 ring-1 ring-blue-500/20',
+        glow: 'from-blue-500/10 via-transparent to-transparent',
+        topBar: 'from-blue-500/70 to-blue-400/20',
+    },
+    cyan: {
+        iconBox: 'bg-cyan-500/12 text-cyan-500 ring-1 ring-cyan-500/20',
+        glow: 'from-cyan-500/10 via-transparent to-transparent',
+        topBar: 'from-cyan-500/70 to-cyan-400/20',
+    },
+    slate: {
+        iconBox: 'bg-zinc-500/12 text-zinc-500 dark:text-zinc-400 ring-1 ring-zinc-500/20',
+        glow: 'from-zinc-500/10 via-transparent to-transparent',
+        topBar: 'from-zinc-400/60 to-zinc-400/10',
+    },
+};
+
 interface StatCardProps {
     title: string;
     value: string | number;
     icon: React.ElementType;
     subtext?: string;
     trend?: 'up' | 'down' | 'neutral';
+    accent?: StatAccent;
     onClick?: () => void;
     delay?: number;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, icon: Icon, subtext, trend, onClick, delay = 0 }) => (
-    <motion.div
-        variants={{
-            hidden: { opacity: 0, y: 20 },
-            visible: { opacity: 1, y: 0, transition: { duration: 0.4, delay } }
-        }}
-        initial="hidden"
-        animate="visible"
-        whileHover={{ y: -5, transition: { duration: 0.2 } }}
-        onClick={onClick}
-        className={`relative overflow-hidden rounded-2xl p-6 transition-all duration-300 ${onClick ? 'cursor-pointer' : ''} group`}
-    >
-        <div className="absolute inset-0 bg-card/40 backdrop-blur-xl border border-gray-200 dark:border-primary/10 shadow-md group-hover:shadow-primary/20 transition-all duration-500" />
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+const StatCard: React.FC<StatCardProps> = ({ title, value, icon: Icon, subtext, trend, accent = 'violet', onClick, delay = 0 }) => {
+    const style = STAT_ACCENTS[accent];
+    return (
+        <motion.div
+            variants={{
+                hidden: { opacity: 0, y: 14 },
+                visible: { opacity: 1, y: 0, transition: { duration: 0.35, delay: Math.min(delay * 0.5, 0.35) } }
+            }}
+            initial="hidden"
+            animate="visible"
+            whileHover={{ y: -3, transition: { duration: 0.18 } }}
+            onClick={onClick}
+            className={`relative overflow-hidden rounded-xl px-3.5 py-3 bg-card dark:bg-zinc-900/80 border border-border/80 dark:border-white/[0.08] shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-200 ${onClick ? 'cursor-pointer' : ''} group`}
+        >
+            {/* Subtle top accent gradient line */}
+            <div className={`absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r ${style.topBar} opacity-70 group-hover:opacity-100 transition-opacity`} />
+            {/* Soft hover glow */}
+            <div className={`absolute inset-0 bg-gradient-to-br ${style.glow} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none`} />
 
-        <div className="relative z-10 flex flex-col justify-between h-full">
-            <div className="flex justify-between items-start mb-4">
-                <div className="p-3 bg-primary/20 rounded-xl text-primary group-hover:scale-110 transition-transform duration-300">
-                    <Icon className="h-5 w-5" />
+            <div className="relative z-10 flex flex-col justify-between h-full gap-1.5">
+                <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-medium tracking-wide text-muted-foreground truncate">
+                        {title}
+                    </span>
+                    <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 ${style.iconBox}`}>
+                        <Icon className="h-3.5 w-3.5" />
+                    </div>
                 </div>
-                {trend && (
-                    <Badge variant="outline" className={`bg-background/80 backdrop-blur-sm border-0 ${trend === 'up' ? 'text-green-500' : 'text-red-500'}`}>
-                        {trend === 'up' ? '↑' : '↓'}
-                    </Badge>
-                )}
-            </div>
 
-            <div>
-                <h3 className="text-sm font-medium text-muted-foreground mb-1">{title}</h3>
-                <div className="text-2xl font-bold font-headline tracking-tight text-foreground">{value}</div>
-                {subtext && <p className="text-xs text-muted-foreground mt-1 font-medium">{subtext}</p>}
+                <div>
+                    <div className="flex items-baseline gap-1.5">
+                        <div className="text-lg xl:text-xl font-bold font-headline tracking-tight tabular-nums text-foreground truncate">
+                            {value}
+                        </div>
+                        {trend && (
+                            <span className={`inline-flex items-center text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${trend === 'up' ? 'bg-emerald-500/12 text-emerald-500' : 'bg-rose-500/12 text-rose-500'}`}>
+                                {trend === 'up' ? '↑' : '↓'}
+                            </span>
+                        )}
+                    </div>
+                    <div className="flex items-center justify-between mt-0.5 min-h-[14px]">
+                        {subtext ? (
+                            <p className="text-[11px] text-muted-foreground truncate">{subtext}</p>
+                        ) : (
+                            <span />
+                        )}
+                        {onClick && (
+                            <span className="text-[10px] font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity shrink-0 ml-2">
+                                View →
+                            </span>
+                        )}
+                    </div>
+                </div>
             </div>
-        </div>
-    </motion.div>
-);
+        </motion.div>
+    );
+};
 
 const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docType, onKpiClick }) => {
     const stats = useMemo(() => {
@@ -257,27 +320,27 @@ const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docT
     if (docType === 'invoice') {
         const s = stats as any;
         return (
-            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Total Revenue" value={formatCurrency(s.totalRevenue)} icon={DollarSign} subtext={`${s.paidCount} paid invoices`} onClick={() => onKpiClick('Total Revenue', s.paidInvoices)} delay={0.1} />
-                <StatCard title="Pending" value={formatCurrency(s.outstanding)} icon={Clock} subtext={`${s.outstandingInvoices.length} pending`} onClick={() => onKpiClick('Pending Invoices', s.outstandingInvoices)} delay={0.2} />
-                <StatCard title="Overdue" value={formatCurrency(s.overdue)} icon={FileWarning} subtext={`${s.overdueInvoices.length} overdue`} onClick={() => onKpiClick('Overdue Invoices', s.overdueInvoices)} delay={0.3} trend="down" />
-                <StatCard title="Total Invoiced" value={formatCurrency(s.totalInvoiced)} icon={Files} subtext={`${s.totalInvoiced} total`} delay={0.4} />
-                <StatCard title="Avg. Value" value={formatCurrency(s.avgInvoiceValue)} icon={AreaChart} delay={0.5} />
-                <StatCard title="Unique Clients" value={s.uniqueClients} icon={Users} delay={0.6} />
-                <StatCard title="Top Category" value={s.mostUsedCategory || 'N/A'} icon={Package} delay={0.7} />
-                <StatCard title="Drafts" value={s.drafts} icon={FileText} onClick={() => onKpiClick('Draft Invoices', s.draftInvoices)} delay={0.8} />
+            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard title="Total Revenue" value={formatCurrency(s.totalRevenue)} icon={DollarSign} accent="emerald" subtext={`${s.paidCount} paid invoices`} onClick={() => onKpiClick('Total Revenue', s.paidInvoices)} delay={0.05} />
+                <StatCard title="Pending" value={formatCurrency(s.outstanding)} icon={Clock} accent="amber" subtext={`${s.outstandingInvoices.length} awaiting payment`} onClick={() => onKpiClick('Pending Invoices', s.outstandingInvoices)} delay={0.1} />
+                <StatCard title="Overdue" value={formatCurrency(s.overdue)} icon={FileWarning} accent="rose" subtext={`${s.overdueInvoices.length} overdue`} onClick={() => onKpiClick('Overdue Invoices', s.overdueInvoices)} delay={0.15} trend={s.overdueInvoices.length > 0 ? 'down' : undefined} />
+                <StatCard title="Total Invoiced" value={formatCurrency(s.totalInvoiced)} icon={Files} accent="violet" subtext={`${documents.length} total invoices`} delay={0.2} />
+                <StatCard title="Avg. Value" value={formatCurrency(s.avgInvoiceValue)} icon={AreaChart} accent="blue" subtext="Per issued invoice" delay={0.25} />
+                <StatCard title="Unique Clients" value={s.uniqueClients} icon={Users} accent="cyan" subtext="Billed clients" delay={0.3} />
+                <StatCard title="Top Category" value={s.mostUsedCategory || 'N/A'} icon={Package} accent="violet" subtext="Most frequent service" delay={0.35} />
+                <StatCard title="Drafts" value={s.drafts} icon={FileText} accent="slate" subtext="Saved in progress" onClick={() => onKpiClick('Draft Invoices', s.draftInvoices)} delay={0.4} />
             </div>
         );
     } else if (docType === 'insurance') {
         const s = stats as any;
         return (
-            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title="Total Policies" value={s.totalPolicies} icon={Shield} delay={0.1} />
-                <StatCard title="Active" value={s.activePolicies} icon={CheckCircle} delay={0.2} trend="up" />
-                <StatCard title="Expired" value={s.expiredPolicies} icon={FileWarning} delay={0.3} trend="down" />
-                <StatCard title="Drafts" value={s.draftPolicies} icon={FileText} delay={0.4} />
-                <StatCard title="Insured Clients" value={s.insuredClients} icon={Users} delay={0.5} />
-                <StatCard title="Top Policy" value={s.mostUsedPolicyType} icon={Package} delay={0.6} />
+            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                <StatCard title="Total Policies" value={s.totalPolicies} icon={Shield} accent="violet" subtext="All records" delay={0.05} />
+                <StatCard title="Active Policies" value={s.activePolicies} icon={CheckCircle} accent="emerald" subtext="Currently active" delay={0.1} trend="up" />
+                <StatCard title="Expired" value={s.expiredPolicies} icon={FileWarning} accent="rose" subtext="Needs renewal" delay={0.15} trend={s.expiredPolicies > 0 ? 'down' : undefined} />
+                <StatCard title="Drafts" value={s.draftPolicies} icon={FileText} accent="slate" subtext="In progress" delay={0.2} />
+                <StatCard title="Insured Clients" value={s.insuredClients} icon={Users} accent="cyan" subtext="Unique policyholders" delay={0.25} />
+                <StatCard title="Top Policy" value={s.mostUsedPolicyType} icon={Package} accent="blue" subtext="Most common type" delay={0.3} />
             </div>
         )
     }
@@ -285,15 +348,15 @@ const DashboardStatsGrid: React.FC<DashboardStatsGridProps> = ({ documents, docT
         const s = stats as any;
         const docTypeCap = docType.charAt(0).toUpperCase() + docType.slice(1);
         return (
-            <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-                <StatCard title={`Total ${docTypeCap}s`} value={s.totalCount} icon={Files} delay={0.1} />
-                <StatCard title="Accepted" value={s.acceptedCount} icon={CheckCircle} delay={0.2} trend="up" />
-                <StatCard title="Rejected" value={s.rejectedCount} icon={XCircle} delay={0.3} trend="down" />
-                <StatCard title="Pending" value={s.pendingCount} icon={Clock} delay={0.4} />
-                <StatCard title="Est. Value" value={formatCurrency(s.totalValue)} icon={DollarSign} delay={0.5} />
-                <StatCard title="Conversion" value={`${s.conversionRate.toFixed(1)}%`} icon={Percent} delay={0.6} />
-                <StatCard title="Avg. Value" value={formatCurrency(s.avgValue)} icon={AreaChart} delay={0.7} />
-                <StatCard title="Drafts" value={s.draftCount} icon={FileText} onClick={() => onKpiClick(`Draft ${docTypeCap}s`, s.draftDocs)} delay={0.8} />
+            <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard title={`Total ${docTypeCap}s`} value={s.totalCount} icon={Files} accent="violet" subtext="All documents" delay={0.05} />
+                <StatCard title="Accepted" value={s.acceptedCount} icon={CheckCircle} accent="emerald" subtext="Approved by client" delay={0.1} trend="up" />
+                <StatCard title="Rejected" value={s.rejectedCount} icon={XCircle} accent="rose" subtext="Declined" delay={0.15} trend={s.rejectedCount > 0 ? 'down' : undefined} />
+                <StatCard title="Pending" value={s.pendingCount} icon={Clock} accent="amber" subtext="Awaiting response" delay={0.2} />
+                <StatCard title="Est. Value" value={formatCurrency(s.totalValue)} icon={DollarSign} accent="blue" subtext="Non-draft total" delay={0.25} />
+                <StatCard title="Conversion" value={`${s.conversionRate.toFixed(1)}%`} icon={Percent} accent="cyan" subtext="Acceptance rate" delay={0.3} />
+                <StatCard title="Avg. Value" value={formatCurrency(s.avgValue)} icon={AreaChart} accent="violet" subtext={`Per ${docType}`} delay={0.35} />
+                <StatCard title="Drafts" value={s.draftCount} icon={FileText} accent="slate" subtext="Saved in progress" onClick={() => onKpiClick(`Draft ${docTypeCap}s`, s.draftDocs)} delay={0.4} />
             </div>
         );
     }
@@ -1337,67 +1400,87 @@ function DashboardPageContent() {
                     </AlertDialogContent>
                 </AlertDialog>
 
-                <motion.div variants={pageVariants}>
-                    <Card className='bg-card/50 backdrop-blur-sm'>
-                        <CardHeader className='pb-4'>
-                            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                                <motion.div variants={pageVariants}>
-                                    <h1 className="text-2xl font-bold font-headline tracking-tight">{title}</h1>
-                                    <p className="text-sm text-muted-foreground">
-                                        {format(new Date(), 'EEEE, MMMM do, yyyy')}
-                                    </p>
-                                </motion.div>
-                                <div className="flex items-center gap-2 w-full sm:w-auto">
-                                    <Button variant="outline" size="sm" className='rounded-full flex-1 sm:flex-none' onClick={() => setIsFilterSheetOpen(true)}>
-                                        <Filter className="mr-2 h-3.5 w-3.5" />
-                                        Filter
-                                        {activeFilterCount > 0 && (
-                                            <Badge variant="secondary" className="ml-2 rounded-full h-5 w-5 p-0 flex items-center justify-center">{activeFilterCount}</Badge>
-                                        )}
-                                    </Button>
-                                    {activeFilterCount > 0 && (
-                                        <Button variant="ghost" size="icon" className="rounded-full h-8 w-8" onClick={resetFilters}>
-                                            <X className="h-4 w-4" />
+                {/* Clean Enterprise SaaS Header Bar (no heavy outer box-in-box) */}
+                <motion.div variants={pageVariants} className="space-y-4">
+                    <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pb-3 border-b border-border/60">
+                        <div>
+                            <h1 className="text-xl md:text-2xl font-bold font-headline tracking-tight bg-gradient-to-r from-foreground to-foreground/75 bg-clip-text text-transparent">
+                                {title}
+                            </h1>
+                            <p className="text-xs text-muted-foreground">
+                                {format(new Date(), 'EEEE, MMMM do, yyyy')}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2 w-full sm:w-auto">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                className="rounded-lg h-9 px-3.5 text-xs font-medium border-border/70 bg-card/60 hover:bg-card flex-1 sm:flex-none"
+                                onClick={() => setIsFilterSheetOpen(true)}
+                            >
+                                <Filter className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
+                                Filter
+                                {activeFilterCount > 0 && (
+                                    <Badge variant="secondary" className="ml-2 rounded-full h-5 min-w-5 px-1.5 text-[10px] flex items-center justify-center">
+                                        {activeFilterCount}
+                                    </Badge>
+                                )}
+                            </Button>
+                            {activeFilterCount > 0 && (
+                                <Button variant="ghost" size="icon" className="rounded-lg h-9 w-9" onClick={resetFilters} title="Clear filters">
+                                    <X className="h-4 w-4" />
+                                </Button>
+                            )}
+                            {activeTab === 'clients' ? null : (
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button
+                                            size="sm"
+                                            className="rounded-lg h-9 px-4 text-xs font-semibold bg-gradient-to-r from-primary via-primary to-violet-600 text-primary-foreground shadow-md shadow-primary/25 hover:shadow-lg hover:shadow-primary/30 hover:opacity-95 transition-all flex-1 sm:flex-none"
+                                        >
+                                            <FilePlus2 className="mr-1.5 h-4 w-4" /> New Document
                                         </Button>
-                                    )}
-                                    {activeTab === 'clients' ? null : (
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button size="sm" className='rounded-full'><FilePlus2 className="mr-2 h-4 w-4" /> New Document</Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                {hasAccess(userProfile, 'create:invoice') && (
-                                                    <DropdownMenuItem onClick={handleCreateInvoice}><FileText className="mr-2 h-4 w-4" /> New Invoice</DropdownMenuItem>
-                                                )}
-                                                {hasAccess(userProfile, 'create:estimate') && (
-                                                    <DropdownMenuItem onClick={handleCreateEstimate}><FileQuestion className="mr-2 h-4 w-4" /> New Estimate</DropdownMenuItem>
-                                                )}
-                                                {hasAccess(userProfile, 'create:quote') && (
-                                                    <DropdownMenuItem onClick={handleCreateQuote}><FileText className="mr-2 h-4 w-4" /> New Quote</DropdownMenuItem>
-                                                )}
-                                                {hasAccess(userProfile, 'create:insurance') && (
-                                                    <DropdownMenuItem onClick={() => router.push('/create-insurance')}><Shield className="mr-2 h-4 w-4" /> New Insurance Doc</DropdownMenuItem>
-                                                )}
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    )}
-                                </div>
-                            </div>
-                        </CardHeader>
-                        {activeTab !== 'clients' && activeTab !== 'users' && (
-                            <CardContent>
-                                {activeTab === 'invoices' && <DashboardStatsGrid documents={filteredInvoices} docType="invoice" onKpiClick={handleKpiClick} />}
-                                {activeTab === 'estimates' && <DashboardStatsGrid documents={filteredEstimates} docType="estimate" onKpiClick={handleKpiClick} />}
-                                {activeTab === 'quotes' && <DashboardStatsGrid documents={filteredQuotes} docType="quote" onKpiClick={handleKpiClick} />}
-                                {activeTab === 'insurance' && <DashboardStatsGrid documents={filteredInsurance} docType="insurance" onKpiClick={handleKpiClick} />}
-                            </CardContent>
-                        )}
-                        {activeTab === 'clients' && (
-                            <CardContent>
-                                <ClientStatsGrid clients={validClients || []} invoices={invoices || []} />
-                            </CardContent>
-                        )}
-                    </Card>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end" className="w-48">
+                                        {hasAccess(userProfile, 'create:invoice') && (
+                                            <DropdownMenuItem onClick={handleCreateInvoice} className="cursor-pointer">
+                                                <FileText className="mr-2 h-4 w-4 text-blue-500" /> New Invoice
+                                            </DropdownMenuItem>
+                                        )}
+                                        {hasAccess(userProfile, 'create:estimate') && (
+                                            <DropdownMenuItem onClick={handleCreateEstimate} className="cursor-pointer">
+                                                <FileQuestion className="mr-2 h-4 w-4 text-emerald-500" /> New Estimate
+                                            </DropdownMenuItem>
+                                        )}
+                                        {hasAccess(userProfile, 'create:quote') && (
+                                            <DropdownMenuItem onClick={handleCreateQuote} className="cursor-pointer">
+                                                <FileText className="mr-2 h-4 w-4 text-violet-500" /> New Quote
+                                            </DropdownMenuItem>
+                                        )}
+                                        {hasAccess(userProfile, 'create:insurance') && (
+                                            <DropdownMenuItem onClick={() => router.push('/create-insurance')} className="cursor-pointer">
+                                                <Shield className="mr-2 h-4 w-4 text-amber-500" /> New Insurance Doc
+                                            </DropdownMenuItem>
+                                        )}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            )}
+                        </div>
+                    </div>
+
+                    {activeTab !== 'clients' && activeTab !== 'users' && activeTab !== 'dashboard' && (
+                        <div>
+                            {activeTab === 'invoices' && <DashboardStatsGrid documents={filteredInvoices} docType="invoice" onKpiClick={handleKpiClick} />}
+                            {activeTab === 'estimates' && <DashboardStatsGrid documents={filteredEstimates} docType="estimate" onKpiClick={handleKpiClick} />}
+                            {activeTab === 'quotes' && <DashboardStatsGrid documents={filteredQuotes} docType="quote" onKpiClick={handleKpiClick} />}
+                            {activeTab === 'insurance' && <DashboardStatsGrid documents={filteredInsurance} docType="insurance" onKpiClick={handleKpiClick} />}
+                        </div>
+                    )}
+                    {activeTab === 'clients' && (
+                        <div>
+                            <ClientStatsGrid clients={validClients || []} invoices={invoices || []} />
+                        </div>
+                    )}
                 </motion.div>
 
                 <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: 0.1 }}>

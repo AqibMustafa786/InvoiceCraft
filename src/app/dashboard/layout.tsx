@@ -57,8 +57,8 @@ export default function DashboardLayout({
   }
 
   const sidebarVariants = {
-    open: { width: '220px', x: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } },
-    closed: { width: '56px', x: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } },
+    open: { width: '196px', x: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } },
+    closed: { width: '52px', x: 0, transition: { type: 'spring', stiffness: 300, damping: 30 } },
   };
 
   return (
@@ -79,7 +79,7 @@ export default function DashboardLayout({
               variant="outline"
               size="icon"
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className="absolute -right-3 top-20 h-6 w-6 rounded-full shadow-md z-30 bg-background border"
+              className="absolute -right-3 top-14 h-6 w-6 rounded-full shadow-md z-30 bg-background border"
             >
               {isSidebarOpen ? <PanelLeftClose className="h-3 w-3" /> : <PanelLeftOpen className="h-3 w-3" />}
             </Button>
@@ -89,19 +89,19 @@ export default function DashboardLayout({
         {/* Main Content Wrapper */}
         <div className="flex-1 flex flex-col overflow-hidden w-full min-w-0">
           {/* Top Minimal Navigation */}
-          <header className="sticky top-0 z-10 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 shrink-0">
-            <div className="h-14 md:h-16 px-3 md:px-8 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5 md:gap-4 min-w-0">
+          <header className="sticky top-0 z-10 w-full border-b border-border/60 bg-background/90 backdrop-blur-xl supports-[backdrop-filter]:bg-background/70 shrink-0">
+            <div className="h-12 px-3 md:px-6 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 md:gap-3 min-w-0">
                 {/* Mobile & Tablet Menu Trigger */}
                 {isMobile && (
                   <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
                     <SheetTrigger asChild>
-                      <Button variant="ghost" size="icon" className="lg:hidden h-9 w-9 shrink-0 rounded-lg hover:bg-muted">
-                        <Menu className="h-5 w-5" />
+                      <Button variant="ghost" size="icon" className="lg:hidden h-8 w-8 shrink-0 rounded-lg hover:bg-muted">
+                        <Menu className="h-4 w-4" />
                         <span className="sr-only">Open navigation menu</span>
                       </Button>
                     </SheetTrigger>
-                    <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[280px] sm:w-[300px]">
+                    <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[250px] sm:w-[260px]">
                       <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
                       <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
                       <div className="h-full w-full bg-white dark:bg-zinc-950">
@@ -110,15 +110,15 @@ export default function DashboardLayout({
                     </SheetContent>
                   </Sheet>
                 )}
-                <div className="min-w-0 truncate">
+                <div className="min-w-0 truncate text-sm">
                   <Greeting />
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-                <Button variant="ghost" size="sm" asChild className="hidden md:flex">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button variant="ghost" size="sm" asChild className="hidden md:flex h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground">
                   <Link href="/">
-                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
                     Back to site
                   </Link>
                 </Button>
@@ -129,7 +129,7 @@ export default function DashboardLayout({
           </header>
 
           {/* Scrollable Page Content */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-6 lg:p-8">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-5 lg:p-6">
             {children}
           </main>
         </div>
