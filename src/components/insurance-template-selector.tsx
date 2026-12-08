@@ -21,12 +21,12 @@ const templates: Template[] = [
   {
     id: 'usa-claim-default',
     name: 'USA Claim Form',
-    thumbnailUrl: '/templates/Usa-insurance.png',
+    thumbnailUrl: '/templates/Usa.png',
   },
   {
     id: 'usa-service',
     name: 'USA Service',
-    thumbnailUrl: '/templates/Usa-service.png',
+    thumbnailUrl: '/templates/Modern.png',
   },
 ];
 

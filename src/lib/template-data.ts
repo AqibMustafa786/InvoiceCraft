@@ -299,7 +299,7 @@ export const allTemplates: Template[] = [
   {
     id: 'landscaping-1',
     name: 'Green Thumb',
-    thumbnailUrl: '/templates/invoicepagetemplates/Green-Thumb.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanMinimal.png',
     category: 'Landscaping & Lawn Care',
     toolType: 'Invoice',
     description: 'A nature-inspired template perfect for landscaping and lawn care businesses.',
@@ -308,7 +308,7 @@ export const allTemplates: Template[] = [
   {
     id: 'landscaping-2',
     name: 'Modern & Clean',
-    thumbnailUrl: '/templates/invoicepagetemplates/Modern-Clean.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanGrid.png',
     category: 'Landscaping & Lawn Care',
     toolType: 'Invoice',
     description: 'A clean, professional template for modern landscaping businesses.',
@@ -317,7 +317,7 @@ export const allTemplates: Template[] = [
   {
     id: 'landscaping-3',
     name: 'Side Panel',
-    thumbnailUrl: '/templates/invoicepagetemplates/Side-Panel.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Sidepanel.png',
     category: 'Landscaping & Lawn Care',
     toolType: 'Invoice',
     description: 'Features a green side panel for strong branding and clear information hierarchy.',
@@ -326,7 +326,7 @@ export const allTemplates: Template[] = [
   {
     id: 'landscaping-4',
     name: 'Elegant',
-    thumbnailUrl: '/templates/invoicepagetemplates/Elegant-Lawn.png',
+    thumbnailUrl: '/templates/Elegant.png',
     category: 'Landscaping & Lawn Care',
     toolType: 'Invoice',
     description: 'A sophisticated design for high-end landscape architecture and garden design.',
@@ -335,7 +335,7 @@ export const allTemplates: Template[] = [
   {
     id: 'landscaping-5',
     name: 'Bold & Green',
-    thumbnailUrl: '/templates/invoicepagetemplates/Bold-Green.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/SideAccent.png',
     category: 'Landscaping & Lawn Care',
     toolType: 'Invoice',
     description: 'A bold, grid-based layout that is easy to read and highly organized.',
@@ -344,7 +344,7 @@ export const allTemplates: Template[] = [
   {
     id: 'cleaning-1',
     name: 'Sparkle',
-    thumbnailUrl: '/templates/invoicepagetemplates/Sparkle.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanMinimal.png',
     category: 'Cleaning Services',
     toolType: 'Invoice',
     description: 'A bright and clean template for residential and commercial cleaning services.',
@@ -353,7 +353,7 @@ export const allTemplates: Template[] = [
   {
     id: 'cleaning-2',
     name: 'Fresh',
-    thumbnailUrl: '/templates/invoicepagetemplates/Fresh.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Cleaning Services',
     toolType: 'Invoice',
     description: 'A modern and professional design with clean lines and green accents.',
@@ -362,7 +362,7 @@ export const allTemplates: Template[] = [
   {
     id: 'cleaning-3',
     name: 'Pristine',
-    thumbnailUrl: '/templates/invoicepagetemplates/Pristine.png',
+    thumbnailUrl: '/templates/Minimalist.png',
     category: 'Cleaning Services',
     toolType: 'Invoice',
     description: 'A minimalist, elegant template for high-end cleaning and specialized services.',
@@ -371,7 +371,7 @@ export const allTemplates: Template[] = [
   {
     id: 'auto-repair-1',
     name: 'Mechanic',
-    thumbnailUrl: '/templates/invoicepagetemplates/Mechanic.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CorporateBlue.png',
     category: 'Auto Repair',
     toolType: 'Invoice',
     description: 'A practical and detailed template for auto repair shops and mechanics.',
@@ -380,7 +380,7 @@ export const allTemplates: Template[] = [
   {
     id: 'auto-repair-2',
     name: 'Night Shift',
-    thumbnailUrl: '/templates/invoicepagetemplates/Night-Shift.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Moderndark.png',
     category: 'Auto Repair',
     toolType: 'Invoice',
     description: 'A sleek, dark-themed invoice for modern auto shops and custom garages.',
@@ -389,7 +389,7 @@ export const allTemplates: Template[] = [
   {
     id: 'auto-repair-3',
     name: 'Classic Garage',
-    thumbnailUrl: '/templates/invoicepagetemplates/Classic-Garage.png',
+    thumbnailUrl: '/templates/Default.png',
     category: 'Auto Repair',
     toolType: 'Invoice',
     description: 'A vintage-inspired design for classic car restoration and specialty mechanics.',
@@ -398,7 +398,7 @@ export const allTemplates: Template[] = [
   {
     id: 'it-1',
     name: 'Tech Corporate',
-    thumbnailUrl: '/templates/invoicepagetemplates/Tech-Corporate.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CorporateBlue.png',
     category: 'IT Services / Tech Support',
     toolType: 'Invoice',
     description: 'A professional and modern template designed for IT services and tech support businesses.',
@@ -407,7 +407,7 @@ export const allTemplates: Template[] = [
   {
     id: 'it-2',
     name: 'Modern Dark Mode',
-    thumbnailUrl: '/templates/invoicepagetemplates/Modern-Dark-Mode.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Moderndark.png',
     category: 'IT Services / Tech Support',
     toolType: 'Invoice',
     description: 'A sleek, dark-themed invoice for modern IT consultants and developers.',
@@ -425,7 +425,7 @@ export const allTemplates: Template[] = [
   {
     id: 'it-4',
     name: 'Creative Blue',
-    thumbnailUrl: '/templates/invoicepagetemplates/Creative-Blue.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/ModernBlue.png',
     category: 'IT Services / Tech Support',
     toolType: 'Invoice',
     description: 'A stylish invoice with a blue side panel, perfect for creative tech agencies.',
@@ -434,7 +434,7 @@ export const allTemplates: Template[] = [
   {
     id: 'it-5',
     name: 'Startup Vibe',
-    thumbnailUrl: '/templates/invoicepagetemplates/Startup-Vibe.png',
+    thumbnailUrl: '/templates/Creative.png',
     category: 'IT Services / Tech Support',
     toolType: 'Invoice',
     description: 'A modern, minimalist design tailored for startups and agile development projects.',
@@ -443,7 +443,7 @@ export const allTemplates: Template[] = [
   {
     id: 'freelance-1',
     name: 'Modern Freelancer',
-    thumbnailUrl: '/templates/invoicepagetemplates/Modern-Freelancer.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Freelance / Agency',
     toolType: 'Invoice',
     description: 'A stylish and clean invoice perfect for freelancers, creatives, and small agencies.',
@@ -452,7 +452,7 @@ export const allTemplates: Template[] = [
   {
     id: 'consulting-1',
     name: 'Expert',
-    thumbnailUrl: '/templates/invoicepagetemplates/Expert.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CorporateBlue.png',
     category: 'Consulting',
     toolType: 'Invoice',
     description: 'A sharp, professional invoice for consultants and advisors.',
@@ -461,7 +461,7 @@ export const allTemplates: Template[] = [
   {
     id: 'consulting-2',
     name: 'Strategy',
-    thumbnailUrl: '/templates/invoicepagetemplates/Strategy.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanGrid.png',
     category: 'Consulting',
     toolType: 'Invoice',
     description: 'A modern and clean invoice with a bold header for strategic consultants.',
@@ -470,7 +470,7 @@ export const allTemplates: Template[] = [
   {
     id: 'consulting-3',
     name: 'Advisory',
-    thumbnailUrl: '/templates/invoicepagetemplates/Advisory.png',
+    thumbnailUrl: '/templates/Elegant.png',
     category: 'Consulting',
     toolType: 'Invoice',
     description: 'A minimalist and elegant template for advisory services.',
@@ -479,7 +479,7 @@ export const allTemplates: Template[] = [
   {
     id: 'consulting-4',
     name: 'Modern',
-    thumbnailUrl: '/templates/invoicepagetemplates/ModernConsulting.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Consulting',
     toolType: 'Invoice',
     description: 'A contemporary design with a clean layout and colored header.',
@@ -488,7 +488,7 @@ export const allTemplates: Template[] = [
   {
     id: 'consulting-5',
     name: 'Minimal',
-    thumbnailUrl: '/templates/invoicepagetemplates/MinimalConsulting.png',
+    thumbnailUrl: '/templates/Minimalist.png',
     category: 'Consulting',
     toolType: 'Invoice',
     description: 'A simple, text-based invoice perfect for quick and straightforward billing.',
@@ -506,7 +506,7 @@ export const allTemplates: Template[] = [
   {
     id: 'legal-2',
     name: 'Advocate',
-    thumbnailUrl: '/templates/invoicepagetemplates/Advocate.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Gavel.png',
     category: 'Legal Services',
     toolType: 'Invoice',
     description: 'A strong, modern invoice with a bold header, perfect for legal practices.',
@@ -515,7 +515,7 @@ export const allTemplates: Template[] = [
   {
     id: 'legal-3',
     name: 'Justice',
-    thumbnailUrl: '/templates/invoicepagetemplates/Justice.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Gavel.png',
     category: 'Legal Services',
     toolType: 'Invoice',
     description: 'A clean, grid-based template for clear and detailed legal billing.',
@@ -524,7 +524,7 @@ export const allTemplates: Template[] = [
   {
     id: 'legal-4',
     name: 'Paralegal',
-    thumbnailUrl: '/templates/invoicepagetemplates/Paralegal.png',
+    thumbnailUrl: '/templates/Default.png',
     category: 'Legal Services',
     toolType: 'Invoice',
     description: 'An elegant and formal template with a classic serif font.',
@@ -533,7 +533,7 @@ export const allTemplates: Template[] = [
   {
     id: 'legal-5',
     name: 'The Firm',
-    thumbnailUrl: '/templates/invoicepagetemplates/The-Firm.png',
+    thumbnailUrl: '/templates/Elegant.png',
     category: 'Legal Services',
     toolType: 'Invoice',
     description: 'A corporate-style invoice with a colored side panel for a professional look.',
@@ -542,7 +542,7 @@ export const allTemplates: Template[] = [
   {
     id: 'medical-1',
     name: 'Caduceus',
-    thumbnailUrl: '/templates/invoicepagetemplates/Caduceus.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Vitality.png',
     category: 'Medical / Healthcare',
     toolType: 'Invoice',
     description: 'A clean and professional template for medical billing and healthcare services.',
@@ -560,7 +560,7 @@ export const allTemplates: Template[] = [
   {
     id: 'medical-3',
     name: 'Clinic',
-    thumbnailUrl: '/templates/invoicepagetemplates/Clinic.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanMinimal.png',
     category: 'Medical / Healthcare',
     toolType: 'Invoice',
     description: 'A professional design with a side panel for organizing patient and billing info.',
@@ -569,7 +569,7 @@ export const allTemplates: Template[] = [
   {
     id: 'medical-4',
     name: 'Wellness',
-    thumbnailUrl: '/templates/invoicepagetemplates/Wellness.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Vitality.png',
     category: 'Medical / Healthcare',
     toolType: 'Invoice',
     description: 'A modern and calming design for wellness centers and holistic practices.',
@@ -578,7 +578,7 @@ export const allTemplates: Template[] = [
   {
     id: 'medical-5',
     name: 'Remedy',
-    thumbnailUrl: '/templates/invoicepagetemplates/Remedy.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/ModernBlue.png',
     category: 'Medical / Healthcare',
     toolType: 'Invoice',
     description: 'A classic, formal template for detailed medical statements and billing.',
@@ -587,7 +587,7 @@ export const allTemplates: Template[] = [
   {
     id: 'ecommerce-1',
     name: 'Shopify',
-    thumbnailUrl: '/templates/invoicepagetemplates/Shopify.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'E-commerce / Online Store',
     toolType: 'Invoice',
     description: 'A modern and item-focused invoice for e-commerce and online sales.',
@@ -596,7 +596,7 @@ export const allTemplates: Template[] = [
   {
     id: 'retail-1',
     name: 'Receipt',
-    thumbnailUrl: '/templates/invoicepagetemplates/Receipt.png',
+    thumbnailUrl: '/templates/Minimalist.png',
     category: 'Retail / Wholesale',
     toolType: 'Invoice',
     description: 'A clear, receipt-style invoice for retail sales and wholesale orders.',
@@ -605,7 +605,7 @@ export const allTemplates: Template[] = [
   {
     id: 'photography-1',
     name: 'Lens',
-    thumbnailUrl: '/templates/invoicepagetemplates/Lens.png',
+    thumbnailUrl: '/templates/Creative.png',
     category: 'Photography',
     toolType: 'Invoice',
     description: 'An elegant template with a focus on visual branding for photographers.',
@@ -614,7 +614,7 @@ export const allTemplates: Template[] = [
   {
     id: 'photography-2',
     name: 'Shutter',
-    thumbnailUrl: '/templates/invoicepagetemplates/Shutter.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Moderndark.png',
     category: 'Photography',
     toolType: 'Invoice',
     description: 'A bold, modern design with a dark header for a strong visual impact.',
@@ -623,7 +623,7 @@ export const allTemplates: Template[] = [
   {
     id: 'photography-3',
     name: 'Aperture',
-    thumbnailUrl: '/templates/invoicepagetemplates/Aperture.png',
+    thumbnailUrl: '/templates/Minimalist.png',
     category: 'Photography',
     toolType: 'Invoice',
     description: 'A clean, minimalist template that puts the focus on the services rendered.',
@@ -632,7 +632,7 @@ export const allTemplates: Template[] = [
   {
     id: 'photography-4',
     name: 'Golden Hour',
-    thumbnailUrl: '/templates/invoicepagetemplates/Golden-Hour.png',
+    thumbnailUrl: '/templates/Elegant.png',
     category: 'Photography',
     toolType: 'Invoice',
     description: 'A warm, inviting template with a colored header, perfect for lifestyle photographers.',
@@ -641,7 +641,7 @@ export const allTemplates: Template[] = [
   {
     id: 'photography-5',
     name: 'Portfolio',
-    thumbnailUrl: '/templates/invoicepagetemplates/Portfolio.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Sidepanel.png',
     category: 'Photography',
     toolType: 'Invoice',
     description: 'A minimalist design with a side accent, ideal for showcasing professional photography services.',
@@ -650,7 +650,7 @@ export const allTemplates: Template[] = [
   {
     id: 'real-estate-1',
     name: 'Property',
-    thumbnailUrl: '/templates/invoicepagetemplates/Property.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/FoundationInvoicetemplate.png',
     category: 'Real Estate / Property Management',
     toolType: 'Invoice',
     description: 'A professional template for real estate transactions and property management fees.',
@@ -659,7 +659,7 @@ export const allTemplates: Template[] = [
   {
     id: 'real-estate-2',
     name: 'Listing',
-    thumbnailUrl: '/templates/invoicepagetemplates/Listing.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanGrid.png',
     category: 'Real Estate / Property Management',
     toolType: 'Invoice',
     description: 'A clean, grid-based invoice for real estate services and commissions.',
@@ -668,7 +668,7 @@ export const allTemplates: Template[] = [
   {
     id: 'real-estate-3',
     name: 'Homestead',
-    thumbnailUrl: '/templates/invoicepagetemplates/Homestead.png',
+    thumbnailUrl: '/templates/Elegant.png',
     category: 'Real Estate / Property Management',
     toolType: 'Invoice',
     description: 'An elegant, classic design suitable for property sales and legal documentation.',
@@ -677,7 +677,7 @@ export const allTemplates: Template[] = [
   {
     id: 'real-estate-4',
     name: 'Agency',
-    thumbnailUrl: '/templates/invoicepagetemplates/Agency.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CorporateBlue.png',
     category: 'Real Estate / Property Management',
     toolType: 'Invoice',
     description: 'A modern template with a side panel for a strong brand presence.',
@@ -686,7 +686,7 @@ export const allTemplates: Template[] = [
   {
     id: 'real-estate-5',
     name: 'Manor',
-    thumbnailUrl: '/templates/invoicepagetemplates/Manor.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Pinnacle.png',
     category: 'Real Estate / Property Management',
     toolType: 'Invoice',
     description: 'A warm, inviting template perfect for residential property management.',
@@ -695,7 +695,7 @@ export const allTemplates: Template[] = [
   {
     id: 'transportation-1',
     name: 'Freight',
-    thumbnailUrl: '/templates/invoicepagetemplates/Freight.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/DirectFlow.png',
     category: 'Transportation / Trucking',
     toolType: 'Invoice',
     description: 'A clear and detailed invoice for transportation and logistics companies.',
@@ -704,7 +704,7 @@ export const allTemplates: Template[] = [
   {
     id: 'transportation-2',
     name: 'Logistics',
-    thumbnailUrl: '/templates/invoicepagetemplates/Logistics.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CorporateBlue.png',
     category: 'Transportation / Trucking',
     toolType: 'Invoice',
     description: 'A clean, professional template for logistics and shipping services.',
@@ -713,7 +713,7 @@ export const allTemplates: Template[] = [
   {
     id: 'transportation-3',
     name: 'Haul',
-    thumbnailUrl: '/templates/invoicepagetemplates/Haul.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/SideAccent.png',
     category: 'Transportation / Trucking',
     toolType: 'Invoice',
     description: 'A bold, modern design perfect for trucking and hauling companies.',
@@ -722,7 +722,7 @@ export const allTemplates: Template[] = [
   {
     id: 'transportation-4',
     name: 'Dispatch',
-    thumbnailUrl: '/templates/invoicepagetemplates/Dispatch.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanGrid.png',
     category: 'Transportation / Trucking',
     toolType: 'Invoice',
     description: 'A sleek, dark-themed invoice for modern logistics and dispatch services.',
@@ -731,7 +731,7 @@ export const allTemplates: Template[] = [
   {
     id: 'transportation-5',
     name: 'Cargo',
-    thumbnailUrl: '/templates/invoicepagetemplates/Cargo.png',
+    thumbnailUrl: '/templates/Default.png',
     category: 'Transportation / Trucking',
     toolType: 'Invoice',
     description: 'A classic, serif-font template for formal shipping and cargo documentation.',
@@ -740,7 +740,7 @@ export const allTemplates: Template[] = [
   {
     id: 'rental-1',
     name: 'Lease',
-    thumbnailUrl: '/templates/invoicepagetemplates/Lease.png',
+    thumbnailUrl: '/templates/Default.png',
     category: 'Rental / Property',
     toolType: 'Invoice',
     description: 'A simple invoice for rental properties and equipment.',
@@ -749,7 +749,7 @@ export const allTemplates: Template[] = [
   {
     id: 'rental-2',
     name: 'Booking',
-    thumbnailUrl: '/templates/invoicepagetemplates/Booking.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Rental / Property',
     toolType: 'Invoice',
     description: 'A clean and simple invoice for rental bookings and services.',
@@ -758,7 +758,7 @@ export const allTemplates: Template[] = [
   {
     id: 'rental-3',
     name: 'Agreement',
-    thumbnailUrl: '/templates/invoicepagetemplates/Agreement.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/CleanMinimal.png',
     category: 'Rental / Property',
     toolType: 'Invoice',
     description: 'A formal, classic template for rental agreements and long-term leases.',
@@ -767,7 +767,7 @@ export const allTemplates: Template[] = [
   {
     id: 'rental-4',
     name: 'Reservation',
-    thumbnailUrl: '/templates/invoicepagetemplates/Reservation.png',
+    thumbnailUrl: '/templates/Elegant.png',
     category: 'Rental / Property',
     toolType: 'Invoice',
     description: 'A modern template with a side panel, great for reservation systems.',
@@ -776,7 +776,7 @@ export const allTemplates: Template[] = [
   {
     id: 'rental-5',
     name: 'Manor Rental',
-    thumbnailUrl: '/templates/invoicepagetemplates/Manor-Rental.png',
+    thumbnailUrl: '/templates/invoicepagetemplates/Pinnacle.png',
     category: 'Rental / Property',
     toolType: 'Invoice',
     description: 'A warm, inviting template for residential rentals and property management.',
@@ -787,7 +787,7 @@ export const allTemplates: Template[] = [
   {
     id: 'generic-1',
     name: 'Classic Estimate',
-    thumbnailUrl: '/templates/generic-1.png',
+    thumbnailUrl: '/templates/Default.png',
     category: 'Generic',
     toolType: 'Estimate',
     description: 'A timeless and professional estimate layout suitable for any industry. Clear, organized, and easy for clients to understand.',
@@ -796,7 +796,7 @@ export const allTemplates: Template[] = [
   {
     id: 'generic-2',
     name: 'Modern Estimate',
-    thumbnailUrl: '/templates/generic-2.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Generic',
     toolType: 'Estimate',
     description: 'A sleek, contemporary design that puts your brand front and center. Ideal for modern businesses and creative professionals.',
@@ -805,7 +805,7 @@ export const allTemplates: Template[] = [
   {
     id: 'generic-1',
     name: 'Classic Quote',
-    thumbnailUrl: '/templates/generic-1.png',
+    thumbnailUrl: '/templates/Default.png',
     category: 'Generic',
     toolType: 'Quote',
     description: 'A timeless and professional quote layout suitable for any industry. Clear, organized, and easy for clients to understand.',
@@ -814,7 +814,7 @@ export const allTemplates: Template[] = [
   {
     id: 'generic-2',
     name: 'Modern Quote',
-    thumbnailUrl: '/templates/generic-2.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Generic',
     toolType: 'Quote',
     description: 'A sleek, contemporary design that puts your brand front and center. Ideal for modern businesses and creative professionals.',
@@ -870,7 +870,7 @@ export const allTemplates: Template[] = [
   {
     id: 'usa-claim-default',
     name: 'USA Claim Form',
-    thumbnailUrl: '/templates/Usa-insurance.png',
+    thumbnailUrl: '/templates/Usa.png',
     category: 'Claims',
     toolType: 'Insurance',
     description: 'A standard, comprehensive claim form template suitable for various insurance types in the USA.',
@@ -879,7 +879,7 @@ export const allTemplates: Template[] = [
   {
     id: 'usa-service',
     name: 'USA Service',
-    thumbnailUrl: '/templates/Usa-service.png',
+    thumbnailUrl: '/templates/Modern.png',
     category: 'Policy',
     toolType: 'Insurance',
     description: 'A professional template for outlining insurance policy details, coverage, and terms for US-based clients.',

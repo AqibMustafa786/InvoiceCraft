@@ -13,7 +13,7 @@ import { ModeToggle } from "@/components/mode-toggle";
 import { UserProfileNav } from "@/components/dashboard/user-profile-nav";
 import { SidebarNav } from "@/components/dashboard/sidebar-nav";
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { LanguageProvider } from "@/context/language-context";
 
 export default function DashboardLayout({
@@ -101,8 +101,10 @@ export default function DashboardLayout({
                         <span className="sr-only">Open navigation menu</span>
                       </Button>
                     </SheetTrigger>
-                    <SheetContent side="left" className="p-0 bg-background border-r border-border shadow-2xl w-[280px] sm:w-[300px]">
-                      <div className="h-full w-full">
+                    <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[280px] sm:w-[300px]">
+                      <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+                      <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
+                      <div className="h-full w-full bg-white dark:bg-zinc-950">
                         <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
                       </div>
                     </SheetContent>
