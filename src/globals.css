@@ -6,7 +6,7 @@
   :root {
     --background-hsl: 0 0% 100%;
     /* Pure White */
-    --background: hsl(var(--background-hsl));
+    --background: 0 0% 100%;
     --foreground: 0 0% 3%;
     /* Deep Black */
 
@@ -51,7 +51,7 @@
   .dark {
     --background-hsl: 0 0% 0%;
     /* Pure Black */
-    --background: hsl(var(--background-hsl));
+    --background: 0 0% 0%;
     --foreground: 0 0% 98%;
 
     --card: 0 0% 4%;
