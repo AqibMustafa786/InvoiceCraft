@@ -11,13 +11,7 @@ import { X } from 'lucide-react';
 
 type DocumentType = Invoice | Estimate | Quote | InsuranceDocument;
 
-const currencySymbols: { [key: string]: string } = {
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
-    JPY: '¥',
-    PKR: '₨',
-};
+const currencySymbols: { [key: string]: string } = { USD: '$', CAD: '$', AUD: '$', NZD: '$', SGD: '$', EUR: '€', GBP: '£', EGP: '£', LBP: 'L£', CHF: 'Fr', KWD: 'د.ك', BHD: '.د.ب', OMR: 'ر.ع.', JOD: 'د.ا', JPY: '¥', PKR: '₨' };
 
 
 interface DashboardStatsGridProps {

@@ -60,55 +60,66 @@ interface CustomFieldPreset {
 }
 
 const currencies = [
-    { value: 'USD', label: 'USD ($)' },
-    { value: 'EUR', label: 'EUR (€)' },
-    { value: 'GBP', label: 'GBP (£)' },
-    { value: 'JPY', label: 'JPY (¥)' },
-    { value: 'PKR', label: 'PKR (₨)' },
+  { value: 'USD', label: 'USD ($)' },
+  { value: 'CAD', label: 'CAD ($)' },
+  { value: 'AUD', label: 'AUD ($)' },
+  { value: 'NZD', label: 'NZD ($)' },
+  { value: 'SGD', label: 'SGD ($)' },
+  { value: 'EUR', label: 'EUR (€)' },
+  { value: 'GBP', label: 'GBP (£)' },
+  { value: 'EGP', label: 'EGP (£)' },
+  { value: 'LBP', label: 'LBP (L£)' },
+  { value: 'CHF', label: 'CHF (Fr)' },
+  { value: 'KWD', label: 'KWD (د.ك)' },
+  { value: 'BHD', label: 'BHD (.د.ب)' },
+  { value: 'OMR', label: 'OMR (ر.ع.)' },
+  { value: 'JOD', label: 'JOD (د.ا)' },
+  { value: 'JPY', label: 'JPY (¥)' },
+  { value: 'PKR', label: 'PKR (₨)' },
 ]
 
 const fonts = [
-    { value: 'Inter', label: 'Inter' },
-    { value: 'Roboto', label: 'Roboto' },
-    { value: 'Lato', label: 'Lato' },
-    { value: 'Merriweather', label: 'Merriweather' },
-    { value: 'system-ui', label: 'System Default' },
+  { value: 'Inter', label: 'Inter' },
+  { value: 'Roboto', label: 'Roboto' },
+  { value: 'Lato', label: 'Lato' },
+  { value: 'Merriweather', label: 'Merriweather' },
+  { value: 'system-ui', label: 'System Default' },
 ]
 
 const categories: InvoiceCategory[] = [
-    "General Services",
-    "Construction",
-    "Plumbing",
-    "Electrical Services",
-    "HVAC Services",
-    "Roofing",
-    "Landscaping & Lawn Care",
-    "Cleaning Services",
-    "Freelance / Agency",
-    "Consulting",
-    "Legal Services",
-    "Medical / Healthcare",
-    "Auto Repair",
-    "E-commerce / Online Store",
-    "Retail / Wholesale",
-    "Photography",
-    "Real Estate / Property Management",
-    "Transportation / Trucking",
-    "IT Services / Tech Support",
-    "Rental / Property",
+  "General Services",
+  "Construction",
+  "Plumbing",
+  "Electrical Services",
+  "HVAC Services",
+  "Roofing",
+  "Landscaping & Lawn Care",
+  "Cleaning Services",
+  "Freelance / Agency",
+  "Consulting",
+  "Legal Services",
+  "Medical / Healthcare",
+  "Auto Repair",
+  "E-commerce / Online Store",
+  "Retail / Wholesale",
+  "Photography",
+  "Real Estate / Property Management",
+  "Transportation / Trucking",
+  "IT Services / Tech Support",
+  "Rental / Property",
 ];
 
 const languages = [
-    { value: 'en', label: 'English' },
-    { value: 'ur', label: 'Urdu' },
-    { value: 'es', label: 'Spanish' },
-    { value: 'fr', label: 'French' },
-    { value: 'de', label: 'German' },
-    { value: 'it', label: 'Italian' },
-    { value: 'pt', label: 'Portuguese' },
-    { value: 'nl', label: 'Dutch' },
-    { value: 'ru', label: 'Russian' },
-    { value: 'zh', label: 'Chinese' },
+  { value: 'en', label: 'English' },
+  { value: 'ur', label: 'Urdu' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'it', label: 'Italian' },
+  { value: 'pt', label: 'Portuguese' },
+  { value: 'nl', label: 'Dutch' },
+  { value: 'ru', label: 'Russian' },
+  { value: 'zh', label: 'Chinese' },
 ];
 
 
@@ -118,7 +129,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   const [bgColorInput, setBgColorInput] = useState(backgroundColor);
   const [textColorInput, setTextColorInput] = useState(textColor);
   const [isSignatureDialogOpen, setIsSignatureDialogOpen] = useState(false);
-  
+
   const [presets, setPresets] = useState<Preset[]>([]);
   const [selectedPreset, setSelectedPreset] = useState<string>('');
   const [isSavePresetOpen, setIsSavePresetOpen] = useState(false);
@@ -144,7 +155,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
       console.error("Could not load presets from localStorage", error);
     }
   }, []);
-  
+
   useEffect(() => {
     setAccentColorInput(accentColor);
   }, [accentColor]);
@@ -152,7 +163,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   useEffect(() => {
     setBgColorInput(backgroundColor);
   }, [backgroundColor]);
-  
+
   useEffect(() => {
     setTextColorInput(textColor);
   }, [textColor]);
@@ -171,34 +182,34 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   const handleCategoryDataChange = (category: keyof Invoice, e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
     const isCheckbox = type === 'checkbox';
-    
+
     setInvoice(prev => prev ? ({
-        ...prev,
-        [category]: {
-            ...(prev as any)[category],
-            [name]: isCheckbox ? (e.target as HTMLInputElement).checked : (type === 'number' ? parseFloat(value) || null : value)
-        }
+      ...prev,
+      [category]: {
+        ...(prev as any)[category],
+        [name]: isCheckbox ? (e.target as HTMLInputElement).checked : (type === 'number' ? parseFloat(value) || null : value)
+      }
     }) : null);
   };
 
-   const handleCategorySelectChange = (category: keyof Invoice, name: string, value: string | boolean | number | null) => {
-     setInvoice(prev => prev ? ({
-        ...prev,
-        [category]: {
-            ...(prev as any)[category],
-            [name]: value
-        }
+  const handleCategorySelectChange = (category: keyof Invoice, name: string, value: string | boolean | number | null) => {
+    setInvoice(prev => prev ? ({
+      ...prev,
+      [category]: {
+        ...(prev as any)[category],
+        [name]: value
+      }
     }) : null);
   };
-  
+
   const handleDateChange = (category: keyof Invoice, name: string, date: Date | undefined) => {
-      setInvoice(prev => prev ? ({
-          ...prev,
-          [category]: {
-              ...(prev as any)[category],
-              [name]: date
-          }
-      }) : null);
+    setInvoice(prev => prev ? ({
+      ...prev,
+      [category]: {
+        ...(prev as any)[category],
+        [name]: date
+      }
+    }) : null);
   };
 
 
@@ -206,7 +217,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
     const { name, value } = e.target;
     setInvoice(prev => prev ? ({ ...prev, [name]: value }) : null);
   };
-  
+
   const handleCurrencyChange = (value: string) => {
     setInvoice(prev => prev ? ({ ...prev, currency: value }) : null);
   }
@@ -219,31 +230,31 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
     const { name, value } = e.target;
     const [section, field] = name.split('.');
     if (section === 'summary') {
-        setInvoice(prev => prev ? ({
+      setInvoice(prev => prev ? ({
         ...prev,
         [section as 'summary']: {
-            ...prev[section as 'summary'],
-            [field]: parseFloat(value) || 0,
+          ...prev[section as 'summary'],
+          [field]: parseFloat(value) || 0,
         }
-        }) : null);
+      }) : null);
     } else {
-        setInvoice(prev => prev ? ({ ...prev, [name]: parseFloat(value) || 0 }) : null);
+      setInvoice(prev => prev ? ({ ...prev, [name]: parseFloat(value) || 0 }) : null);
     }
   }
 
   const handleItemChange = (index: number, field: keyof Omit<LineItem, 'id'>, value: string | number | boolean) => {
     setInvoice(prev => {
-        if (!prev) return null;
-        const newItems = [...prev.lineItems];
-        (newItems[index] as any)[field] = value;
-        return { ...prev, lineItems: newItems };
+      if (!prev) return null;
+      const newItems = [...prev.lineItems];
+      (newItems[index] as any)[field] = value;
+      return { ...prev, lineItems: newItems };
     });
   };
 
   const addItem = () => {
     if (!invoice) return;
-     if (invoice.lineItems.length >= 50) {
-       toast({
+    if (invoice.lineItems.length >= 50) {
+      toast({
         title: "Item Limit Reached",
         description: "You cannot add more than 50 items to a single invoice.",
         variant: "destructive",
@@ -255,7 +266,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
       lineItems: [...prev.lineItems, { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: false }],
     }) : null);
   };
-  
+
   const handleBulkAddItem = () => {
     if (!invoice) return;
     const count = Number(bulkAddCount);
@@ -293,29 +304,29 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
 
   const handleRemoveLogo = () => {
     setInvoice(prev => prev ? ({
-        ...prev,
-        business: {
-            ...prev.business,
-            logoUrl: ''
-        }
+      ...prev,
+      business: {
+        ...prev.business,
+        logoUrl: ''
+      }
     }) : null);
   };
-  
+
   const handleOwnerSignatureSave = (image: string, signerName: string) => {
     setInvoice(prev => prev ? ({
-        ...prev,
-        business: {
-            ...prev.business,
-            ownerSignature: {
-                image,
-                signerName,
-                signedAt: new Date(),
-            }
+      ...prev,
+      business: {
+        ...prev.business,
+        ownerSignature: {
+          image,
+          signerName,
+          signedAt: new Date(),
         }
+      }
     }) : null);
     setIsSignatureDialogOpen(false);
   };
-  
+
   const handleDeleteSignature = () => {
     if (!invoice) return;
     const { ownerSignature, ...businessRest } = invoice.business;
@@ -429,7 +440,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   const currencySymbol = currencies.find(c => c.value === invoice?.currency)?.label.split(' ')[1] || '$';
 
   if (!invoice) {
-      return null;
+    return null;
   }
 
   return (
@@ -445,119 +456,125 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
           <CollapsibleContent>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div className="space-y-2">
-                  <Label className="text-xs">Company Logo</Label>
-                  <div className="flex items-center gap-2">
-                    {invoice.business.logoUrl ? (
-                        <div className="flex items-center gap-2">
-                            <Image src={invoice.business.logoUrl} alt="Company Logo" width={60} height={30} className="rounded-md object-contain bg-muted p-1" />
-                            <div className="flex items-center gap-1">
-                                <Button asChild variant="outline" size="sm" disabled={isUploading} className="text-xs h-9">
-                                    <label htmlFor="logo-upload" className="cursor-pointer">Change</label>
-                                </Button>
-                                <Button variant="destructive" size="sm" onClick={handleRemoveLogo} disabled={isUploading} className="text-xs h-9">
-                                  <X className="h-3 w-3 mr-1" /> Remove
-                                </Button>
-                            </div>
-                        </div>
-                    ) : (
-                        <Button asChild variant="outline" size="sm" className="w-full text-xs h-9" disabled={isUploading}>
-                            <label htmlFor="logo-upload" className="cursor-pointer flex items-center justify-center gap-2">
-                              {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
-                              {isUploading ? 'Uploading...' : 'Upload Logo'}
-                            </label>
+                <Label className="text-xs">Company Logo</Label>
+                <div className="flex items-center gap-2">
+                  {invoice.business.logoUrl ? (
+                    <div className="flex items-center gap-2">
+                      <Image src={invoice.business.logoUrl} alt="Company Logo" width={60} height={30} className="rounded-md object-contain bg-muted p-1" />
+                      <div className="flex items-center gap-1">
+                        <Button asChild variant="outline" size="sm" disabled={isUploading} className="text-xs h-9">
+                          <label htmlFor="logo-upload" className="cursor-pointer">Change</label>
                         </Button>
-                    )}
-                    <Input id="logo-upload" type="file" className="sr-only" onChange={onLogoUpload} accept="image/png, image/jpeg, image/gif" disabled={isUploading}/>
+                        <Button variant="destructive" size="sm" onClick={handleRemoveLogo} disabled={isUploading} className="text-xs h-9">
+                          <X className="h-3 w-3 mr-1" /> Remove
+                        </Button>
+                      </div>
                     </div>
+                  ) : (
+                    <Button asChild variant="outline" size="sm" className="w-full text-xs h-9" disabled={isUploading}>
+                      <label htmlFor="logo-upload" className="cursor-pointer flex items-center justify-center gap-2">
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
+                        {isUploading ? 'Uploading...' : 'Upload Logo'}
+                      </label>
+                    </Button>
+                  )}
+                  <Input id="logo-upload" type="file" className="sr-only" onChange={onLogoUpload} accept="image/png, image/jpeg, image/gif" disabled={isUploading} />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="accentColor" className="text-xs">Accent Color</Label>
-                    <div className="relative flex items-center">
-                        <Palette className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            id="accentColor"
-                            type="text" 
-                            value={accentColorInput} 
-                            onChange={(e) => setAccentColorInput(e.target.value)}
-                            onBlur={(e) => setAccentColor(e.target.value)}
-                            className="pl-9 h-9 text-xs"
-                            placeholder="hsl(260 85% 66%)"
-                        />
-                        <input 
-                            type="color" 
-                            value={accentColor.startsWith('hsl') ? '#000000' : accentColor}
-                            onChange={(e) => {
-                                setAccentColor(e.target.value);
-                                setAccentColorInput(e.target.value);
-                            }}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
-                        />
-                    </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accentColor" className="text-xs">Accent Color</Label>
+                <div className="relative flex items-center">
+                  <Palette className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="accentColor"
+                    type="text"
+                    value={accentColorInput}
+                    onChange={(e) => setAccentColorInput(e.target.value)}
+                    onBlur={(e) => setAccentColor(e.target.value)}
+                    className="pl-9 h-9 text-xs"
+                    placeholder="hsl(260 85% 66%)"
+                  />
+                  <input
+                    type="color"
+                    title="Accent Color Picker"
+                    aria-label="Accent Color Picker"
+                    value={accentColor.startsWith('hsl') ? '#000000' : accentColor}
+                    onChange={(e) => {
+                      setAccentColor(e.target.value);
+                      setAccentColorInput(e.target.value);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
+                  />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="backgroundColor" className="text-xs">Background Color</Label>
-                    <div className="relative flex items-center">
-                        <PaintBucket className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            id="backgroundColor"
-                            type="text" 
-                            value={bgColorInput} 
-                            onChange={(e) => setBgColorInput(e.target.value)}
-                            onBlur={(e) => setBackgroundColor(e.target.value)}
-                            className="pl-9 h-9 text-xs"
-                            placeholder="#FFFFFF"
-                        />
-                        <input 
-                            type="color" 
-                            value={backgroundColor}
-                            onChange={(e) => {
-                                setBackgroundColor(e.target.value);
-                                setInvoice(prev => prev ? ({...prev, backgroundColor: e.target.value }) : null);
-                            }}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
-                        />
-                    </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="backgroundColor" className="text-xs">Background Color</Label>
+                <div className="relative flex items-center">
+                  <PaintBucket className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="backgroundColor"
+                    type="text"
+                    value={bgColorInput}
+                    onChange={(e) => setBgColorInput(e.target.value)}
+                    onBlur={(e) => setBackgroundColor(e.target.value)}
+                    className="pl-9 h-9 text-xs"
+                    placeholder="#FFFFFF"
+                  />
+                  <input
+                    type="color"
+                    title="Background Color Picker"
+                    aria-label="Background Color Picker"
+                    value={backgroundColor}
+                    onChange={(e) => {
+                      setBackgroundColor(e.target.value);
+                      setInvoice(prev => prev ? ({ ...prev, backgroundColor: e.target.value }) : null);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
+                  />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="textColor" className="text-xs">Text Color</Label>
-                    <div className="relative flex items-center">
-                        <Paintbrush className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                        <Input 
-                            id="textColor"
-                            type="text" 
-                            value={textColorInput} 
-                            onChange={(e) => setTextColorInput(e.target.value)}
-                            onBlur={(e) => setTextColor(e.target.value)}
-                            className="pl-9 h-9 text-xs"
-                            placeholder="#374151"
-                        />
-                        <input 
-                            type="color" 
-                            value={textColor}
-                            onChange={(e) => {
-                                setTextColor(e.target.value);
-                                setInvoice(prev => prev ? ({...prev, textColor: e.target.value }) : null);
-                            }}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
-                        />
-                    </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="textColor" className="text-xs">Text Color</Label>
+                <div className="relative flex items-center">
+                  <Paintbrush className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    id="textColor"
+                    type="text"
+                    value={textColorInput}
+                    onChange={(e) => setTextColorInput(e.target.value)}
+                    onBlur={(e) => setTextColor(e.target.value)}
+                    className="pl-9 h-9 text-xs"
+                    placeholder="#374151"
+                  />
+                  <input
+                    type="color"
+                    title="Text Color Picker"
+                    aria-label="Text Color Picker"
+                    value={textColor}
+                    onChange={(e) => {
+                      setTextColor(e.target.value);
+                      setInvoice(prev => prev ? ({ ...prev, textColor: e.target.value }) : null);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-7 w-7 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
+                  />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="fontFamily" className="text-xs">Font Family</Label>
-                    <Select value={invoice.fontFamily} onValueChange={(value) => setInvoice(p => p ? ({...p, fontFamily: value}) : null)}>
-                        <SelectTrigger id="fontFamily" className="h-9 text-xs">
-                            <SelectValue placeholder="Select font" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {fonts.map(font => <SelectItem key={font.value} value={font.value}>{font.label}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="fontFamily" className="text-xs">Font Family</Label>
+                <Select value={invoice.fontFamily} onValueChange={(value) => setInvoice(p => p ? ({ ...p, fontFamily: value }) : null)}>
+                  <SelectTrigger id="fontFamily" className="h-9 text-xs">
+                    <SelectValue placeholder="Select font" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {fonts.map(font => <SelectItem key={font.value} value={font.value}>{font.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </CardContent>
           </CollapsibleContent>
         </Card>
       </Collapsible>
-      
+
       <Collapsible defaultOpen>
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
@@ -571,50 +588,50 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
               <div className="space-y-2">
                 <Label htmlFor="businessName" className="text-xs">Business Name</Label>
                 <div className="relative flex items-center">
-                    <Briefcase className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                    <Input id="businessName" name="name" autoComplete="off" value={invoice.business.name} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
+                  <Briefcase className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="businessName" name="name" autoComplete="off" value={invoice.business.name} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="businessAddress" className="text-xs">Business Address</Label>
-                <Textarea id="businessAddress" name="address" autoComplete="off" value={invoice.business.address} onChange={(e) => handleNestedChange('business', e)} placeholder="Street, City, State, Zip" className="text-xs min-h-[60px]"/>
+                <Textarea id="businessAddress" name="address" autoComplete="off" value={invoice.business.address} onChange={(e) => handleNestedChange('business', e)} placeholder="Street, City, State, Zip" className="text-xs min-h-[60px]" />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                      <Label htmlFor="businessPhone" className="text-xs">Phone Number</Label>
-                      <div className="relative flex items-center">
-                          <Phone className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                          <Input id="businessPhone" name="phone" autoComplete="off" value={invoice.business.phone} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
-                      </div>
+                <div className="space-y-2">
+                  <Label htmlFor="businessPhone" className="text-xs">Phone Number</Label>
+                  <div className="relative flex items-center">
+                    <Phone className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="businessPhone" name="phone" autoComplete="off" value={invoice.business.phone} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
                   </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="businessEmail" className="text-xs">Email Address</Label>
-                      <div className="relative flex items-center">
-                          <Mail className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                          <Input id="businessEmail" name="email" autoComplete="off" value={invoice.business.email} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
-                      </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="businessEmail" className="text-xs">Email Address</Label>
+                  <div className="relative flex items-center">
+                    <Mail className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="businessEmail" name="email" autoComplete="off" value={invoice.business.email} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
                   </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="businessWebsite" className="text-xs">Website (optional)</Label>
-                      <div className="relative flex items-center">
-                          <Globe className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                          <Input id="businessWebsite" name="website" autoComplete="off" value={invoice.business.website || ''} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
-                      </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="businessWebsite" className="text-xs">Website (optional)</Label>
+                  <div className="relative flex items-center">
+                    <Globe className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="businessWebsite" name="website" autoComplete="off" value={invoice.business.website || ''} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
                   </div>
-                  <div className="space-y-2">
-                      <Label htmlFor="businessLicense" className="text-xs">License Number (optional)</Label>
-                      <div className="relative flex items-center">
-                          <Award className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                          <Input id="businessLicense" name="licenseNumber" autoComplete="off" value={invoice.business.licenseNumber} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
-                      </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="businessLicense" className="text-xs">License Number (optional)</Label>
+                  <div className="relative flex items-center">
+                    <Award className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="businessLicense" name="licenseNumber" autoComplete="off" value={invoice.business.licenseNumber} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
                   </div>
-                  <div className="space-y-2 md:col-span-2">
-                      <Label htmlFor="businessTaxId" className="text-xs">Tax ID / EIN (optional)</Label>
-                      <div className="relative flex items-center">
-                          <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                          <Input id="businessTaxId" name="taxId" autoComplete="off" value={invoice.business.taxId ?? ''} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
-                      </div>
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="businessTaxId" className="text-xs">Tax ID / EIN (optional)</Label>
+                  <div className="relative flex items-center">
+                    <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="businessTaxId" name="taxId" autoComplete="off" value={invoice.business.taxId ?? ''} onChange={(e) => handleNestedChange('business', e)} className="pl-9 text-xs h-9" />
                   </div>
+                </div>
               </div>
             </CardContent>
           </CollapsibleContent>
@@ -635,32 +652,32 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 <div className="space-y-2">
                   <Label htmlFor="clientName" className="text-xs">Client Name</Label>
                   <div className="relative flex items-center">
-                      <User className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="clientName" name="name" value={invoice.client.name} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
+                    <User className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="clientName" name="name" value={invoice.client.name} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="clientCompanyName" className="text-xs">Client Company Name (optional)</Label>
                   <div className="relative flex items-center">
-                      <Building className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="clientCompanyName" name="companyName" value={invoice.client.companyName || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
+                    <Building className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="clientCompanyName" name="companyName" value={invoice.client.companyName || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
                   </div>
                 </div>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="clientEmail" className="text-xs">Client Email</Label>
                 <div className="relative flex items-center">
-                    <Mail className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                    <Input id="clientEmail" name="email" value={invoice.client.email || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" placeholder="client@example.com" />
+                  <Mail className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="clientEmail" name="email" value={invoice.client.email || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" placeholder="client@example.com" />
                 </div>
               </div>
               <div className="space-y-2">
-                    <Label htmlFor="clientPhone" className="text-xs">Client Phone</Label>
-                    <div className="relative flex items-center">
-                        <Phone className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                        <Input id="clientPhone" name="phone" value={invoice.client.phone || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
-                    </div>
+                <Label htmlFor="clientPhone" className="text-xs">Client Phone</Label>
+                <div className="relative flex items-center">
+                  <Phone className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="clientPhone" name="phone" value={invoice.client.phone || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" />
                 </div>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="clientAddress" className="text-xs">Billing Address</Label>
                 <Textarea id="clientAddress" name="address" value={invoice.client.address} onChange={(e) => handleNestedChange('client', e)} className="text-xs min-h-[60px]" />
@@ -673,7 +690,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
           </CollapsibleContent>
         </Card>
       </Collapsible>
-      
+
       <Collapsible defaultOpen>
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
@@ -687,18 +704,18 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
               <div className="space-y-2 md:col-span-2">
                 <Label htmlFor="category" className="text-xs">Invoice Category</Label>
                 <div className="relative flex items-center">
-                    <Package className="absolute left-3 h-4 w-4 text-muted-foreground z-10" />
-                    <Select
-                        value={invoice.category}
-                        onValueChange={(value: InvoiceCategory) => setInvoice(p => p ? ({ ...p, category: value }) : null)}
-                    >
-                        <SelectTrigger id="category" className="pl-9 h-9 text-xs">
-                            <SelectValue placeholder="Select a business category" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {categories.map((cat, index) => <SelectItem key={`${cat}-${index}`} value={cat}>{cat}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
+                  <Package className="absolute left-3 h-4 w-4 text-muted-foreground z-10" />
+                  <Select
+                    value={invoice.category}
+                    onValueChange={(value: InvoiceCategory) => setInvoice(p => p ? ({ ...p, category: value }) : null)}
+                  >
+                    <SelectTrigger id="category" className="pl-9 h-9 text-xs">
+                      <SelectValue placeholder="Select a business category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {categories.map((cat, index) => <SelectItem key={`${cat}-${index}`} value={cat}>{cat}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               </div>
               <div className="space-y-2">
@@ -711,53 +728,53 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
               </div>
               <div className="space-y-2">
                 <Label className="text-xs">Due Date</Label>
-                <DatePicker date={invoice.dueDate} setDate={(date) => setInvoice(p => p ? ({ ...p, dueDate: date! }) : null)} className="h-9 text-xs"/>
+                <DatePicker date={invoice.dueDate} setDate={(date) => setInvoice(p => p ? ({ ...p, dueDate: date! }) : null)} className="h-9 text-xs" />
               </div>
               <div className="space-y-2">
-                    <Label htmlFor="currency" className="text-xs">Currency</Label>
-                    <Select value={invoice.currency} onValueChange={handleCurrencyChange}>
-                        <SelectTrigger id="currency" className="h-9 text-xs">
-                            <SelectValue placeholder="Select currency" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {currencies.map(c => (
-                                <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                <Label htmlFor="currency" className="text-xs">Currency</Label>
+                <Select value={invoice.currency} onValueChange={handleCurrencyChange}>
+                  <SelectTrigger id="currency" className="h-9 text-xs">
+                    <SelectValue placeholder="Select currency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {currencies.map(c => (
+                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="language" className="text-xs">Invoice Language</Label>
+                <Select value={invoice.language} onValueChange={handleLanguageChange}>
+                  <SelectTrigger id="language" className="h-9 text-xs">
+                    <SelectValue placeholder="Select language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {languages.map(lang => (
+                      <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="poNumber" className="text-xs">PO Number</Label>
+                <div className="relative flex items-center">
+                  <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="poNumber" name="poNumber" value={invoice.poNumber || ''} onChange={handleInputChange} className="pl-9 h-9 text-xs" />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="language" className="text-xs">Invoice Language</Label>
-                    <Select value={invoice.language} onValueChange={handleLanguageChange}>
-                        <SelectTrigger id="language" className="h-9 text-xs">
-                            <SelectValue placeholder="Select language" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {languages.map(lang => (
-                                <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="poNumber" className="text-xs">PO Number</Label>
-                    <div className="relative flex items-center">
-                      <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="poNumber" name="poNumber" value={invoice.poNumber || ''} onChange={handleInputChange} className="pl-9 h-9 text-xs" />
-                  </div>
-                </div>
+              </div>
             </CardContent>
           </CollapsibleContent>
         </Card>
       </Collapsible>
-      
+
       <CategorySpecificFormFields
         invoice={invoice}
         handleCategoryDataChange={handleCategoryDataChange}
         handleCategorySelectChange={handleCategorySelectChange}
         handleDateChange={handleDateChange}
       />
-      
+
       <Collapsible defaultOpen>
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg">
           <CollapsibleTrigger asChild>
@@ -772,23 +789,23 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 <Label className="font-semibold text-sm">Custom Field Presets</Label>
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="flex-grow space-y-2">
-                      <Label htmlFor="cf-preset-select" className="text-xs text-muted-foreground">Load a saved group of fields</Label>
-                      <Select value={selectedCustomFieldPreset} onValueChange={setSelectedCustomFieldPreset} disabled={customFieldPresets.length === 0}>
-                          <SelectTrigger id="cf-preset-select" className="h-9 text-xs">
-                              <SelectValue placeholder="Select a preset..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                              {customFieldPresets.map((p, index) => <SelectItem key={`${p.name}-${index}`} value={p.name}>{p.name}</SelectItem>)}
-                          </SelectContent>
-                      </Select>
+                    <Label htmlFor="cf-preset-select" className="text-xs text-muted-foreground">Load a saved group of fields</Label>
+                    <Select value={selectedCustomFieldPreset} onValueChange={setSelectedCustomFieldPreset} disabled={customFieldPresets.length === 0}>
+                      <SelectTrigger id="cf-preset-select" className="h-9 text-xs">
+                        <SelectValue placeholder="Select a preset..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {customFieldPresets.map((p, index) => <SelectItem key={`${p.name}-${index}`} value={p.name}>{p.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                        <Button variant="secondary" size="sm" disabled={!selectedCustomFieldPreset} className="text-xs">Load Preset</Button>
+                      <Button variant="secondary" size="sm" disabled={!selectedCustomFieldPreset} className="text-xs">Load Preset</Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
-                        <AlertDialogHeader><AlertDialogTitle>Add fields from preset?</AlertDialogTitle><AlertDialogDescription>This will add the fields to your current list.</AlertDialogDescription></AlertDialogHeader>
-                        <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleLoadCustomFieldPreset}>Load</AlertDialogAction></AlertDialogFooter>
+                      <AlertDialogHeader><AlertDialogTitle>Add fields from preset?</AlertDialogTitle><AlertDialogDescription>This will add the fields to your current list.</AlertDialogDescription></AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleLoadCustomFieldPreset}>Load</AlertDialogAction></AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
                   <AlertDialog>
@@ -796,8 +813,8 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                       <Button variant="destructive" size="sm" disabled={!selectedCustomFieldPreset} className="text-xs"><Trash2 className="mr-2 h-3 w-3" />Delete</Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
-                        <AlertDialogHeader><AlertDialogTitle>Delete this preset?</AlertDialogTitle><AlertDialogDescription>This will permanently delete the "{selectedCustomFieldPreset}" preset. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
-                        <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteCustomFieldPreset}>Delete</AlertDialogAction></AlertDialogFooter>
+                      <AlertDialogHeader><AlertDialogTitle>Delete this preset?</AlertDialogTitle><AlertDialogDescription>This will permanently delete the "{selectedCustomFieldPreset}" preset. This action cannot be undone.</AlertDialogDescription></AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeleteCustomFieldPreset}>Delete</AlertDialogAction></AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
                   <Dialog open={isSaveCustomFieldPresetOpen} onOpenChange={setIsSaveCustomFieldPresetOpen}>
@@ -805,9 +822,9 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                       <Button variant="outline" size="sm" className="text-xs" disabled={(invoice.customFields || []).length === 0}><Save className="mr-2 h-3 w-3" /> Save as Preset</Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogHeader><DialogTitle>Save Custom Field Preset</DialogTitle><DialogDescription>Save the current custom fields for future use.</DialogDescription></DialogHeader>
-                        <div className="space-y-2"><Label htmlFor="cf-preset-name">Preset Name</Label><Input id="cf-preset-name" value={newCustomFieldPresetName} onChange={(e) => setNewCustomFieldPresetName(e.target.value)} placeholder="e.g., Standard Project Info"/></div>
-                        <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button onClick={handleSaveCustomFieldPreset}>Save Preset</Button></DialogFooter>
+                      <DialogHeader><DialogTitle>Save Custom Field Preset</DialogTitle><DialogDescription>Save the current custom fields for future use.</DialogDescription></DialogHeader>
+                      <div className="space-y-2"><Label htmlFor="cf-preset-name">Preset Name</Label><Input id="cf-preset-name" value={newCustomFieldPresetName} onChange={(e) => setNewCustomFieldPresetName(e.target.value)} placeholder="e.g., Standard Project Info" /></div>
+                      <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button onClick={handleSaveCustomFieldPreset}>Save Preset</Button></DialogFooter>
                     </DialogContent>
                   </Dialog>
                 </div>
@@ -815,26 +832,26 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
 
               {(invoice.customFields || []).map((field, index) => (
                 <div key={field.id} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
-                    <Input 
-                      placeholder="Label (e.g. 'Project ID')" 
-                      value={field.label}
-                      onChange={(e) => handleCustomFieldChange(index, 'label', e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                    <Input 
-                      placeholder="Value" 
-                      value={field.value}
-                      onChange={(e) => handleCustomFieldChange(index, 'value', e.target.value)}
-                      className="h-9 text-xs"
-                    />
-                    <Button variant="ghost" size="icon" onClick={() => removeCustomField(index)} className="h-8 w-8">
-                      <Trash2 className="h-4 w-4 text-destructive"/>
-                    </Button>
+                  <Input
+                    placeholder="Label (e.g. 'Project ID')"
+                    value={field.label}
+                    onChange={(e) => handleCustomFieldChange(index, 'label', e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                  <Input
+                    placeholder="Value"
+                    value={field.value}
+                    onChange={(e) => handleCustomFieldChange(index, 'value', e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                  <Button variant="ghost" size="icon" onClick={() => removeCustomField(index)} className="h-8 w-8">
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
                 </div>
               ))}
               <Button variant="outline" size="sm" onClick={addCustomField} className="text-xs">
-                  <PlusCircle className="h-4 w-4 mr-2"/>
-                  Add Custom Field
+                <PlusCircle className="h-4 w-4 mr-2" />
+                Add Custom Field
               </Button>
             </CardContent>
           </CollapsibleContent>
@@ -856,29 +873,29 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 <Label className="font-semibold text-sm">Line Item Presets</Label>
                 <div className="flex flex-wrap items-end gap-2">
                   <div className="flex-grow space-y-2">
-                      <Label htmlFor="preset-select" className="text-xs text-muted-foreground">Load a saved group of items</Label>
-                      <Select value={selectedPreset} onValueChange={setSelectedPreset} disabled={presets.length === 0}>
-                          <SelectTrigger id="preset-select" className="h-9 text-xs">
-                              <SelectValue placeholder="Select a preset..." />
-                          </SelectTrigger>
-                          <SelectContent>
-                              {presets.map((p, index) => <SelectItem key={`${p.name}-${index}`} value={p.name}>{p.name}</SelectItem>)}
-                          </SelectContent>
-                      </Select>
+                    <Label htmlFor="preset-select" className="text-xs text-muted-foreground">Load a saved group of items</Label>
+                    <Select value={selectedPreset} onValueChange={setSelectedPreset} disabled={presets.length === 0}>
+                      <SelectTrigger id="preset-select" className="h-9 text-xs">
+                        <SelectValue placeholder="Select a preset..." />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {presets.map((p, index) => <SelectItem key={`${p.name}-${index}`} value={p.name}>{p.name}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  
+
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                        <Button variant="secondary" size="sm" disabled={!selectedPreset} className="text-xs">Load Preset</Button>
+                      <Button variant="secondary" size="sm" disabled={!selectedPreset} className="text-xs">Load Preset</Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Add items from preset?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                This will add the items from the preset to your current list, not replace them.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleLoadPreset}>Load</AlertDialogAction></AlertDialogFooter>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Add items from preset?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will add the items from the preset to your current list, not replace them.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleLoadPreset}>Load</AlertDialogAction></AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
 
@@ -887,13 +904,13 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                       <Button variant="destructive" size="sm" disabled={!selectedPreset} className="text-xs"><Trash2 className="mr-2 h-3 w-3" />Delete</Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent>
-                        <AlertDialogHeader>
-                            <AlertDialogTitle>Delete this preset?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                                This will permanently delete the "{selectedPreset}" preset. This action cannot be undone.
-                            </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeletePreset}>Delete</AlertDialogAction></AlertDialogFooter>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this preset?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will permanently delete the "{selectedPreset}" preset. This action cannot be undone.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction onClick={handleDeletePreset}>Delete</AlertDialogAction></AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
 
@@ -902,83 +919,83 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                       <Button variant="outline" size="sm" className="text-xs" disabled={invoice.lineItems.length === 0}><Save className="mr-2 h-3 w-3" /> Save as Preset</Button>
                     </DialogTrigger>
                     <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Save Line Item Preset</DialogTitle>
-                            <DialogDescription>
-                                Save the current set of line items for quick use in the future.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-2"><Label htmlFor="preset-name">Preset Name</Label><Input id="preset-name" value={newPresetName} onChange={(e) => setNewPresetName(e.target.value)} placeholder="e.g., Standard Website Package"/></div>
-                        <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button onClick={handleSavePreset}>Save Preset</Button></DialogFooter>
+                      <DialogHeader>
+                        <DialogTitle>Save Line Item Preset</DialogTitle>
+                        <DialogDescription>
+                          Save the current set of line items for quick use in the future.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="space-y-2"><Label htmlFor="preset-name">Preset Name</Label><Input id="preset-name" value={newPresetName} onChange={(e) => setNewPresetName(e.target.value)} placeholder="e.g., Standard Website Package" /></div>
+                      <DialogFooter><DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose><Button onClick={handleSavePreset}>Save Preset</Button></DialogFooter>
                     </DialogContent>
                   </Dialog>
                 </div>
               </div>
 
-            <div className="hidden md:grid md:grid-cols-[1.5fr_4fr_1fr_1.5fr_1.5fr_auto] gap-x-4 text-xs font-medium text-muted-foreground items-center">
-              <Label>Item</Label>
-              <Label>Description</Label>
-              <Label>Qty</Label>
-              <Label>Unit Price</Label>
-              <Label className="text-right">Subtotal</Label>
-              <span></span>
-            </div>
-            {invoice.lineItems.map((item, index) => (
-              <div key={item.id} className="grid grid-cols-1 md:grid-cols-[1.5fr_4fr_1fr_1.5fr_1.5fr_auto] gap-x-4 gap-y-2 items-start border-b pb-3">
-                <div className="space-y-2">
-                  <Label htmlFor={`itemName-${index}`} className="text-xs md:hidden">Item</Label>
-                  <Textarea id={`itemName-${index}`} placeholder="Item" value={item.name} onChange={(e) => handleItemChange(index, 'name', e.target.value)} className="text-xs min-h-9" rows={1}/>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor={`itemDescription-${index}`} className="text-xs md:hidden">Description</Label>
-                  <Textarea id={`itemDescription-${index}`} placeholder="Additional details" value={item.description || ''} onChange={(e) => handleItemChange(index, 'description', e.target.value)} className="text-xs min-h-9" rows={1}/>
-                </div>
-                <div className="grid grid-cols-2 md:contents gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor={`itemQuantity-${index}`} className="text-xs md:hidden">Qty</Label>
-                    <Input id={`itemQuantity-${index}`} type="number" value={item.quantity} onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)} className="w-full h-9 text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor={`itemRate-${index}`} className="text-xs md:hidden">Unit Price</Label>
-                    <Input id={`itemRate-${index}`} type="number" value={invoice.lineItems[index].unitPrice || 0} onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)} className="w-full h-9 text-xs" />
-                  </div>
-                </div>
-
-                <div className="flex items-center h-9 justify-end">
-                  <p className="font-medium tabular-nums text-sm">{currencySymbol}{(item.quantity * (item.unitPrice || 0)).toFixed(2)}</p>
-                </div>
-                <div className="flex items-center h-9 justify-end">
-                  <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="h-8 w-8">
-                    <Trash2 className="h-4 w-4 text-destructive" />
-                  </Button>
-                </div>
+              <div className="hidden md:grid md:grid-cols-[1.5fr_4fr_1fr_1.5fr_1.5fr_auto] gap-x-4 text-xs font-medium text-muted-foreground items-center">
+                <Label>Item</Label>
+                <Label>Description</Label>
+                <Label>Qty</Label>
+                <Label>Unit Price</Label>
+                <Label className="text-right">Subtotal</Label>
+                <span></span>
               </div>
-            ))}
-            <div className="flex flex-wrap items-end gap-2 pt-3 border-t">
-              <Button variant="outline" size="sm" onClick={addItem} className="text-xs"><Plus className="mr-2 h-3 w-3" /> Add Item</Button>
-              <div className="flex items-end gap-2">
+              {invoice.lineItems.map((item, index) => (
+                <div key={item.id} className="grid grid-cols-1 md:grid-cols-[1.5fr_4fr_1fr_1.5fr_1.5fr_auto] gap-x-4 gap-y-2 items-start border-b pb-3">
                   <div className="space-y-2">
-                      <Label htmlFor="bulk-add-count" className="text-xs">Quantity</Label>
-                      <Input 
-                          id="bulk-add-count" 
-                          type="number" 
-                          value={bulkAddCount} 
-                          onChange={(e) => setBulkAddCount(Number(e.target.value))}
-                          className="w-20 h-9 text-xs"
-                          min="1"
-                          max="50"
-                      />
+                    <Label htmlFor={`itemName-${index}`} className="text-xs md:hidden">Item</Label>
+                    <Textarea id={`itemName-${index}`} placeholder="Item" value={item.name} onChange={(e) => handleItemChange(index, 'name', e.target.value)} className="text-xs min-h-9" rows={1} />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor={`itemDescription-${index}`} className="text-xs md:hidden">Description</Label>
+                    <Textarea id={`itemDescription-${index}`} placeholder="Additional details" value={item.description || ''} onChange={(e) => handleItemChange(index, 'description', e.target.value)} className="text-xs min-h-9" rows={1} />
+                  </div>
+                  <div className="grid grid-cols-2 md:contents gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor={`itemQuantity-${index}`} className="text-xs md:hidden">Qty</Label>
+                      <Input id={`itemQuantity-${index}`} type="number" value={item.quantity} onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)} className="w-full h-9 text-xs" />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor={`itemRate-${index}`} className="text-xs md:hidden">Unit Price</Label>
+                      <Input id={`itemRate-${index}`} type="number" value={invoice.lineItems[index].unitPrice || 0} onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)} className="w-full h-9 text-xs" />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center h-9 justify-end">
+                    <p className="font-medium tabular-nums text-sm">{currencySymbol}{(item.quantity * (item.unitPrice || 0)).toFixed(2)}</p>
+                  </div>
+                  <div className="flex items-center h-9 justify-end">
+                    <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="h-8 w-8">
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+              <div className="flex flex-wrap items-end gap-2 pt-3 border-t">
+                <Button variant="outline" size="sm" onClick={addItem} className="text-xs"><Plus className="mr-2 h-3 w-3" /> Add Item</Button>
+                <div className="flex items-end gap-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="bulk-add-count" className="text-xs">Quantity</Label>
+                    <Input
+                      id="bulk-add-count"
+                      type="number"
+                      value={bulkAddCount}
+                      onChange={(e) => setBulkAddCount(Number(e.target.value))}
+                      className="w-20 h-9 text-xs"
+                      min="1"
+                      max="50"
+                    />
                   </div>
                   <Button variant="outline" size="sm" onClick={handleBulkAddItem} className="text-xs">
-                      <Plus className="mr-2 h-3 w-3" /> Add Multiple
+                    <Plus className="mr-2 h-3 w-3" /> Add Multiple
                   </Button>
+                </div>
               </div>
-            </div>
-          </CardContent>
+            </CardContent>
           </CollapsibleContent>
         </Card>
       </Collapsible>
-      
+
       <Collapsible defaultOpen>
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
@@ -1000,16 +1017,16 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="shippingCost" className="text-xs">Shipping Cost</Label>
-                    <div className="relative flex items-center">
-                      <Truck className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="shippingCost" name="summary.shippingCost" type="number" value={invoice.summary.shippingCost} onChange={handleNumberChange} className="pl-9 h-9 text-xs"/>
+                  <div className="relative flex items-center">
+                    <Truck className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="shippingCost" name="summary.shippingCost" type="number" value={invoice.summary.shippingCost} onChange={handleNumberChange} className="pl-9 h-9 text-xs" />
                   </div>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="amountPaid" className="text-xs">Amount Paid</Label>
-                    <div className="relative flex items-center">
-                      <Wallet className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="amountPaid" name="amountPaid" type="number" value={invoice.amountPaid || 0} onChange={(e) => setInvoice(p => p ? ({...p, amountPaid: parseFloat(e.target.value) || 0}) : null)} className="pl-9 h-9 text-xs"/>
+                  <div className="relative flex items-center">
+                    <Wallet className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="amountPaid" name="amountPaid" type="number" value={invoice.amountPaid || 0} onChange={(e) => setInvoice(p => p ? ({ ...p, amountPaid: parseFloat(e.target.value) || 0 }) : null)} className="pl-9 h-9 text-xs" />
                   </div>
                 </div>
               </div>
@@ -1020,36 +1037,36 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
               <div className="space-y-2">
                 <Label className="text-xs">Authorized Signature</Label>
                 <div className="flex gap-2">
-                    <Dialog open={isSignatureDialogOpen} onOpenChange={setIsSignatureDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button variant="outline" className="w-full text-xs h-9">
-                                <Pencil className="mr-2 h-3 w-3" />
-                                {invoice.business.ownerSignature ? 'Edit Signature' : 'Add Signature'}
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Owner Signature</DialogTitle>
-                                <DialogDescription>
-                                    Draw your signature below. This will be saved with the document.
-                                </DialogDescription>
-                            </DialogHeader>
-                            <SignaturePad onSave={handleOwnerSignatureSave} signerName={invoice.business.name} />
-                        </DialogContent>
-                    </Dialog>
-                    {invoice.business.ownerSignature && (
-                        <Button variant="destructive" size="sm" onClick={handleDeleteSignature} className="text-xs h-9">
-                            <Trash2 className="mr-2 h-3 w-3" />
-                            Delete
-                        </Button>
-                    )}
+                  <Dialog open={isSignatureDialogOpen} onOpenChange={setIsSignatureDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" className="w-full text-xs h-9">
+                        <Pencil className="mr-2 h-3 w-3" />
+                        {invoice.business.ownerSignature ? 'Edit Signature' : 'Add Signature'}
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Owner Signature</DialogTitle>
+                        <DialogDescription>
+                          Draw your signature below. This will be saved with the document.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <SignaturePad onSave={handleOwnerSignatureSave} signerName={invoice.business.name} />
+                    </DialogContent>
+                  </Dialog>
+                  {invoice.business.ownerSignature && (
+                    <Button variant="destructive" size="sm" onClick={handleDeleteSignature} className="text-xs h-9">
+                      <Trash2 className="mr-2 h-3 w-3" />
+                      Delete
+                    </Button>
+                  )}
                 </div>
                 {invoice.business.ownerSignature && (
-                    <div className="p-2 border rounded-md bg-muted/50">
-                        <Image src={invoice.business.ownerSignature.image} alt="Owner Signature" width={100} height={50} />
-                    </div>
+                  <div className="p-2 border rounded-md bg-muted/50">
+                    <Image src={invoice.business.ownerSignature.image} alt="Owner Signature" width={100} height={50} />
+                  </div>
                 )}
-            </div>
+              </div>
             </CardContent>
           </CollapsibleContent>
         </Card>

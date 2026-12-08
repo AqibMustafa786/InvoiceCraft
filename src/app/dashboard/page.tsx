@@ -358,7 +358,7 @@ function DashboardPageContent() {
     const { t } = useLanguage();
     const router = useRouter();
 
-    const companyId = userProfile?.companyId;
+    const companyId = userProfile?.companyId || user?.uid;
 
     // Redirection logic for unauthorized tabs
     useEffect(() => {
@@ -481,23 +481,11 @@ function DashboardPageContent() {
     const handleCreateQuote = () => router.push('/create-quote');
 
     const handleAddClient = async () => {
-        if (userProfile?.plan === 'free') {
-            const canCreate = await checkUsageLimit(user.uid, 'clients');
-            if (!canCreate) {
-                setUpgradeModalState({ isOpen: true, featureName: 'Clients' });
-                return;
-            }
-        }
         setEditingClient(null);
         setIsClientDialogOpen(true);
     };
 
     const handleInviteUser = () => {
-        // Employees are a paid feature (0 allowed on free plan)
-        if (userProfile?.plan === 'free') {
-            setUpgradeModalState({ isOpen: true, featureName: 'Team Members' });
-            return;
-        }
         setEditingUser(null);
         setIsInviteUserDialogOpen(true);
     };

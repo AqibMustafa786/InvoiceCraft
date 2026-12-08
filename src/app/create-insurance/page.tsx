@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import ReactDOM from 'react-dom';
+import { createPortal } from 'react-dom';
 import type { InsuranceDocument, LineItem, AuditLogEntry, Client } from '@/lib/types';
 import { InsuranceForm } from '@/components/insurance-form';
 import { InsurancePreview } from '@/components/insurance-preview';
@@ -216,25 +216,25 @@ const getInitialInsuranceDoc = (): Omit<InsuranceDocument, 'userId' | 'companyId
 
 function PrintableInsuranceDoc({ doc, accentColor }: { doc: InsuranceDocument, accentColor: string }) {
   const serializedData = useMemo(() => JSON.stringify(doc), [doc]);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const container = document.getElementById('print-container');
-    if (container) {
-      ReactDOM.render(
-        <InsurancePreview
-          doc={JSON.parse(serializedData)}
-          accentColor={accentColor}
-          backgroundColor={doc.backgroundColor || '#FFFFFF'}
-          textColor={doc.textColor || '#374151'}
-          id="insurance-preview-print"
-          isPrint={true}
-        />,
-        container
-      );
-    }
-  }, [serializedData, doc, accentColor]); // Dependency on serialized data ensures re-render on any change
+    setContainer(document.getElementById('print-container'));
+  }, []);
 
-  return null; // This component does not render anything itself
+  if (!container) return null;
+
+  return createPortal(
+    <InsurancePreview
+      doc={JSON.parse(serializedData)}
+      accentColor={accentColor}
+      backgroundColor={doc.backgroundColor || '#FFFFFF'}
+      textColor={doc.textColor || '#374151'}
+      id="insurance-preview-print"
+      isPrint={true}
+    />,
+    container
+  );
 }
 
 
@@ -395,19 +395,8 @@ export default function CreateInsurancePage() {
       return;
     }
 
-    const companyId = userProfile.companyId;
+    const companyId = userProfile.companyId || user.uid;
     const isNew = !searchParams.get('draftId');
-
-    // LIMIT CHECK FOR FREE PLAN
-    if (isNew && userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, INSURANCE_COLLECTION);
-      if (!canCreate) {
-        // Redirect to pricing instead of modal
-        // setIsUpgradeModalOpen(true);
-        router.push('/pricing');
-        return;
-      }
-    }
 
     const newId = isNew ? generateNewId(document) : document.id;
 
@@ -476,20 +465,10 @@ export default function CreateInsurancePage() {
   };
 
   const handleNew = async () => {
-    if (!user || !companyId || !userProfile) return;
+    if (!user || !userProfile) return;
 
-    // LIMIT CHECK FOR FREE PLAN
-    if (userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, INSURANCE_COLLECTION);
-      if (!canCreate) {
-        // Redirect to pricing instead of modal
-        // setIsUpgradeModalOpen(true);
-        router.push('/pricing');
-        return;
-      }
-    }
-
-    const newDocId = firestore ? doc(collection(firestore, 'companies', companyId, INSURANCE_COLLECTION)).id : crypto.randomUUID();
+    const effectiveCompanyId = companyId || user.uid;
+    const newDocId = firestore ? doc(collection(firestore, 'companies', effectiveCompanyId, INSURANCE_COLLECTION)).id : crypto.randomUUID();
     const newAuditLogEntry: AuditLogEntry = {
       id: crypto.randomUUID(),
       action: 'created',

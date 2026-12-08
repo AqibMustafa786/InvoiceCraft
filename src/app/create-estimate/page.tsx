@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import ReactDOM from 'react-dom';
+import { createPortal } from 'react-dom';
 import type { Estimate, LineItem, Quote, AuditLogEntry, Client } from '@/lib/types';
 import { DocumentForm } from '@/components/document-form';
 import { ClientDocumentPreview } from '@/components/document-preview';
@@ -249,26 +249,26 @@ const getInitialEstimate = (): Omit<Estimate, 'userId' | 'companyId'> => ({
 
 function PrintableDocument({ doc, accentColor }: { doc: Estimate | Quote, accentColor: string }) {
   const serializedData = useMemo(() => JSON.stringify(doc), [doc]);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const container = document.getElementById('print-container');
-    if (container) {
-      ReactDOM.render(
-        <ClientDocumentPreview
-          document={JSON.parse(serializedData)}
-          accentColor={accentColor}
-          backgroundColor={doc.backgroundColor || '#FFFFFF'}
-          textColor={doc.textColor || '#374151'}
-          id="estimate-preview-print"
-          isPrint={true}
-          plan={doc.userId ? 'free' : 'free'}
-        />,
-        container
-      );
-    }
-  }, [serializedData, doc, accentColor]);
+    setContainer(document.getElementById('print-container'));
+  }, []);
 
-  return null; // This component does not render anything itself
+  if (!container) return null;
+
+  return createPortal(
+    <ClientDocumentPreview
+      document={JSON.parse(serializedData)}
+      accentColor={accentColor}
+      backgroundColor={doc.backgroundColor || '#FFFFFF'}
+      textColor={doc.textColor || '#374151'}
+      id="estimate-preview-print"
+      isPrint={true}
+      plan={doc.userId ? 'free' : 'free'}
+    />,
+    container
+  );
 }
 
 import { hasAccess } from '@/lib/permissions';
@@ -469,19 +469,8 @@ export default function CreateEstimatePage() {
       return;
     }
 
-    const companyId = userProfile.companyId;
+    const companyId = userProfile.companyId || user.uid;
     const isNew = !searchParams.get('draftId');
-
-    // LIMIT CHECK FOR FREE PLAN
-    if (isNew && userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, ESTIMATES_COLLECTION);
-      if (!canCreate) {
-        // Redirect to pricing instead of modal
-        // setIsUpgradeModalOpen(true);
-        router.push('/pricing');
-        return;
-      }
-    }
 
     const newId = isNew ? generateNewId(document) : document.id;
 
@@ -564,18 +553,8 @@ export default function CreateEstimatePage() {
   const handleNew = async () => {
     if (!user || !userProfile) return;
 
-    // LIMIT CHECK FOR FREE PLAN
-    if (userProfile.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, ESTIMATES_COLLECTION);
-      if (!canCreate) {
-        // Redirect to pricing instead of modal
-        // setIsUpgradeModalOpen(true);
-        router.push('/pricing');
-        return;
-      }
-    }
-
-    const newDocId = (firestore && companyId) ? doc(collection(firestore, 'companies', companyId, ESTIMATES_COLLECTION)).id : crypto.randomUUID();
+    const effectiveCompanyId = companyId || user.uid;
+    const newDocId = firestore ? doc(collection(firestore, 'companies', effectiveCompanyId, ESTIMATES_COLLECTION)).id : crypto.randomUUID();
     const newAuditLogEntry: AuditLogEntry = {
       id: crypto.randomUUID(),
       action: 'created',

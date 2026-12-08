@@ -34,9 +34,10 @@ export function AIChatWidget() {
     // Fetch context on load
     useEffect(() => {
         const fetchContext = async () => {
-            if (!firestore || !userProfile?.companyId) return;
+            const effectiveCompanyId = userProfile?.companyId || userProfile?.uid;
+            if (!firestore || !effectiveCompanyId) return;
             try {
-                const docRef = doc(firestore, 'companies', userProfile.companyId, 'knowledge_base', 'general');
+                const docRef = doc(firestore, 'companies', effectiveCompanyId, 'knowledge_base', 'general');
                 const docSnap = await getDoc(docRef);
                 if (docSnap.exists()) {
                     setContext(docSnap.data().content || '');
@@ -46,7 +47,7 @@ export function AIChatWidget() {
             }
         };
         fetchContext();
-    }, [firestore, userProfile?.companyId]);
+    }, [firestore, userProfile?.companyId, userProfile?.uid]);
 
     useEffect(() => {
         if (scrollRef.current) {

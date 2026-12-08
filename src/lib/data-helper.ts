@@ -15,13 +15,8 @@ import { UserProfile } from './types';
 export const getCollectionPath = (user: UserProfile | null | undefined, collectionName: string): string | null => {
     if (!user || !user.uid) return null;
 
-    // If user has a companyId, they should use the shared company path.
-    // This applies to both Business Owners and Invited Employees.
-    if (user.companyId) {
-        return `companies/${user.companyId}/${collectionName}`;
-    }
-
-    // FREE PLAN / PERSONAL FLOW
-    // Default to user's own subcollection
-    return `users/${user.uid}/${collectionName}`;
+    // Use companyId when present, or fall back to user's uid so free users have
+    // a consistent workspace path across dashboard, analytics, settings, and tools.
+    const effectiveCompanyId = user.companyId || user.uid;
+    return `companies/${effectiveCompanyId}/${collectionName}`;
 };

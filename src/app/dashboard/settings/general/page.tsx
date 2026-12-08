@@ -19,7 +19,7 @@ export default function GeneralSettingsPage() {
     const { userProfile, isLoading } = useUserAuth();
     const { language, setLanguage, t, languages } = useLanguage();
 
-    if (!isLoading && !hasAccess(userProfile?.role, 'view:settings:general')) {
+    if (!isLoading && !hasAccess(userProfile, 'view:settings:general')) {
         redirect('/dashboard');
     }
 

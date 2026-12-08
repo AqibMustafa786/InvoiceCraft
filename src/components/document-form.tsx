@@ -98,8 +98,19 @@ const languages = [
 
 const currencies = [
   { value: 'USD', label: 'USD ($)' },
+  { value: 'CAD', label: 'CAD ($)' },
+  { value: 'AUD', label: 'AUD ($)' },
+  { value: 'NZD', label: 'NZD ($)' },
+  { value: 'SGD', label: 'SGD ($)' },
   { value: 'EUR', label: 'EUR (€)' },
   { value: 'GBP', label: 'GBP (£)' },
+  { value: 'EGP', label: 'EGP (£)' },
+  { value: 'LBP', label: 'LBP (L£)' },
+  { value: 'CHF', label: 'CHF (Fr)' },
+  { value: 'KWD', label: 'KWD (د.ك)' },
+  { value: 'BHD', label: 'BHD (.د.ب)' },
+  { value: 'OMR', label: 'OMR (ر.ع.)' },
+  { value: 'JOD', label: 'JOD (د.ا)' },
   { value: 'JPY', label: 'JPY (¥)' },
   { value: 'PKR', label: 'PKR (₨)' },
 ];
@@ -848,6 +859,50 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                       {currencies.map((c, index) => <SelectItem key={`${c.value}-${index}`} value={c.value}>{c.label}</SelectItem>)}
                     </SelectContent>
                   </Select>
+                </div>
+              </CardContent>
+            </CollapsibleContent>
+          </Card>
+        </Collapsible>
+
+        <Collapsible defaultOpen>
+          <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
+            <CollapsibleTrigger asChild>
+              <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
+                <CardTitle className="text-base">Custom Fields</CardTitle>
+                <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              </CardHeader>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <CardContent className="space-y-3">
+                {document.customFields?.map((field, index) => (
+                  <div key={field.id} className="flex gap-2 items-center">
+                    <Input placeholder="Field Name (e.g. PO Number)" value={field.label} onChange={(e) => {
+                      const newFields = [...(document.customFields || [])];
+                      newFields[index].label = e.target.value;
+                      setDocument(prev => ({ ...prev, customFields: newFields }));
+                    }} className="flex-1 text-xs" />
+                    <Input placeholder="Value (e.g. 123456)" value={field.value} onChange={(e) => {
+                      const newFields = [...(document.customFields || [])];
+                      newFields[index].value = e.target.value;
+                      setDocument(prev => ({ ...prev, customFields: newFields }));
+                    }} className="flex-1 text-xs" />
+                    <Button variant="ghost" size="icon" onClick={() => {
+                      const newFields = [...(document.customFields || [])];
+                      newFields.splice(index, 1);
+                      setDocument(prev => ({ ...prev, customFields: newFields }));
+                    }} className="h-8 w-8 shrink-0">
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+                <div className="pt-2">
+                  <Button variant="outline" size="sm" onClick={() => {
+                    const newFields = [...(document.customFields || []), { id: crypto.randomUUID(), label: '', value: '' }];
+                    setDocument(prev => ({ ...prev, customFields: newFields }));
+                  }} className="text-xs">
+                    <Plus className="mr-2 h-3 w-3" /> Add Custom Field
+                  </Button>
                 </div>
               </CardContent>
             </CollapsibleContent>

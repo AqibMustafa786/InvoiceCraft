@@ -21,13 +21,15 @@ export default function TasksPage() {
         )
     }
 
-    if (!userProfile?.companyId) {
-        return <div className="text-center p-10">Please join or create a company to view tasks.</div>;
+    const effectiveCompanyId = userProfile?.companyId || userProfile?.uid;
+
+    if (!effectiveCompanyId) {
+        return <div className="text-center p-10">Please sign in to view tasks.</div>;
     }
 
     return (
         <div className="h-[calc(100vh-100px)]">
-            <KanbanBoard companyId={userProfile.companyId} />
+            <KanbanBoard companyId={effectiveCompanyId} />
         </div>
     );
 }

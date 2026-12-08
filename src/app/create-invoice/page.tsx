@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo, ChangeEvent } from 'react';
-import ReactDOM from 'react-dom';
+import { createPortal } from 'react-dom';
 import type { Invoice, LineItem, AuditLogEntry, Client } from '@/lib/types';
 import { InvoiceForm } from '@/components/invoice-form';
 import { ClientInvoicePreview } from '@/components/invoice-preview';
@@ -340,26 +340,26 @@ function PrintableInvoice({ invoice, accentColor, backgroundColor, textColor }: 
   const serializedAccentColor = useMemo(() => accentColor, [accentColor]);
   const serializedBackgroundColor = useMemo(() => backgroundColor, [backgroundColor]);
   const serializedTextColor = useMemo(() => textColor, [textColor]);
+  const [container, setContainer] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
-    const container = document.getElementById('print-container');
-    if (container) {
-      ReactDOM.render(
-        <ClientInvoicePreview
-          invoice={JSON.parse(serializedData)}
-          accentColor={serializedAccentColor}
-          backgroundColor={serializedBackgroundColor}
-          textColor={serializedTextColor}
-          id="invoice-preview-print"
-          isPrint={true}
-          plan={invoice.userId ? 'free' : 'free'}
-        />,
-        container
-      );
-    }
-  }, [serializedData, serializedAccentColor, serializedBackgroundColor, serializedTextColor]);
+    setContainer(document.getElementById('print-container'));
+  }, []);
 
-  return null;
+  if (!container) return null;
+
+  return createPortal(
+    <ClientInvoicePreview
+      invoice={JSON.parse(serializedData)}
+      accentColor={serializedAccentColor}
+      backgroundColor={serializedBackgroundColor}
+      textColor={serializedTextColor}
+      id="invoice-preview-print"
+      isPrint={true}
+      plan={invoice.userId ? 'free' : 'free'}
+    />,
+    container
+  );
 }
 
 
@@ -585,15 +585,6 @@ export default function CreateInvoicePage() {
 
     const isNew = !searchParams.get('draftId');
 
-    // LIMIT CHECK FOR FREE PLAN
-    if (isNew && userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, INVOICES_COLLECTION);
-      if (!canCreate) {
-        setIsUpgradeModalOpen(true);
-        return;
-      }
-    }
-
     const newId = isNew ? generateNewId(invoice) : invoice.id;
 
     const changes = diff(originalInvoice, invoice);
@@ -681,19 +672,9 @@ export default function CreateInvoicePage() {
 
   const handleNew = async () => {
     if (!user) return;
-    // Free users might not have companyId, so we don't return early if companyId is missing.
 
-
-    // LIMIT CHECK FOR FREE PLAN
-    if (userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, INVOICES_COLLECTION);
-      if (!canCreate) {
-        setIsUpgradeModalOpen(true);
-        return;
-      }
-    }
-
-    const newDocId = (firestore && companyId) ? doc(collection(firestore, 'companies', companyId, INVOICES_COLLECTION)).id : crypto.randomUUID();
+    const effectiveCompanyId = companyId || user.uid;
+    const newDocId = firestore ? doc(collection(firestore, 'companies', effectiveCompanyId, INVOICES_COLLECTION)).id : crypto.randomUUID();
     const newAuditLogEntry: AuditLogEntry = {
       id: crypto.randomUUID(),
       action: 'created',

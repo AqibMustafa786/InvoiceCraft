@@ -166,7 +166,7 @@ export function InviteUserDialog({ open, onOpenChange, onUserInvited, user: edit
   };
 
   const onSubmit = async (data: InviteUserFormValues) => {
-    const companyId = userProfile?.companyId;
+    const companyId = userProfile?.companyId || userProfile?.uid;
 
     if (!firestore || !companyId || companyId === 'undefined') {
       console.error("[InviteUser] Invalid state:", { firestore: !!firestore, companyId, userProfile });

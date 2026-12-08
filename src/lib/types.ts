@@ -617,6 +617,7 @@ export interface InsuranceDocument {
   policyNumber: string;
   documentType: 'insurance';
   documentDate: Date;
+  customFields?: CustomField[];
 
   items: LineItem[];
   tax: number;

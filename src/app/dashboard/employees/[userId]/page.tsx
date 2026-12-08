@@ -25,7 +25,7 @@ export default function EmployeeDetailPage() {
   const router = useRouter();
   const { userId } = params;
 
-  const companyId = userProfile?.companyId;
+  const companyId = userProfile?.companyId || userProfile?.uid;
 
   const userRef = useMemoFirebase(() => {
     if (!firestore || !companyId || !userId) return null;

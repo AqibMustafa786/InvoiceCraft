@@ -37,32 +37,43 @@ interface InsuranceFormProps {
 }
 
 const currencies = [
-    { value: 'USD', label: 'USD ($)' },
-    { value: 'EUR', label: 'EUR (€)' },
-    { value: 'GBP', label: 'GBP (£)' },
-    { value: 'JPY', label: 'JPY (¥)' },
-    { value: 'PKR', label: 'PKR (₨)' },
+  { value: 'USD', label: 'USD ($)' },
+  { value: 'CAD', label: 'CAD ($)' },
+  { value: 'AUD', label: 'AUD ($)' },
+  { value: 'NZD', label: 'NZD ($)' },
+  { value: 'SGD', label: 'SGD ($)' },
+  { value: 'EUR', label: 'EUR (€)' },
+  { value: 'GBP', label: 'GBP (£)' },
+  { value: 'EGP', label: 'EGP (£)' },
+  { value: 'LBP', label: 'LBP (L£)' },
+  { value: 'CHF', label: 'CHF (Fr)' },
+  { value: 'KWD', label: 'KWD (د.ك)' },
+  { value: 'BHD', label: 'BHD (.د.ب)' },
+  { value: 'OMR', label: 'OMR (ر.ع.)' },
+  { value: 'JOD', label: 'JOD (د.ا)' },
+  { value: 'JPY', label: 'JPY (¥)' },
+  { value: 'PKR', label: 'PKR (₨)' },
 ];
 
 const languages = [
-    { value: 'en', label: 'English' },
-    { value: 'ur', label: 'Urdu' },
-    { value: 'es', label: 'Spanish' },
-    { value: 'fr', label: 'French' },
-    { value: 'de', label: 'German' },
-    { value: 'it', label: 'Italian' },
-    { value: 'pt', label: 'Portuguese' },
-    { value: 'nl', label: 'Dutch' },
-    { value: 'ru', label: 'Russian' },
-    { value: 'zh', label: 'Chinese' },
+  { value: 'en', label: 'English' },
+  { value: 'ur', label: 'Urdu' },
+  { value: 'es', label: 'Spanish' },
+  { value: 'fr', label: 'French' },
+  { value: 'de', label: 'German' },
+  { value: 'it', label: 'Italian' },
+  { value: 'pt', label: 'Portuguese' },
+  { value: 'nl', label: 'Dutch' },
+  { value: 'ru', label: 'Russian' },
+  { value: 'zh', label: 'Chinese' },
 ];
 
 const fonts = [
-    { value: 'Inter', label: 'Inter' },
-    { value: 'Roboto', label: 'Roboto' },
-    { value: 'Lato', label: 'Lato' },
-    { value: 'Merriweather', label: 'Merriweather' },
-    { value: 'system-ui', label: 'System Default' },
+  { value: 'Inter', label: 'Inter' },
+  { value: 'Roboto', label: 'Roboto' },
+  { value: 'Lato', label: 'Lato' },
+  { value: 'Merriweather', label: 'Merriweather' },
+  { value: 'system-ui', label: 'System Default' },
 ]
 
 const insuranceCategories: InsuranceCategory[] = ['Vehicle', 'Health', 'Property', 'Life', 'Business', 'Travel', 'Other'];
@@ -87,7 +98,7 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
   useEffect(() => {
     setBgColorInputValue(backgroundColor);
   }, [backgroundColor]);
-  
+
   useEffect(() => {
     setTextColorInputValue(textColor);
   }, [textColor]);
@@ -106,23 +117,23 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
 
   const handleCategoryDataChange = (category: 'vehicle' | 'property' | 'health', name: string, value: string | number | null | Date | boolean) => {
     setDoc(prev => ({
-        ...prev,
-        [category]: {
-            ...(prev as any)[category],
-            [name]: value
-        }
+      ...prev,
+      [category]: {
+        ...(prev as any)[category],
+        [name]: value
+      }
     }));
   };
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value, type } = e.target;
-     setDoc(prev => ({ ...prev, [name]: type === 'number' ? parseFloat(value) || 0 : value }));
+    setDoc(prev => ({ ...prev, [name]: type === 'number' ? parseFloat(value) || 0 : value }));
   };
 
   const handleSwitchChange = (name: string, checked: boolean) => {
-      setDoc(prev => ({...prev, [name]: checked}))
+    setDoc(prev => ({ ...prev, [name]: checked }))
   }
-  
+
   const handleCurrencyChange = (value: string) => {
     setDoc(prev => ({ ...prev, currency: value }));
   }
@@ -186,22 +197,22 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
       }
     }
   };
-  
-    const handleOwnerSignatureSave = (image: string, signerName: string) => {
+
+  const handleOwnerSignatureSave = (image: string, signerName: string) => {
     setDoc(prev => ({
-        ...prev,
-        business: {
-            ...prev.business,
-            ownerSignature: {
-                image,
-                signerName,
-                signedAt: new Date(),
-            }
+      ...prev,
+      business: {
+        ...prev.business,
+        ownerSignature: {
+          image,
+          signerName,
+          signedAt: new Date(),
         }
+      }
     }));
     setIsSignatureDialogOpen(false);
   };
-  
+
   const handleDeleteSignature = () => {
     const { ownerSignature, ...businessRest } = doc.business;
     setDoc(prev => ({
@@ -242,13 +253,13 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
   };
 
   const removeAttachment = (url: string) => {
-      setDoc(prev => ({ ...prev, attachments: prev.attachments?.filter(att => att.url !== url)}));
+    setDoc(prev => ({ ...prev, attachments: prev.attachments?.filter(att => att.url !== url) }));
   }
 
   const removeLogo = () => {
-      setDoc(prev => ({...prev, logoUrl: ''}));
+    setDoc(prev => ({ ...prev, logoUrl: '' }));
   }
-  
+
   const currencySymbol = currencies.find(c => c.value === doc.currency)?.label.split(' ')[1] || '$';
 
   return (
@@ -264,123 +275,129 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
           <CollapsibleContent>
             <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="space-y-2">
-                  <Label>Company Logo</Label>
-                  <div className="flex items-center gap-4">
-                    {doc.logoUrl ? (
-                        <div className="flex items-center gap-4">
-                            <Image src={doc.logoUrl} alt="Company Logo" width={80} height={40} className="rounded-md object-contain bg-muted p-1" />
-                            <div className="flex items-center gap-2">
-                                <Button asChild variant="outline" size="sm" disabled={isUploading}>
-                                    <label htmlFor="logo-upload" className="cursor-pointer">Change</label>
-                                </Button>
-                                <Button variant="destructive" size="sm" onClick={removeLogo} disabled={isUploading}>
-                                  <X className="h-4 w-4 mr-1" /> Remove
-                                </Button>
-                            </div>
-                        </div>
-                    ) : (
-                        <Button asChild variant="outline" className="w-full" disabled={isUploading}>
-                            <label htmlFor="logo-upload" className="cursor-pointer flex items-center justify-center gap-2">
-                              {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
-                              {isUploading ? 'Uploading...' : 'Upload Logo'}
-                            </label>
+                <Label>Company Logo</Label>
+                <div className="flex items-center gap-4">
+                  {doc.logoUrl ? (
+                    <div className="flex items-center gap-4">
+                      <Image src={doc.logoUrl} alt="Company Logo" width={80} height={40} className="rounded-md object-contain bg-muted p-1" />
+                      <div className="flex items-center gap-2">
+                        <Button asChild variant="outline" size="sm" disabled={isUploading}>
+                          <label htmlFor="logo-upload" className="cursor-pointer">Change</label>
                         </Button>
-                    )}
-                    <Input id="logo-upload" type="file" className="sr-only" onChange={handleLogoUpload} accept="image/png, image/jpeg, image/gif" disabled={isUploading}/>
+                        <Button variant="destructive" size="sm" onClick={removeLogo} disabled={isUploading}>
+                          <X className="h-4 w-4 mr-1" /> Remove
+                        </Button>
+                      </div>
                     </div>
+                  ) : (
+                    <Button asChild variant="outline" className="w-full" disabled={isUploading}>
+                      <label htmlFor="logo-upload" className="cursor-pointer flex items-center justify-center gap-2">
+                        {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImageUp className="h-4 w-4" />}
+                        {isUploading ? 'Uploading...' : 'Upload Logo'}
+                      </label>
+                    </Button>
+                  )}
+                  <Input id="logo-upload" type="file" className="sr-only" onChange={handleLogoUpload} accept="image/png, image/jpeg, image/gif" disabled={isUploading} />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="accentColor">Accent Color</Label>
-                  <div className="relative flex items-center">
-                      <Palette className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                      <Input 
-                          id="accentColor"
-                          type="text" 
-                          value={accentColorInputValue} 
-                          onChange={(e) => setAccentColorInputValue(e.target.value)}
-                          onBlur={(e) => setAccentColor(e.target.value)}
-                          className="pl-10"
-                          placeholder="hsl(260 85% 66%)"
-                      />
-                      <input 
-                          type="color" 
-                          value={accentColor.startsWith('hsl') ? '#000000' : accentColor}
-                          onChange={(e) => {
-                              setAccentColor(e.target.value);
-                              setAccentColorInputValue(e.target.value);
-                          }}
-                          className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
-                      />
-                  </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="accentColor">Accent Color</Label>
+                <div className="relative flex items-center">
+                  <Palette className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    id="accentColor"
+                    type="text"
+                    value={accentColorInputValue}
+                    onChange={(e) => setAccentColorInputValue(e.target.value)}
+                    onBlur={(e) => setAccentColor(e.target.value)}
+                    className="pl-10"
+                    placeholder="hsl(260 85% 66%)"
+                  />
+                  <input
+                    type="color"
+                    title="Accent Color Picker"
+                    aria-label="Accent Color Picker"
+                    value={accentColor.startsWith('hsl') ? '#000000' : accentColor}
+                    onChange={(e) => {
+                      setAccentColor(e.target.value);
+                      setAccentColorInputValue(e.target.value);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
+                  />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="backgroundColor">Background Color</Label>
-                    <div className="relative flex items-center">
-                        <PaintBucket className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input 
-                            id="backgroundColor"
-                            type="text" 
-                            value={bgColorInputValue} 
-                            onChange={(e) => setBgColorInputValue(e.target.value)}
-                            onBlur={(e) => setBackgroundColor(e.target.value)}
-                            className="pl-10"
-                            placeholder="#FFFFFF"
-                        />
-                        <input 
-                            type="color" 
-                            value={backgroundColor}
-                            onChange={(e) => {
-                                setBackgroundColor(e.target.value);
-                            }}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
-                        />
-                    </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="backgroundColor">Background Color</Label>
+                <div className="relative flex items-center">
+                  <PaintBucket className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    id="backgroundColor"
+                    type="text"
+                    value={bgColorInputValue}
+                    onChange={(e) => setBgColorInputValue(e.target.value)}
+                    onBlur={(e) => setBackgroundColor(e.target.value)}
+                    className="pl-10"
+                    placeholder="#FFFFFF"
+                  />
+                  <input
+                    type="color"
+                    title="Background Color Picker"
+                    aria-label="Background Color Picker"
+                    value={backgroundColor}
+                    onChange={(e) => {
+                      setBackgroundColor(e.target.value);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
+                  />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="textColor">Text Color</Label>
-                    <div className="relative flex items-center">
-                        <Paintbrush className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input 
-                            id="textColor"
-                            type="text" 
-                            value={textColorInputValue} 
-                            onChange={(e) => setTextColorInputValue(e.target.value)}
-                            onBlur={(e) => setTextColor(e.target.value)}
-                            className="pl-10"
-                            placeholder="#374151"
-                        />
-                        <input 
-                            type="color" 
-                            value={textColor}
-                            onChange={(e) => {
-                                setTextColor(e.target.value);
-                            }}
-                            className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
-                        />
-                    </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="textColor">Text Color</Label>
+                <div className="relative flex items-center">
+                  <Paintbrush className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                  <Input
+                    id="textColor"
+                    type="text"
+                    value={textColorInputValue}
+                    onChange={(e) => setTextColorInputValue(e.target.value)}
+                    onBlur={(e) => setTextColor(e.target.value)}
+                    className="pl-10"
+                    placeholder="#374151"
+                  />
+                  <input
+                    type="color"
+                    title="Text Color Picker"
+                    aria-label="Text Color Picker"
+                    value={textColor}
+                    onChange={(e) => {
+                      setTextColor(e.target.value);
+                    }}
+                    className="absolute right-1 top-1/2 -translate-y-1/2 h-8 w-8 p-1 rounded-md cursor-pointer bg-transparent border-none appearance-none"
+                  />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="fontFamily">Font Family</Label>
-                    <Select value={doc.fontFamily} onValueChange={(value) => setDoc(p => ({...p, fontFamily: value}))}>
-                        <SelectTrigger id="fontFamily">
-                            <SelectValue placeholder="Select font" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {fonts.map(font => <SelectItem key={font.value} value={font.value}>{font.label}</SelectItem>)}
-                        </SelectContent>
-                    </Select>
-                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="fontFamily">Font Family</Label>
+                <Select value={doc.fontFamily} onValueChange={(value) => setDoc(p => ({ ...p, fontFamily: value }))}>
+                  <SelectTrigger id="fontFamily">
+                    <SelectValue placeholder="Select font" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {fonts.map(font => <SelectItem key={font.value} value={font.value}>{font.label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
               <div className="space-y-2">
                 <Label htmlFor="language">Language</Label>
                 <Select value={doc.language} onValueChange={handleLanguageChange}>
-                    <SelectTrigger id="language">
-                        <SelectValue placeholder="Select language" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        {languages.map(lang => (
-                            <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
-                        ))}
-                    </SelectContent>
+                  <SelectTrigger id="language">
+                    <SelectValue placeholder="Select language" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {languages.map(lang => (
+                      <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
+                    ))}
+                  </SelectContent>
                 </Select>
               </div>
             </CardContent>
@@ -409,38 +426,38 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
                 <div className="space-y-2">
                   <Label htmlFor="companyPhone">Phone #</Label>
                   <div className="relative flex items-center">
-                      <Phone className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                      <Input id="companyPhone" name="phone" value={doc.business.phone} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
+                    <Phone className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="companyPhone" name="phone" value={doc.business.phone} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="companyEmail">Email</Label>
-                    <div className="relative flex items-center">
-                        <Mail className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="companyEmail" name="email" value={doc.business.email} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
-                    </div>
+                  <Label htmlFor="companyEmail">Email</Label>
+                  <div className="relative flex items-center">
+                    <Mail className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="companyEmail" name="email" value={doc.business.email} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="companyWebsite">Website</Label>
-                    <div className="relative flex items-center">
-                        <Globe className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="companyWebsite" name="website" value={doc.business.website} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
-                    </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="companyWebsite">Website</Label>
+                  <div className="relative flex items-center">
+                    <Globe className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="companyWebsite" name="website" value={doc.business.website} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="licenseNumber">License / Reg. No.</Label>
-                    <div className="relative flex items-center">
-                        <Award className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="licenseNumber" name="licenseNumber" value={doc.business.licenseNumber} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
-                    </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="licenseNumber">License / Reg. No.</Label>
+                  <div className="relative flex items-center">
+                    <Award className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="licenseNumber" name="licenseNumber" value={doc.business.licenseNumber} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
                   </div>
-                  <div className="space-y-2 md:col-span-2">
-                    <Label htmlFor="taxId">Tax ID / VAT No.</Label>
-                    <div className="relative flex items-center">
-                        <Hash className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="taxId" name="taxId" value={doc.business.taxId || ''} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
-                    </div>
+                </div>
+                <div className="space-y-2 md:col-span-2">
+                  <Label htmlFor="taxId">Tax ID / VAT No.</Label>
+                  <div className="relative flex items-center">
+                    <Hash className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="taxId" name="taxId" value={doc.business.taxId || ''} onChange={(e) => handleNestedChange('business', e)} className="pl-10" />
                   </div>
+                </div>
               </div>
             </CardContent>
           </CollapsibleContent>
@@ -468,31 +485,31 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
                 <div className="space-y-2">
                   <Label htmlFor="insuranceCompanyPhone">Company Phone #</Label>
                   <div className="relative flex items-center">
-                      <Phone className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                      <Input id="insuranceCompanyPhone" name="phone" value={doc.insuranceCompany.phone} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
+                    <Phone className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="insuranceCompanyPhone" name="phone" value={doc.insuranceCompany.phone} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
                   </div>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="insuranceCompanyEmail">Company Email</Label>
-                    <div className="relative flex items-center">
-                        <Mail className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="insuranceCompanyEmail" name="email" value={doc.insuranceCompany.email} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
-                    </div>
+                  <Label htmlFor="insuranceCompanyEmail">Company Email</Label>
+                  <div className="relative flex items-center">
+                    <Mail className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="insuranceCompanyEmail" name="email" value={doc.insuranceCompany.email} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="agentName">Agent Name</Label>
-                    <div className="relative flex items-center">
-                        <UserCircle className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="agentName" name="agentName" value={doc.insuranceCompany.agentName} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
-                    </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="agentName">Agent Name</Label>
+                  <div className="relative flex items-center">
+                    <UserCircle className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="agentName" name="agentName" value={doc.insuranceCompany.agentName} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="agentLicenseNumber">Agent License No.</Label>
-                    <div className="relative flex items-center">
-                        <Award className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                        <Input id="agentLicenseNumber" name="agentLicenseNumber" value={doc.insuranceCompany.agentLicenseNumber} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
-                    </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="agentLicenseNumber">Agent License No.</Label>
+                  <div className="relative flex items-center">
+                    <Award className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="agentLicenseNumber" name="agentLicenseNumber" value={doc.insuranceCompany.agentLicenseNumber} onChange={(e) => handleNestedChange('insuranceCompany', e)} className="pl-10" />
                   </div>
+                </div>
               </div>
             </CardContent>
           </CollapsibleContent>
@@ -510,42 +527,42 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                    <Label htmlFor="policyHolderName">Client Name</Label>
-                    <Input id="policyHolderName" name="name" value={doc.policyHolder.name} onChange={(e) => handleNestedChange('policyHolder', e)} />
+                  <Label htmlFor="policyHolderName">Client Name</Label>
+                  <Input id="policyHolderName" name="name" value={doc.policyHolder.name} onChange={(e) => handleNestedChange('policyHolder', e)} />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="policyHolderCompanyName">Company Name (optional)</Label>
-                    <Input id="policyHolderCompanyName" name="companyName" value={doc.policyHolder.companyName || ''} onChange={(e) => handleNestedChange('policyHolder', e)} />
+                  <Label htmlFor="policyHolderCompanyName">Company Name (optional)</Label>
+                  <Input id="policyHolderCompanyName" name="companyName" value={doc.policyHolder.companyName || ''} onChange={(e) => handleNestedChange('policyHolder', e)} />
                 </div>
               </div>
               <div className="space-y-2">
-                    <Label htmlFor="policyHolderAddress">Address</Label>
-                    <Textarea id="policyHolderAddress" name="address" value={doc.policyHolder.address} onChange={(e) => handleNestedChange('policyHolder', e)} />
+                <Label htmlFor="policyHolderAddress">Address</Label>
+                <Textarea id="policyHolderAddress" name="address" value={doc.policyHolder.address} onChange={(e) => handleNestedChange('policyHolder', e)} />
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="policyHolderEmail">Email</Label>
+                  <Input id="policyHolderEmail" name="email" type="email" value={doc.policyHolder.email} onChange={(e) => handleNestedChange('policyHolder', e)} />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="policyHolderEmail">Email</Label>
-                        <Input id="policyHolderEmail" name="email" type="email" value={doc.policyHolder.email} onChange={(e) => handleNestedChange('policyHolder', e)} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="policyHolderPhone">Phone</Label>
-                        <Input id="policyHolderPhone" name="phone" value={doc.policyHolder.phone} onChange={(e) => handleNestedChange('policyHolder', e)} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="policyId">Policy ID</Label>
-                        <div className="relative flex items-center">
-                            <Key className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                            <Input id="policyId" name="policyId" value={doc.policyId} onChange={handleInputChange} className="pl-10" />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="identificationNumber">Identification Number (CNIC, etc.)</Label>
-                        <div className="relative flex items-center">
-                            <UserCircle className="absolute left-3 h-5 w-5 text-muted-foreground" />
-                            <Input id="identificationNumber" name="identificationNumber" value={doc.policyHolder.identificationNumber || ''} onChange={(e) => handleNestedChange('policyHolder', e)} className="pl-10" />
-                        </div>
-                    </div>
+                <div className="space-y-2">
+                  <Label htmlFor="policyHolderPhone">Phone</Label>
+                  <Input id="policyHolderPhone" name="phone" value={doc.policyHolder.phone} onChange={(e) => handleNestedChange('policyHolder', e)} />
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="policyId">Policy ID</Label>
+                  <div className="relative flex items-center">
+                    <Key className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="policyId" name="policyId" value={doc.policyId} onChange={handleInputChange} className="pl-10" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="identificationNumber">Identification Number (CNIC, etc.)</Label>
+                  <div className="relative flex items-center">
+                    <UserCircle className="absolute left-3 h-5 w-5 text-muted-foreground" />
+                    <Input id="identificationNumber" name="identificationNumber" value={doc.policyHolder.identificationNumber || ''} onChange={(e) => handleNestedChange('policyHolder', e)} className="pl-10" />
+                  </div>
+                </div>
+              </div>
             </CardContent>
           </CollapsibleContent>
         </Card>
@@ -593,15 +610,15 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
                   </Select>
                 </div>
                 <div className="flex items-center space-x-2 pt-6">
-                    <Checkbox id="renewalOption" name="renewalOption" checked={doc.renewalOption} onCheckedChange={(checked) => handleSwitchChange('renewalOption', !!checked)} />
-                    <Label htmlFor="renewalOption">Auto-Renewal</Label>
+                  <Checkbox id="renewalOption" name="renewalOption" checked={doc.renewalOption} onCheckedChange={(checked) => handleSwitchChange('renewalOption', !!checked)} />
+                  <Label htmlFor="renewalOption">Auto-Renewal</Label>
                 </div>
               </div>
             </CardContent>
           </CollapsibleContent>
         </Card>
       </Collapsible>
-      
+
       <Collapsible defaultOpen>
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
@@ -621,7 +638,7 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
                   </SelectContent>
                 </Select>
               </div>
-              
+
               <div className="space-y-2">
                 <Label htmlFor="insuredItemDescription">Description of Insured Item/Service</Label>
                 <Textarea id="insuredItemDescription" name="insuredItemDescription" value={doc.insuredItemDescription} onChange={handleInputChange} />
@@ -686,28 +703,28 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="coverageAmount">Coverage Amount / Sum Insured</Label>
-                        <Input id="coverageAmount" name="coverageAmount" type="number" value={doc.coverageAmount} onChange={handleInputChange} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="deductibleAmount">Deductible / Excess Amount</Label>
-                        <Input id="deductibleAmount" name="deductibleAmount" type="number" value={doc.deductibleAmount} onChange={handleInputChange} />
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="coverageAmount">Coverage Amount / Sum Insured</Label>
+                  <Input id="coverageAmount" name="coverageAmount" type="number" value={doc.coverageAmount} onChange={handleInputChange} />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="coverageScope">Coverage Scope</Label>
-                    <Textarea id="coverageScope" name="coverageScope" value={doc.coverageScope} onChange={handleInputChange} placeholder="Describe the overall scope of the coverage..." />
+                  <Label htmlFor="deductibleAmount">Deductible / Excess Amount</Label>
+                  <Input id="deductibleAmount" name="deductibleAmount" type="number" value={doc.deductibleAmount} onChange={handleInputChange} />
                 </div>
-                <div className="space-y-2">
-                    <Label htmlFor="includedRisks">Included Risks</Label>
-                    <Textarea id="includedRisks" name="includedRisks" value={doc.includedRisks} onChange={handleInputChange} placeholder="List what is covered, e.g., using bullet points." />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="excludedRisks">Excluded Risks</Label>
-                    <Textarea id="excludedRisks" name="excludedRisks" value={doc.excludedRisks} onChange={handleInputChange} placeholder="List what is NOT covered." />
-                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="coverageScope">Coverage Scope</Label>
+                <Textarea id="coverageScope" name="coverageScope" value={doc.coverageScope} onChange={handleInputChange} placeholder="Describe the overall scope of the coverage..." />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="includedRisks">Included Risks</Label>
+                <Textarea id="includedRisks" name="includedRisks" value={doc.includedRisks} onChange={handleInputChange} placeholder="List what is covered, e.g., using bullet points." />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="excludedRisks">Excluded Risks</Label>
+                <Textarea id="excludedRisks" name="excludedRisks" value={doc.excludedRisks} onChange={handleInputChange} placeholder="List what is NOT covered." />
+              </div>
             </CardContent>
           </CollapsibleContent>
         </Card>
@@ -746,25 +763,68 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="paymentFrequency">Payment Frequency</Label>
-                  <Select value={doc.paymentFrequency} onValueChange={(value: any) => setDoc(p => ({...p, paymentFrequency: value}))}>
+                  <Select value={doc.paymentFrequency} onValueChange={(value: any) => setDoc(p => ({ ...p, paymentFrequency: value }))}>
                     <SelectTrigger id="paymentFrequency"><SelectValue /></SelectTrigger>
                     <SelectContent>{paymentFrequencies.map(f => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="paymentMethod">Payment Method</Label>
-                  <Select value={doc.paymentMethod} onValueChange={(value: any) => setDoc(p => ({...p, paymentMethod: value}))}>
+                  <Select value={doc.paymentMethod} onValueChange={(value: any) => setDoc(p => ({ ...p, paymentMethod: value }))}>
                     <SelectTrigger id="paymentMethod"><SelectValue /></SelectTrigger>
                     <SelectContent>{paymentMethods.map(m => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
                 <div className="md:col-span-2 space-y-2">
                   <Label htmlFor="paymentStatus">Payment Status</Label>
-                  <Select value={doc.paymentStatus} onValueChange={(value: any) => setDoc(p => ({...p, paymentStatus: value}))}>
+                  <Select value={doc.paymentStatus} onValueChange={(value: any) => setDoc(p => ({ ...p, paymentStatus: value }))}>
                     <SelectTrigger id="paymentStatus"><SelectValue /></SelectTrigger>
                     <SelectContent>{paymentStatuses.map(s => <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>)}</SelectContent>
                   </Select>
                 </div>
+              </div>
+            </CardContent>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+      <Collapsible defaultOpen>
+        <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
+          <CollapsibleTrigger asChild>
+            <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
+              <CardTitle>Custom Fields</CardTitle>
+              <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </CardHeader>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <CardContent className="space-y-4">
+              {(doc.customFields || []).map((field, index) => (
+                <div key={field.id} className="flex gap-2 items-center">
+                  <Input placeholder="Field Name" value={field.label} onChange={(e) => {
+                    const newFields = [...(doc.customFields || [])];
+                    newFields[index].label = e.target.value;
+                    setDoc(prev => ({ ...prev, customFields: newFields }));
+                  }} className="flex-1" />
+                  <Input placeholder="Value" value={field.value} onChange={(e) => {
+                    const newFields = [...(doc.customFields || [])];
+                    newFields[index].value = e.target.value;
+                    setDoc(prev => ({ ...prev, customFields: newFields }));
+                  }} className="flex-1" />
+                  <Button variant="ghost" size="icon" onClick={() => {
+                    const newFields = [...(doc.customFields || [])];
+                    newFields.splice(index, 1);
+                    setDoc(prev => ({ ...prev, customFields: newFields }));
+                  }} className="h-8 w-8 shrink-0">
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                </div>
+              ))}
+              <div className="pt-2">
+                <Button variant="outline" size="sm" onClick={() => {
+                  const newFields = [...(doc.customFields || []), { id: crypto.randomUUID(), label: '', value: '' }];
+                  setDoc(prev => ({ ...prev, customFields: newFields }));
+                }}>
+                  <Plus className="mr-2 h-4 w-4" /> Add Custom Field
+                </Button>
               </div>
             </CardContent>
           </CollapsibleContent>
@@ -780,9 +840,9 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent>
-              <Textarea 
+              <Textarea
                 name="termsAndConditions"
-                value={doc.termsAndConditions} 
+                value={doc.termsAndConditions}
                 onChange={handleInputChange}
                 placeholder="Enter policy terms, conditions, jurisdiction, etc."
                 rows={6}
@@ -801,9 +861,9 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent>
-              <Textarea 
+              <Textarea
                 name="internalNotes"
-                value={doc.internalNotes || ''} 
+                value={doc.internalNotes || ''}
                 onChange={handleInputChange}
                 placeholder="Internal notes, not visible to client..."
                 rows={4}
@@ -822,39 +882,39 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent>
-                <div className="space-y-2">
-                    <Label>Authorized Person Signature</Label>
-                    <div className="flex gap-2">
-                        <Dialog open={isSignatureDialogOpen} onOpenChange={setIsSignatureDialogOpen}>
-                            <DialogTrigger asChild>
-                                <Button variant="outline" className="w-full">
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    {doc.business.ownerSignature ? 'Edit Signature' : 'Add Signature'}
-                                </Button>
-                            </DialogTrigger>
-                            <DialogContent>
-                                <DialogHeader>
-                                    <DialogTitle>Authorized Signature</DialogTitle>
-                                    <DialogDescription>
-                                        Draw your signature below. This will appear on the document.
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <SignaturePad onSave={handleOwnerSignatureSave} signerName={doc.business.name} />
-                            </DialogContent>
-                        </Dialog>
-                        {doc.business.ownerSignature && (
-                          <Button variant="destructive" onClick={handleDeleteSignature}>
-                              <Trash2 className="mr-2 h-4 w-4" />
-                              Delete
-                          </Button>
-                        )}
-                    </div>
-                    {doc.business.ownerSignature && (
-                        <div className="p-4 border rounded-md bg-muted/50">
-                            <Image src={doc.business.ownerSignature.image} alt="Owner Signature" width={150} height={75} />
-                        </div>
-                    )}
+              <div className="space-y-2">
+                <Label>Authorized Person Signature</Label>
+                <div className="flex gap-2">
+                  <Dialog open={isSignatureDialogOpen} onOpenChange={setIsSignatureDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="outline" className="w-full">
+                        <Pencil className="mr-2 h-4 w-4" />
+                        {doc.business.ownerSignature ? 'Edit Signature' : 'Add Signature'}
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Authorized Signature</DialogTitle>
+                        <DialogDescription>
+                          Draw your signature below. This will appear on the document.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <SignaturePad onSave={handleOwnerSignatureSave} signerName={doc.business.name} />
+                    </DialogContent>
+                  </Dialog>
+                  {doc.business.ownerSignature && (
+                    <Button variant="destructive" onClick={handleDeleteSignature}>
+                      <Trash2 className="mr-2 h-4 w-4" />
+                      Delete
+                    </Button>
+                  )}
                 </div>
+                {doc.business.ownerSignature && (
+                  <div className="p-4 border rounded-md bg-muted/50">
+                    <Image src={doc.business.ownerSignature.image} alt="Owner Signature" width={150} height={75} />
+                  </div>
+                )}
+              </div>
             </CardContent>
           </CollapsibleContent>
         </Card>
@@ -869,66 +929,66 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <Label htmlFor="id-proof-upload">ID Proof</Label>
-                        <Button asChild variant="outline" className="w-full">
-                            <label htmlFor="id-proof-upload" className="cursor-pointer flex items-center justify-center gap-2">
-                                {isUploadingAttachment['id_proof'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-                                Upload ID
-                            </label>
-                        </Button>
-                        <Input id="id-proof-upload" name="id_proof" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'id_proof')} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="property-doc-upload">Property/Vehicle Documents</Label>
-                        <Button asChild variant="outline" className="w-full">
-                            <label htmlFor="property-doc-upload" className="cursor-pointer flex items-center justify-center gap-2">
-                              {isUploadingAttachment['property_doc'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-                                Upload Documents
-                            </label>
-                        </Button>
-                        <Input id="property-doc-upload" name="property_doc" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'property_doc')} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="medical-report-upload">Medical Reports</Label>
-                        <Button asChild variant="outline" className="w-full">
-                            <label htmlFor="medical-report-upload" className="cursor-pointer flex items-center justify-center gap-2">
-                                {isUploadingAttachment['medical_report'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-                                Upload Reports
-                            </label>
-                        </Button>
-                        <Input id="medical-report-upload" name="medical_report" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'medical_report')} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="other-upload">Other Supporting Files</Label>
-                        <Button asChild variant="outline" className="w-full">
-                            <label htmlFor="other-upload" className="cursor-pointer flex items-center justify-center gap-2">
-                              {isUploadingAttachment['other'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
-                                Upload File
-                            </label>
-                        </Button>
-                        <Input id="other-upload" name="other" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'other')} />
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="id-proof-upload">ID Proof</Label>
+                  <Button asChild variant="outline" className="w-full">
+                    <label htmlFor="id-proof-upload" className="cursor-pointer flex items-center justify-center gap-2">
+                      {isUploadingAttachment['id_proof'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
+                      Upload ID
+                    </label>
+                  </Button>
+                  <Input id="id-proof-upload" name="id_proof" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'id_proof')} />
                 </div>
-                  {doc.attachments && doc.attachments.length > 0 && (
-                    <div className="space-y-2 pt-4 border-t">
-                        <Label>Uploaded Files</Label>
-                        <ul className="space-y-2">
-                            {doc.attachments.map((att, index) => (
-                                <li key={index} className="flex items-center justify-between text-sm bg-muted/50 p-2 rounded-md">
-                                    <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline text-primary">
-                                        <File className="h-4 w-4"/>
-                                        <span className="truncate">{att.name}</span>
-                                    </a>
-                                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeAttachment(att.url)}>
-                                        <X className="h-4 w-4 text-destructive"/>
-                                    </Button>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                )}
+                <div className="space-y-2">
+                  <Label htmlFor="property-doc-upload">Property/Vehicle Documents</Label>
+                  <Button asChild variant="outline" className="w-full">
+                    <label htmlFor="property-doc-upload" className="cursor-pointer flex items-center justify-center gap-2">
+                      {isUploadingAttachment['property_doc'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
+                      Upload Documents
+                    </label>
+                  </Button>
+                  <Input id="property-doc-upload" name="property_doc" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'property_doc')} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="medical-report-upload">Medical Reports</Label>
+                  <Button asChild variant="outline" className="w-full">
+                    <label htmlFor="medical-report-upload" className="cursor-pointer flex items-center justify-center gap-2">
+                      {isUploadingAttachment['medical_report'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
+                      Upload Reports
+                    </label>
+                  </Button>
+                  <Input id="medical-report-upload" name="medical_report" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'medical_report')} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="other-upload">Other Supporting Files</Label>
+                  <Button asChild variant="outline" className="w-full">
+                    <label htmlFor="other-upload" className="cursor-pointer flex items-center justify-center gap-2">
+                      {isUploadingAttachment['other'] ? <Loader2 className="h-4 w-4 animate-spin" /> : <UploadCloud className="h-4 w-4" />}
+                      Upload File
+                    </label>
+                  </Button>
+                  <Input id="other-upload" name="other" type="file" className="sr-only" onChange={(e) => handleAttachmentUpload(e, 'other')} />
+                </div>
+              </div>
+              {doc.attachments && doc.attachments.length > 0 && (
+                <div className="space-y-2 pt-4 border-t">
+                  <Label>Uploaded Files</Label>
+                  <ul className="space-y-2">
+                    {doc.attachments.map((att, index) => (
+                      <li key={index} className="flex items-center justify-between text-sm bg-muted/50 p-2 rounded-md">
+                        <a href={att.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:underline text-primary">
+                          <File className="h-4 w-4" />
+                          <span className="truncate">{att.name}</span>
+                        </a>
+                        <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeAttachment(att.url)}>
+                          <X className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </CardContent>
           </CollapsibleContent>
         </Card>

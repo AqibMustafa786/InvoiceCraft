@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { useUserAuth } from '@/context/auth-provider';
 import { useFirebase } from '@/firebase';
-import { doc, updateDoc, getDocs, collection, query, where } from 'firebase/firestore';
+import { doc, setDoc, getDocs, collection, query, where } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -70,11 +70,16 @@ export function PortalSettings() {
         }
     });
 
+    const effectiveCompanyId = userProfile?.companyId || userProfile?.uid;
+
     useEffect(() => {
         const fetchCompany = async () => {
-            if (!userProfile?.companyId || !firestore) return;
+            if (!effectiveCompanyId || !firestore) {
+                setIsLoading(false);
+                return;
+            }
             try {
-                const companyRef = doc(firestore, 'companies', userProfile.companyId);
+                const companyRef = doc(firestore, 'companies', effectiveCompanyId);
                 const { getDoc } = await import('firebase/firestore');
                 const snap = await getDoc(companyRef);
                 if (snap.exists()) {
@@ -87,9 +92,14 @@ export function PortalSettings() {
                         });
                     } else {
                         // Default slug if not set
-                        form.setValue('slug', data.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''));
-                        form.setValue('title', `Team ${data.name}`);
+                        const baseName = data.name || userProfile?.name || 'my-workspace';
+                        form.setValue('slug', baseName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''));
+                        form.setValue('title', `Team ${baseName}`);
                     }
+                } else {
+                    const baseName = userProfile?.companyName || userProfile?.name || 'my-workspace';
+                    form.setValue('slug', baseName.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''));
+                    form.setValue('title', `Team ${baseName}`);
                 }
             } catch (error) {
                 console.error("Error fetching company:", error);
@@ -98,10 +108,10 @@ export function PortalSettings() {
             }
         };
         fetchCompany();
-    }, [userProfile?.companyId, firestore, form]);
+    }, [effectiveCompanyId, firestore, form, userProfile?.companyName, userProfile?.name]);
 
     const onSubmit = async (data: PortalFormValues) => {
-        if (!userProfile?.companyId || !firestore) return;
+        if (!effectiveCompanyId || !firestore) return;
         setIsSaving(true);
 
         try {
@@ -119,11 +129,13 @@ export function PortalSettings() {
                 }
             }
 
-            const companyRef = doc(firestore, 'companies', userProfile.companyId);
-            await updateDoc(companyRef, {
+            const companyRef = doc(firestore, 'companies', effectiveCompanyId);
+            await setDoc(companyRef, {
+                id: effectiveCompanyId,
+                name: companyData?.name || userProfile?.companyName || userProfile?.name || 'My Workspace',
                 portalSettings: data,
                 updatedAt: new Date()
-            });
+            }, { merge: true });
 
             toast({ title: "Settings Saved", description: "Your login portal has been updated." });
             setCompanyData(prev => prev ? ({ ...prev, portalSettings: data }) : null);

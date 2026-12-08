@@ -83,8 +83,8 @@ export default function AnalyticsPage() {
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const router = useRouter();
 
-  const isFreePlan = userProfile?.plan === 'free';
-  const companyId = userProfile?.companyId;
+  const isFreePlan = false;
+  const companyId = userProfile?.companyId || userProfile?.uid;
 
   useEffect(() => {
     setIsMounted(true);

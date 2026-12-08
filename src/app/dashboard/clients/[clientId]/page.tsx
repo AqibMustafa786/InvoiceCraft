@@ -128,7 +128,7 @@ export default function ClientPage() {
   const [isSendingEmail, setIsSendingEmail] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("overview");
 
-  const companyId = userProfile?.companyId;
+  const companyId = userProfile?.companyId || user?.uid;
 
   // Firebase Refs
   const clientRef = useMemoFirebase(() => {

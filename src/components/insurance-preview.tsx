@@ -39,13 +39,7 @@ interface PageProps extends CommonTemplateProps {
     total: number;
 }
 
-const currencySymbols: { [key: string]: string } = {
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
-    JPY: '¥',
-    PKR: '₨',
-};
+const currencySymbols: { [key: string]: string } = { USD: '$', CAD: '$', AUD: '$', NZD: '$', SGD: '$', EUR: '€', GBP: '£', EGP: '£', LBP: 'L£', CHF: 'Fr', KWD: 'د.ك', BHD: '.د.ب', OMR: 'ر.ع.', JOD: 'د.ا', JPY: '¥', PKR: '₨' };
 
 const safeFormat = (date: Date | string | number | null | undefined, formatString: string) => {
     if (!date) return "N/A";

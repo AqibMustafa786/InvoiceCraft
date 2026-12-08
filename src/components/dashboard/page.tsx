@@ -58,13 +58,7 @@ const initialFilters: DashboardFilters = {
 
 const STATUS_OPTIONS: DocumentStatus[] = ['draft', 'sent', 'paid', 'overdue', 'accepted', 'rejected', 'expired', 'active', 'cancelled'];
 
-const currencySymbols: { [key: string]: string } = {
-    USD: '$',
-    EUR: '€',
-    GBP: '£',
-    JPY: '¥',
-    PKR: '₨',
-};
+const currencySymbols: { [key: string]: string } = { USD: '$', CAD: '$', AUD: '$', NZD: '$', SGD: '$', EUR: '€', GBP: '£', EGP: '£', LBP: 'L£', CHF: 'Fr', KWD: 'د.ك', BHD: '.د.ب', OMR: 'ر.ع.', JOD: 'د.ا', JPY: '¥', PKR: '₨' };
 
 type DocumentType = Invoice | Estimate | Quote | InsuranceDocument;
 
@@ -235,8 +229,8 @@ export default function DashboardPage() {
     const router = useRouter();
 
     const userPlan = userProfile?.plan || 'free';
-    const companyId = userProfile?.companyId;
-    const isBusinessPlan = userPlan === 'business';
+    const companyId = userProfile?.companyId || user?.uid;
+    const isBusinessPlan = true;
 
     const clientsQuery = useMemoFirebase(() => {
         if (!firestore || !companyId) return null;
@@ -270,8 +264,8 @@ export default function DashboardPage() {
     const { data: quotes, isLoading: isLoadingQuotes } = useCollection<Quote>(quotesQuery);
     const { data: insuranceDocs, isLoading: isLoadingInsurance } = useCollection<InsuranceDocument>(insuranceQuery);
 
-    const canCreateInvoice = isBusinessPlan || (invoices?.length || 0) < 5;
-    const canCreateEstimate = isBusinessPlan || (estimates?.length || 0) < 3;
+    const canCreateInvoice = true;
+    const canCreateEstimate = true;
 
     const handleKpiClick = (title: string, data: DocumentType[]) => {
         setModalState({ isOpen: true, title, data });
@@ -314,16 +308,7 @@ export default function DashboardPage() {
     };
 
     const handleCreateQuote = () => {
-        if (isBusinessPlan) {
-            router.push('/create-quote');
-        } else {
-            toast({
-                title: "Upgrade Required",
-                description: "Creating quotes is a Business Plan feature. Please upgrade your plan.",
-                variant: "destructive"
-            });
-            router.push('/pricing');
-        }
+        router.push('/create-quote');
     };
 
     const handleAddClient = () => {
@@ -451,14 +436,6 @@ export default function DashboardPage() {
     };
 
     const handleShare = (docId: string, docType: 'estimate' | 'quote' | 'insurance') => {
-        if (!isBusinessPlan) {
-            toast({
-                title: "Upgrade to Share",
-                description: "Sharing documents via a link is a Business Plan feature.",
-                variant: 'destructive'
-            });
-            return;
-        }
         const url = `${window.location.origin}/${docType}/${docId}`;
         navigator.clipboard.writeText(url);
         toast({

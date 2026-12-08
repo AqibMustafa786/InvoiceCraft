@@ -37,7 +37,7 @@ export default function UsersSettingsPage() {
     const [isInviteOpen, setIsInviteOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<any | null>(null);
 
-    const companyId = userProfile?.companyId;
+    const companyId = userProfile?.companyId || userProfile?.uid;
 
     const usersQuery = useMemoFirebase(() => {
         if (!firestore || !companyId) return null;

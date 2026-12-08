@@ -1,10 +1,149 @@
 rules_version = '2';
+
 service cloud.firestore {
   match /databases/{database}/documents {
-    // EMERGENCY DEBUGGING: GLOBAL ALLOW ALL
-    // This confirms if the issue is ANY rule or something else (client/config).
-    match /{document=**} {
-      allow read, write: if true;
+
+    // --- Helper Functions ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function userDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasUserDoc() {
+      return isSignedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function isCompanyMember(companyId) {
+      return isSignedIn() && (
+        request.auth.uid == companyId ||
+        (hasUserDoc() && userDoc().data.companyId == companyId) ||
+        exists(/databases/$(database)/documents/companies/$(companyId)/users/$(request.auth.uid))
+      );
+    }
+
+    function isPendingInvite(data) {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && data.status == 'pending_invitation'
+        && data.email == request.auth.token.email.lower();
+    }
+
+    // --- Users Collection ---
+    match /users/{userId} {
+      allow read: if isOwner(userId)
+        || (hasUserDoc() && resource.data.companyId != null && userDoc().data.companyId == resource.data.companyId);
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId)
+        || (hasUserDoc() && resource.data.companyId != null && userDoc().data.companyId == resource.data.companyId);
+      allow delete: if isOwner(userId);
+
+      // Personal subcollections (legacy free-user storage fallback)
+      match /{subcollection}/{docId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    // --- Companies & Workspace Subcollections ---
+    match /companies/{companyId} {
+      // Allow workspace members full access; allow public read only when branded login portal is enabled
+      allow read: if isCompanyMember(companyId)
+        || (resource != null && resource.data.portalSettings.enabled == true);
+      allow create: if isSignedIn() && (
+        companyId == request.auth.uid ||
+        request.resource.data.ownerId == request.auth.uid
+      );
+      allow update, delete: if isCompanyMember(companyId);
+
+      // Company team members & invitations
+      match /users/{memberId} {
+        allow read: if isCompanyMember(companyId) || isPendingInvite(resource.data);
+        allow create: if isCompanyMember(companyId) || isOwner(memberId);
+        allow update: if isCompanyMember(companyId) || isOwner(memberId);
+        allow delete: if isCompanyMember(companyId) || isPendingInvite(resource.data);
+      }
+
+      // Clients, Tasks, Knowledge Base
+      match /clients/{clientId} {
+        allow read, write: if isCompanyMember(companyId);
+      }
+
+      match /tasks/{taskId} {
+        allow read, write: if isCompanyMember(companyId);
+      }
+
+      match /knowledge_base/{docId} {
+        allow read, write: if isCompanyMember(companyId);
+      }
+
+      // Invoices, Estimates, Quotes, Insurance
+      match /invoices/{docId} {
+        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow write: if isCompanyMember(companyId);
+      }
+
+      match /estimates/{docId} {
+        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow write: if isCompanyMember(companyId);
+      }
+
+      match /quotes/{docId} {
+        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow write: if isCompanyMember(companyId);
+      }
+
+      match /insurance/{docId} {
+        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow write: if isCompanyMember(companyId);
+      }
+    }
+
+    // --- Collection Group Queries ---
+    // Pending invitation lookup during signup/login
+    match /{path=**}/users/{memberId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == memberId ||
+        isPendingInvite(resource.data)
+      );
+    }
+
+    // Public share-link lookups for sent/published documents
+    match /{path=**}/invoices/{docId} {
+      allow read: if (isSignedIn() && (resource.data.userId == request.auth.uid || isCompanyMember(resource.data.companyId)))
+        || resource.data.status != 'draft';
+    }
+
+    match /{path=**}/estimates/{docId} {
+      allow read: if (isSignedIn() && (resource.data.userId == request.auth.uid || isCompanyMember(resource.data.companyId)))
+        || resource.data.status != 'draft';
+    }
+
+    match /{path=**}/quotes/{docId} {
+      allow read: if (isSignedIn() && (resource.data.userId == request.auth.uid || isCompanyMember(resource.data.companyId)))
+        || resource.data.status != 'draft';
+    }
+
+    match /{path=**}/insurance/{docId} {
+      allow read: if (isSignedIn() && (resource.data.userId == request.auth.uid || isCompanyMember(resource.data.companyId)))
+        || resource.data.status != 'draft';
+    }
+
+    // --- Audit Logs (append-only for signed-in users) ---
+    match /audit_logs/{logId} {
+      allow read, create: if isSignedIn();
+      allow update, delete: if false;
+    }
+
+    // --- Email Queue (write-only for signed-in users) ---
+    match /mail/{mailId} {
+      allow create: if isSignedIn();
+      allow read, update, delete: if false;
     }
   }
 }

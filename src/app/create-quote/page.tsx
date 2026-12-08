@@ -212,18 +212,6 @@ export default function CreateQuotePage() {
   const handleSaveDraft = async () => {
     if (!document || !firestore || !user || !userProfile) return;
 
-    // LIMIT CHECK FOR FREE PLAN
-    const isNew = !searchParams.get('draftId');
-    if (isNew && userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, QUOTES_COLLECTION);
-      if (!canCreate) {
-        // Redirect to pricing instead of modal
-        // setIsUpgradeModalOpen(true);
-        router.push('/pricing');
-        return;
-      }
-    }
-
     const normalizeDate = (val: any): Timestamp | null => {
       if (!val) return null;
       if (val instanceof Timestamp) return val;
@@ -266,17 +254,6 @@ export default function CreateQuotePage() {
 
   const handleNew = async () => {
     if (!user || !userProfile) return;
-
-    // LIMIT CHECK FOR FREE PLAN
-    if (userProfile?.plan === 'free') {
-      const canCreate = await checkUsageLimit(user.uid, QUOTES_COLLECTION);
-      if (!canCreate) {
-        // Redirect to pricing instead of modal
-        // setIsUpgradeModalOpen(true);
-        router.push('/pricing');
-        return;
-      }
-    }
 
     const newQuote = { ...getInitialQuote(), userId: user.uid };
     setDocument(newQuote);

@@ -31,9 +31,11 @@ export default function KnowledgeBasePage() {
             return;
         }
 
+        const effectiveCompanyId = userProfile.companyId || userProfile.uid;
+
         const fetchKnowledgeBase = async () => {
             try {
-                const docRef = doc(firestore, 'companies', userProfile.companyId, 'knowledge_base', 'general');
+                const docRef = doc(firestore, 'companies', effectiveCompanyId, 'knowledge_base', 'general');
                 const docSnap = await getDoc(docRef);
                 if (docSnap.exists()) {
                     setContent(docSnap.data().content || '');
@@ -50,9 +52,10 @@ export default function KnowledgeBasePage() {
 
     const handleSave = async () => {
         if (!firestore || !userProfile) return;
+        const effectiveCompanyId = userProfile.companyId || userProfile.uid;
         setIsSaving(true);
         try {
-            const docRef = doc(firestore, 'companies', userProfile.companyId, 'knowledge_base', 'general');
+            const docRef = doc(firestore, 'companies', effectiveCompanyId, 'knowledge_base', 'general');
             await setDoc(docRef, {
                 content,
                 updatedAt: serverTimestamp(),

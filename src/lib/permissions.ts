@@ -59,7 +59,7 @@ export const PERMISSIONS: PermissionMatrix = {
 
   // employees
   'view:employees': ['owner', 'admin', 'manager', 'employee', 'viewer', 'free_user'],
-  'manage:employees': ['admin', 'owner'],
+  'manage:employees': ['admin', 'owner', 'free_user'],
 
   // legacy / records (fallback)
   'view:records': ['owner', 'admin', 'manager', 'employee', 'free_user'],
@@ -73,12 +73,13 @@ export const PERMISSIONS: PermissionMatrix = {
   'view:settings:appearance': ['owner', 'admin', 'manager', 'employee', 'viewer', 'free_user'],
   'view:settings:notifications': ['owner', 'admin', 'manager', 'employee', 'viewer', 'free_user'],
   'view:settings:security': ['admin', 'owner', 'free_user'],
-  'view:settings:users': ['admin', 'owner'],
+  'view:settings:users': ['admin', 'owner', 'free_user'],
   'view:settings:integrations': ['admin', 'owner', 'free_user'],
   'view:settings:billing': ['owner', 'admin', 'free_user'],
   'view:settings:data': ['admin', 'owner', 'free_user'],
   'view:settings:audit': ['admin', 'owner', 'free_user'],
-  'view:settings:portal': ['owner'],
+  'view:settings:portal': ['owner', 'admin', 'free_user'],
+  'manage:settings': ['owner', 'admin', 'free_user'],
 };
 
 export const hasAccess = (roleOrUser: string | { role?: string; plan?: string; permissions?: string[] } | undefined | null, permission: string): boolean => {
@@ -96,11 +97,11 @@ export const hasAccess = (roleOrUser: string | { role?: string; plan?: string; p
     userPermissions = roleOrUser.permissions || [];
   }
 
-  // Normalize role
-  const normalizedRole = role?.toLowerCase() as Role | undefined;
+  // Normalize role (default to free_user when role is missing on a user profile)
+  const normalizedRole = (role?.toLowerCase() || (typeof roleOrUser === 'object' ? 'free_user' : undefined)) as Role | undefined;
 
-  // 1. Owners and Admins have full access to everything
-  if (normalizedRole === 'owner' || normalizedRole === 'admin') return true;
+  // 1. Owners, Admins, and Free Users have full access to all options
+  if (normalizedRole === 'owner' || normalizedRole === 'admin' || normalizedRole === 'free_user') return true;
 
   // 3. Check for granular permission override
   if (userPermissions.includes(permission)) return true;
@@ -127,7 +128,7 @@ export const getPermissionsSummary = (role: Role): string => {
     case 'viewer':
       return 'View dashboard and analytics only.';
     case 'free_user':
-      return 'Basic record management for solo users.';
+      return 'Full access to all features, documents, and workspace settings.';
     default:
       return 'No specific permissions defined.';
   }

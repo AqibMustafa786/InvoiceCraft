@@ -50,9 +50,10 @@ export function SidebarNav({ isSidebarOpen }: SidebarNavProps) {
     const { firestore } = useFirebase();
 
     const companyRef = useMemoFirebase(() => {
-        if (!firestore || !userProfile?.companyId) return null;
-        return doc(firestore, 'companies', userProfile.companyId);
-    }, [firestore, userProfile?.companyId]);
+        const effectiveCompanyId = userProfile?.companyId || userProfile?.uid;
+        if (!firestore || !effectiveCompanyId) return null;
+        return doc(firestore, 'companies', effectiveCompanyId);
+    }, [firestore, userProfile?.companyId, userProfile?.uid]);
 
     const { data: company } = useDoc(companyRef);
 
