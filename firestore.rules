@@ -83,23 +83,28 @@ service cloud.firestore {
       }
 
       // Invoices, Estimates, Quotes, Insurance
+      // Strict isolation: only workspace members can list/write; public share link can only get a non-draft by exact ID
       match /invoices/{docId} {
-        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow list: if isCompanyMember(companyId);
+        allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow write: if isCompanyMember(companyId);
       }
 
       match /estimates/{docId} {
-        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow list: if isCompanyMember(companyId);
+        allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow write: if isCompanyMember(companyId);
       }
 
       match /quotes/{docId} {
-        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow list: if isCompanyMember(companyId);
+        allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow write: if isCompanyMember(companyId);
       }
 
       match /insurance/{docId} {
-        allow read: if isCompanyMember(companyId) || resource.data.status != 'draft';
+        allow list: if isCompanyMember(companyId);
+        allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow write: if isCompanyMember(companyId);
       }
     }
@@ -134,9 +139,10 @@ service cloud.firestore {
         || resource.data.status != 'draft';
     }
 
-    // --- Audit Logs (append-only for signed-in users) ---
+    // --- Audit Logs (strictly scoped to the owning user, append-only) ---
     match /audit_logs/{logId} {
-      allow read, create: if isSignedIn();
+      allow read: if isSignedIn() && resource.data.user.uid == request.auth.uid;
+      allow create: if isSignedIn() && request.resource.data.user.uid == request.auth.uid;
       allow update, delete: if false;
     }
 

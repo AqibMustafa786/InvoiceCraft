@@ -15,7 +15,7 @@ import { redirect } from "next/navigation";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { useFirebase, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit } from "firebase/firestore";
+import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { useCollection } from "@/firebase/firestore/use-collection";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -24,9 +24,14 @@ export default function AuditSettingsPage() {
     const { firestore } = useFirebase();
 
     const auditQuery = useMemoFirebase(() => {
-        if (!firestore) return null;
-        return query(collection(firestore, 'audit_logs'), orderBy('timestamp', 'desc'), limit(50));
-    }, [firestore]);
+        if (!firestore || !userProfile?.uid) return null;
+        return query(
+            collection(firestore, 'audit_logs'),
+            where('user.uid', '==', userProfile.uid),
+            orderBy('timestamp', 'desc'),
+            limit(50)
+        );
+    }, [firestore, userProfile?.uid]);
 
     const { data: logs, isLoading: logsLoading } = useCollection(auditQuery);
 
