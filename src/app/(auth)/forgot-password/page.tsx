@@ -10,6 +10,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { sendPasswordResetAction } from '@/app/actions';
+import { Mail } from 'lucide-react';
+import { AuthSplitCard } from '@/components/auth/auth-split-card';
 
 const forgotPasswordSchema = z.object({
     email: z.string().email({ message: "Invalid email address." }),
@@ -53,42 +55,49 @@ export default function ForgotPasswordPage() {
     };
 
     return (
-        <>
-            <div className="mb-8 text-left">
-                <h1 className="text-3xl font-bold font-headline">Forgot Password</h1>
-                <p className="text-muted-foreground mt-1">Enter your email to receive a password reset link.</p>
-            </div>
+        <AuthSplitCard
+            welcomeSide="right"
+            welcomeTitle="VERIFY EMAIL!"
+            welcomeSubtitle="Enter your registered email address and we'll send you a secure reset & verification link."
+            formTitle="Verify Email"
+        >
             <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                     <FormField
                         control={form.control}
                         name="email"
                         render={({ field }) => (
                             <FormItem>
-                                <FormLabel>Email</FormLabel>
                                 <FormControl>
-                                    <Input 
-                                        type="email" 
-                                        placeholder="name@example.com" 
-                                        {...field}
-                                        className="bg-background border-border h-12 rounded-lg"
-                                    />
+                                    <div className="relative flex items-center rounded-xl border border-border bg-muted/40 dark:bg-white/[0.05] transition-all focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50 focus-within:shadow-[0_0_16px_-4px_hsl(var(--primary)/0.55)]">
+                                        <Mail className="ml-3.5 h-4 w-4 text-muted-foreground shrink-0" />
+                                        <Input
+                                            type="email"
+                                            placeholder="Email"
+                                            {...field}
+                                            className="border-0 bg-transparent h-11 text-sm focus-visible:ring-0 focus-visible:ring-offset-0"
+                                        />
+                                    </div>
                                 </FormControl>
-                                <FormMessage />
+                                <FormMessage className="text-xs" />
                             </FormItem>
                         )}
                     />
-                    <Button type="submit" className="w-full h-12 text-base" disabled={isLoading}>
+                    <Button
+                        type="submit"
+                        className="w-full h-11 rounded-full text-sm font-semibold bg-gradient-to-r from-primary via-primary to-primary/75 text-primary-foreground shadow-lg shadow-primary/30 hover:opacity-95 transition-all"
+                        disabled={isLoading}
+                    >
                         {isLoading ? 'Sending...' : 'Send Reset Link'}
                     </Button>
                 </form>
             </Form>
-            <p className="text-center text-sm text-muted-foreground mt-8">
+            <p className="text-center text-xs text-muted-foreground mt-6">
                 Remember your password?{' '}
-                <Link href="/login" className="font-semibold text-primary underline-offset-4 hover:underline">
+                <Link href="/login" className="font-semibold text-primary hover:underline">
                     Login
                 </Link>
             </p>
-        </>
+        </AuthSplitCard>
     );
 }

@@ -1,70 +1,115 @@
-
-import { ArrowLeft, ArrowRight, Github } from 'lucide-react';
 import Link from 'next/link';
 
 export default function AuthLayout({
   children,
 }: {
-  children: React.ReactNode
+  children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-[45vw_1fr]">
-      <main className="flex items-center justify-center p-8 lg:p-12">
-        <div className="w-full max-w-md">
-           <Link href="/" className="text-3xl font-bold text-foreground mb-8 block">InvoiceCraft</Link>
-          {children}
-        </div>
+    <div className="relative min-h-screen w-full overflow-hidden bg-background text-foreground flex flex-col items-center justify-center p-4 sm:p-6">
+      {/* Ambient Brand Primary Glow */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 18% 25%, hsl(var(--primary) / 0.22), transparent 45%), radial-gradient(circle at 82% 75%, hsl(var(--primary) / 0.18), transparent 45%)',
+        }}
+      />
+
+      {/* Glowing Circuit Trace Background (Exact Reference Style in Brand --primary Color) */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 h-full w-full opacity-55 dark:opacity-70"
+        viewBox="0 0 1440 900"
+        fill="none"
+        preserveAspectRatio="xMidYMid slice"
+        xmlns="http://www.w3.org/2000/svg"
+      >
+        <defs>
+          <filter id="nodeGlow" x="-100%" y="-100%" width="300%" height="300%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Left Circuit Lines */}
+        <path
+          d="M 48 0 V 260 H 280 M 48 260 H 0"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M 48 900 V 610 H 280"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.4"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M 180 0 V 140 H 320"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.2"
+          strokeWidth="1"
+        />
+
+        {/* Right Circuit Lines */}
+        <path
+          d="M 1392 0 V 260 H 1160 M 1392 260 H 1440"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.45"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M 1392 900 V 580 H 1160"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.4"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M 1240 900 V 760 H 1100"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.2"
+          strokeWidth="1"
+        />
+
+        {/* Glowing Circuit Nodes */}
+        <circle cx="48" cy="260" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
+        <circle cx="48" cy="260" r="2.2" fill="#ffffff" />
+        <circle cx="48" cy="610" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
+        <circle cx="265" cy="610" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
+
+        <circle cx="1392" cy="260" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
+        <circle cx="1175" cy="260" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
+        <circle cx="1175" cy="580" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
+        <circle cx="1392" cy="580" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
+      </svg>
+
+      {/* Top Brand Home Link */}
+      <div className="relative z-10 w-full max-w-[820px] mb-4 flex items-center justify-between">
+        <Link href="/" className="inline-flex items-center gap-2.5 group">
+          <div className="h-8 w-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shadow-md shadow-primary/30 transition-transform group-hover:scale-105">
+            IC
+          </div>
+          <span className="font-bold text-base tracking-tight text-foreground">
+            InvoiceCraft
+          </span>
+        </Link>
+        <Link
+          href="/"
+          className="text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
+        >
+          ← Back to Home
+        </Link>
+      </div>
+
+      {/* Centered Split Auth Card Slot */}
+      <main className="relative z-10 w-full max-w-[820px]">
+        {children}
       </main>
-      <aside className="hidden lg:flex items-center justify-center p-12 bg-primary/10 relative">
-         <div className="w-full max-w-md space-y-8">
-            <div className="relative bg-primary text-primary-foreground p-8 rounded-2xl shadow-2xl overflow-hidden">
-                <div
-                    aria-hidden="true"
-                    className="absolute inset-0"
-                >
-                    <svg className="absolute bottom-0 right-0 w-1/2 h-1/2 text-primary-foreground/10" viewBox="0 0 100 100" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M0 100 C40 100, 60 100, 100 100 L100 0 C60 0, 40 0, 0 0 Z" transform="rotate(0 50 50)"/>
-                        <path d="M50 50 m-40 0 a40 40 0 1 0 80 0 a40 40 0 1 0 -80 0" opacity="0.3"/>
-                        <path d="M100 50 A50 50, 0, 0, 1, 50 100 L50 50 Z" opacity="0.2"/>
-                    </svg>
-                </div>
-                 <div className="absolute top-0 right-0 h-24 w-24 bg-background/80" style={{ clipPath: 'polygon(100% 0, 0 0, 100% 100%)' }}></div>
-                
-                <div className="relative space-y-6">
-                    <h2 className="text-3xl font-bold font-headline">What our Users Say.</h2>
-                    <blockquote className="space-y-4">
-                        <p className="text-lg leading-relaxed text-primary-foreground/80">"InvoiceCraft has revolutionized how I handle my billing. I'm saving hours every week and getting paid faster than ever."</p>
-                        <footer>
-                            <p className="font-semibold">Jane Doe</p>
-                            <p className="text-sm text-primary-foreground/70">Freelance Designer</p>
-                        </footer>
-                    </blockquote>
-                    <div className="flex gap-2">
-                        <button className="h-10 w-10 bg-primary-foreground/20 rounded-full flex items-center justify-center text-primary-foreground hover:bg-primary-foreground/30 transition-colors">
-                            <ArrowLeft className="h-5 w-5" />
-                        </button>
-                         <button className="h-10 w-10 bg-primary-foreground/20 rounded-full flex items-center justify-center text-primary-foreground hover:bg-primary-foreground/30 transition-colors">
-                            <ArrowRight className="h-5 w-5" />
-                        </button>
-                    </div>
-                </div>
-            </div>
-             <div className="relative bg-background p-8 rounded-2xl shadow-2xl mt-8 flex flex-col sm:flex-row gap-6 items-center">
-                 <div className="flex-1 text-center sm:text-left">
-                    <h3 className="font-bold text-lg">Focus on Your Work, Not Your Paperwork</h3>
-                    <p className="text-sm text-muted-foreground mt-1">Join thousands of freelancers and small businesses streamlining their billing.</p>
-                </div>
-                <div className="flex -space-x-2">
-                    <div className="h-10 w-10 rounded-full bg-muted border-2 border-background"></div>
-                    <div className="h-10 w-10 rounded-full bg-muted border-2 border-background"></div>
-                    <div className="h-10 w-10 rounded-full bg-muted border-2 border-background"></div>
-                </div>
-                <div className="absolute -top-4 -right-4 h-10 w-10 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-lg">
-                    <span className="text-2xl">+</span>
-                </div>
-             </div>
-         </div>
-      </aside>
     </div>
-  )
+  );
 }

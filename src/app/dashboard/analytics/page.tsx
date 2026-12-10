@@ -24,6 +24,7 @@ import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { toDateSafe, toNumberSafe, cn } from '@/lib/utils';
 import { UpgradeModal } from '@/components/upgrade-modal';
+import { InvoiceCalendar } from '@/components/dashboard/invoice-calendar';
 
 // --- Constants ---
 const COLORS = ['#0088FE', '#00C49F', '#FFBB28', '#FF8042', '#8884d8', '#82ca9d'];
@@ -248,7 +249,7 @@ export default function AnalyticsPage() {
 
   return (
     <motion.div
-      className="space-y-8 max-w-[95%] mx-auto py-8"
+      className="space-y-5"
       variants={containerVariants}
       initial="hidden"
       animate="visible"
@@ -259,99 +260,98 @@ export default function AnalyticsPage() {
         featureName="Pro Analytics"
       />
 
-      {/* Header */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 pb-6 border-b border-border/40">
+      {/* Compact Bento Header */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight">
-            <span className="text-primary">Analytics</span> <span className="text-muted-foreground font-light">Overview</span>
+          <h1 className="text-xl font-bold tracking-tight text-foreground">
+            Analytics Overview
           </h1>
-          <p className="text-muted-foreground mt-2 text-lg font-light">
-            Track your financial performance and business growth.
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Track your financial performance, due dates, and client revenue.
           </p>
         </div>
 
-        <Tabs defaultValue="monthly" onValueChange={(v) => setRevenueRange(v as any)} className="w-[400px]">
-          <TabsList className="grid w-full grid-cols-2 h-10">
-            <TabsTrigger value="monthly" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">Last 12 Months</TabsTrigger>
-            <TabsTrigger value="yearly" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">This Year</TabsTrigger>
+        <Tabs defaultValue="monthly" onValueChange={(v) => setRevenueRange(v as any)} className="w-full sm:w-auto">
+          <TabsList className="grid grid-cols-2 h-9 p-1 rounded-full bg-card border border-border">
+            <TabsTrigger value="monthly" className="rounded-full text-xs px-4 data-[state=active]:bg-foreground data-[state=active]:text-background">
+              Last 12 Months
+            </TabsTrigger>
+            <TabsTrigger value="yearly" className="rounded-full text-xs px-4 data-[state=active]:bg-foreground data-[state=active]:text-background">
+              This Year
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
 
-      {/* KPI Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <motion.div variants={itemVariants}>
-          <KpiCard
-            title="Total Revenue"
-            value={`${symbol}${toNumberSafe(metrics?.totalRevenue).toLocaleString()}`}
-            subtext="Lifetime paid invoices"
-            icon={Wallet}
-            trend={parseFloat(metrics?.growth || '0') >= 0 ? "up" : "down"}
-            trendValue={`${Math.abs(parseFloat(metrics?.growth || '0'))}% vs last month`}
-            colorClass="border-primary/20"
-          />
-        </motion.div>
-
-        <motion.div variants={itemVariants}>
-          <KpiCard
-            title="Avg. Invoice Value"
-            value={`${symbol}${toNumberSafe(metrics?.avgValue).toFixed(2)}`}
-            subtext="Across all paid invoices"
-            icon={Activity}
-            colorClass="border-blue-500/20"
-          />
-        </motion.div>
-
-        <motion.div variants={itemVariants}>
-          <KpiCard
-            title="Outstanding"
-            value={`${symbol}${toNumberSafe(metrics?.outstanding).toLocaleString()}`}
-            subtext="Sent & partially paid"
-            icon={Clock}
-            colorClass="border-amber-500/20"
-          />
-        </motion.div>
-
-        <motion.div variants={itemVariants}>
-          <KpiCard
-            title="Overdue"
-            value={`${symbol}${toNumberSafe(metrics?.overdue).toLocaleString()}`}
-            subtext="Require immediate attention"
-            icon={AlertTriangle}
-            colorClass="border-red-500/20"
-          />
-        </motion.div>
+      {/* Unified Compact 4-Segment Horizontal KPI Strip (Exact Reference Template Style) */}
+      <div className="rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{toNumberSafe(metrics?.totalRevenue).toLocaleString()}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+            <span>Total Revenue</span>
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{toNumberSafe(metrics?.avgValue).toFixed(2)}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+            <span>Avg. Invoice Value</span>
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{toNumberSafe(metrics?.outstanding).toLocaleString()}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+            <span>Outstanding</span>
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{toNumberSafe(metrics?.overdue).toLocaleString()}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
+            <span>Overdue</span>
+          </div>
+        </div>
       </div>
 
-      {/* Charts Section - Dense Grid */}
-      <div className="grid gap-4 lg:grid-cols-12 md:grid-cols-1">
+      {/* Charts + Calendar Bento Grid */}
+      <div className="grid gap-5 lg:grid-cols-12 md:grid-cols-1">
 
         {/* Main Revenue Chart (Span 8) */}
         <motion.div variants={itemVariants} className="lg:col-span-8 md:col-span-1">
-          <Card className="h-full border-border/50 bg-background/60 backdrop-blur-xl">
-            <CardHeader>
-              <CardTitle>Revenue Trend</CardTitle>
-              <CardDescription>Income over time</CardDescription>
+          <Card className="h-full rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm sm:text-base font-semibold">Revenue Trend</CardTitle>
+              <CardDescription className="text-xs">Income over time</CardDescription>
             </CardHeader>
             <CardContent className="pl-0">
-              <ResponsiveContainer width="100%" height={350}>
+              <ResponsiveContainer width="100%" height={290}>
                 {isMounted ? (
                   <AreaChart data={revenueChartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                     <defs>
                       <linearGradient id="colorRevenue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#8884d8" stopOpacity={0.8} />
-                        <stop offset="95%" stopColor="#8884d8" stopOpacity={0} />
+                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.7} />
+                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.1} />
-                    <XAxis dataKey="name" axisLine={false} tickLine={false} tickMargin={10} fontSize={12} tick={{ fill: 'currentColor', opacity: 0.5 }} />
-                    <YAxis axisLine={false} tickLine={false} tickFormatter={(value) => `${symbol}${value / 1000}k`} fontSize={12} tick={{ fill: 'currentColor', opacity: 0.5 }} />
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
+                    <XAxis dataKey="name" axisLine={false} tickLine={false} tickMargin={10} fontSize={11} tick={{ fill: 'currentColor', opacity: 0.6 }} />
+                    <YAxis axisLine={false} tickLine={false} tickFormatter={(value) => `${symbol}${value / 1000}k`} fontSize={11} tick={{ fill: 'currentColor', opacity: 0.6 }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '12px', fontSize: '12px' }}
                       itemStyle={{ color: 'hsl(var(--foreground))' }}
                       formatter={(value: any) => [`${symbol}${value.toLocaleString()}`, 'Revenue']}
                     />
-                    <Area type="monotone" dataKey="revenue" stroke="#8884d8" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2} />
+                    <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorRevenue)" strokeWidth={2.5} />
                   </AreaChart>
                 ) : (
                   <div className="flex h-full items-center justify-center text-muted-foreground text-sm">Loading chart...</div>
@@ -361,24 +361,32 @@ export default function AnalyticsPage() {
           </Card>
         </motion.div>
 
+        {/* Invoice Calendar Widget (Span 4) */}
+        <motion.div variants={itemVariants} className="lg:col-span-4 md:col-span-1">
+          <InvoiceCalendar documents={validInvoices} className="h-full" />
+        </motion.div>
+      </div>
+
+      {/* Secondary Bento Row: Status Breakdown (4 cols) + Top Revenue Sources (8 cols) */}
+      <div className="grid gap-5 lg:grid-cols-12 md:grid-cols-1">
         {/* Status Breakdown (Span 4) */}
         <motion.div variants={itemVariants} className="lg:col-span-4 md:col-span-1">
-          <Card className="h-full border-border/50 bg-background/60 backdrop-blur-xl">
-            <CardHeader>
-              <CardTitle>Invoice Status</CardTitle>
-              <CardDescription>Distribution by count</CardDescription>
+          <Card className="h-full rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm sm:text-base font-semibold">Invoice Status</CardTitle>
+              <CardDescription className="text-xs">Distribution by count</CardDescription>
             </CardHeader>
             <CardContent>
-              <ResponsiveContainer width="100%" height={350}>
+              <ResponsiveContainer width="100%" height={260}>
                 {isMounted ? (
                   <PieChart>
                     <Pie
                       data={statusDistribution}
                       cx="50%"
                       cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      paddingAngle={5}
+                      innerRadius={55}
+                      outerRadius={88}
+                      paddingAngle={4}
                       dataKey="value"
                     >
                       {statusDistribution.map((entry, index) => (
@@ -386,10 +394,39 @@ export default function AnalyticsPage() {
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '12px', fontSize: '12px' }}
                     />
-                    <Legend verticalAlign="bottom" height={36} iconType="circle" />
+                    <Legend verticalAlign="bottom" height={32} iconType="circle" />
                   </PieChart>
+                ) : (
+                  <div className="flex h-full items-center justify-center text-muted-foreground text-sm">Loading chart...</div>
+                )}
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+        </motion.div>
+
+        {/* Top Clients (Span 8) */}
+        <motion.div variants={itemVariants} className="lg:col-span-8 md:col-span-1">
+          <Card className="h-full rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm sm:text-base font-semibold">Top Revenue Sources</CardTitle>
+              <CardDescription className="text-xs">Highest paying clients</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ResponsiveContainer width="100%" height={260}>
+                {isMounted ? (
+                  <BarChart data={topClients} layout="vertical" margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} opacity={0.15} />
+                    <XAxis type="number" hide />
+                    <YAxis type="category" dataKey="name" width={110} tick={{ fill: 'currentColor', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      cursor={{ fill: 'transparent' }}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', borderRadius: '12px', fontSize: '12px' }}
+                      formatter={(value: any) => [`${symbol}${value.toLocaleString()}`, 'Revenue']}
+                    />
+                    <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[0, 8, 8, 0]} barSize={20} />
+                  </BarChart>
                 ) : (
                   <div className="flex h-full items-center justify-center text-muted-foreground text-sm">Loading chart...</div>
                 )}
@@ -399,45 +436,14 @@ export default function AnalyticsPage() {
         </motion.div>
       </div>
 
-      {/* Bottom Grid */}
-      <div className="grid gap-4 lg:grid-cols-2 md:grid-cols-1">
-
-        {/* Top Clients */}
+      {/* Bottom Row: Recent Activity Table */}
+      <div>
         <motion.div variants={itemVariants}>
-          <Card className="h-full border-border/50 bg-background/60 backdrop-blur-xl">
-            <CardHeader>
-              <CardTitle>Top Revenue Sources</CardTitle>
-              <CardDescription>Highest paying clients</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                {isMounted ? (
-                  <BarChart data={topClients} layout="vertical" margin={{ top: 0, right: 30, left: 20, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} opacity={0.1} />
-                    <XAxis type="number" hide />
-                    <YAxis type="category" dataKey="name" width={100} tick={{ fill: 'currentColor', fontSize: 12 }} axisLine={false} tickLine={false} />
-                    <Tooltip
-                      cursor={{ fill: 'transparent' }}
-                      contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--border))' }}
-                      formatter={(value: any) => [`${symbol}${value.toLocaleString()}`, 'Revenue']}
-                    />
-                    <Bar dataKey="revenue" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={20} />
-                  </BarChart>
-                ) : (
-                  <div className="flex h-full items-center justify-center text-muted-foreground text-sm">Loading chart...</div>
-                )}
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        {/* Recent Transactions Table */}
-        <motion.div variants={itemVariants}>
-          <Card className="h-full border-border/50 bg-background/60 backdrop-blur-xl">
-            <CardHeader className="flex flex-row items-center justify-between">
+          <Card className="h-full rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div>
-                <CardTitle>Recent Activity</CardTitle>
-                <CardDescription>Latest invoice updates</CardDescription>
+                <CardTitle className="text-sm sm:text-base font-semibold">Recent Activity</CardTitle>
+                <CardDescription className="text-xs">Latest invoice updates</CardDescription>
               </div>
               <Button variant="ghost" size="sm" asChild>
                 <a href="/dashboard?tab=invoices" className="text-xs">View All</a>

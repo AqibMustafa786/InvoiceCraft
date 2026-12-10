@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import type { Invoice, Estimate, Quote, InsuranceDocument, Client } from '@/lib/types';
 import { toDateSafe, toNumberSafe, cn } from '@/lib/utils';
+import { InvoiceCalendar } from '@/components/dashboard/invoice-calendar';
 
 type AnyDoc = Invoice | Estimate | Quote | InsuranceDocument;
 
@@ -511,52 +512,56 @@ export function BentoOverview({
           </div>
         </div>
 
-        {/* Top Clients (Matching Top Routes in Reference) */}
-        <div className="lg:col-span-4 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
-          <div className="flex items-center justify-between gap-2 mb-4">
-            <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
-              Top Clients
-            </h2>
-            <button
-              type="button"
-              onClick={() => router.push('/dashboard?tab=clients', { scroll: false })}
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              See all
-            </button>
+        {/* Top Clients + Schedule Calendar (4 cols) */}
+        <div className="lg:col-span-4 space-y-5">
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
+                Top Clients
+              </h2>
+              <button
+                type="button"
+                onClick={() => router.push('/dashboard?tab=clients', { scroll: false })}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                See all
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {topClients.length > 0 ? (
+                topClients.map((c, idx) => (
+                  <div
+                    key={c.id || `${c.name}-${idx}`}
+                    onClick={() => c.id && router.push(`/dashboard/clients/${c.id}`)}
+                    className={cn(
+                      "flex items-center justify-between gap-2 py-1.5 px-2 -mx-2 rounded-lg transition-colors text-xs",
+                      c.id && "cursor-pointer hover:bg-muted/50"
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0 font-semibold text-foreground">
+                      <span className="truncate">{c.name}</span>
+                      {c.company && (
+                        <>
+                          <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
+                          <span className="text-muted-foreground font-normal truncate">{c.company}</span>
+                        </>
+                      )}
+                    </div>
+                    <span className="text-muted-foreground font-medium whitespace-nowrap shrink-0 tabular-nums">
+                      {c.count} {c.count === 1 ? 'Invoice' : 'Invoices'}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs text-muted-foreground py-6 text-center">
+                  No clients added yet.
+                </p>
+              )}
+            </div>
           </div>
 
-          <div className="space-y-3">
-            {topClients.length > 0 ? (
-              topClients.map((c, idx) => (
-                <div
-                  key={c.id || `${c.name}-${idx}`}
-                  onClick={() => c.id && router.push(`/dashboard/clients/${c.id}`)}
-                  className={cn(
-                    "flex items-center justify-between gap-2 py-1.5 px-2 -mx-2 rounded-lg transition-colors text-xs",
-                    c.id && "cursor-pointer hover:bg-muted/50"
-                  )}
-                >
-                  <div className="flex items-center gap-1.5 min-w-0 font-semibold text-foreground">
-                    <span className="truncate">{c.name}</span>
-                    {c.company && (
-                      <>
-                        <ArrowRight className="h-3 w-3 text-muted-foreground shrink-0" />
-                        <span className="text-muted-foreground font-normal truncate">{c.company}</span>
-                      </>
-                    )}
-                  </div>
-                  <span className="text-muted-foreground font-medium whitespace-nowrap shrink-0 tabular-nums">
-                    {c.count} {c.count === 1 ? 'Invoice' : 'Invoices'}
-                  </span>
-                </div>
-              ))
-            ) : (
-              <p className="text-xs text-muted-foreground py-6 text-center">
-                No clients added yet.
-              </p>
-            )}
-          </div>
+          <InvoiceCalendar documents={allDocs} />
         </div>
       </div>
     </div>

@@ -56,7 +56,7 @@ function DashboardTopNav({ onOpenMobile }: { onOpenMobile: () => void }) {
 
   return (
     <header className="sticky top-0 z-30 w-full border-b border-border bg-background/95 backdrop-blur-xl supports-[backdrop-filter]:bg-background/85 shrink-0">
-      <div className="max-w-[1400px] mx-auto h-14 px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-3">
+      <div className="h-14 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-3">
         {/* Left: Mobile menu + Brand */}
         <div className="flex items-center gap-2.5 shrink-0">
           <Button
@@ -218,28 +218,31 @@ export default function DashboardLayout({
 
   return (
     <LanguageProvider>
-      <div className="min-h-screen flex flex-col bg-muted/30 dark:bg-background overflow-x-hidden">
-        <Suspense fallback={<div className="h-14 border-b border-border/60 bg-background" />}>
-          <DashboardTopNav onOpenMobile={() => setIsMobileMenuOpen(true)} />
-        </Suspense>
+      <div className="min-h-screen w-full p-2 sm:p-4 lg:p-6 bg-gradient-to-br from-primary/25 via-primary/15 to-primary/25 dark:from-primary/20 dark:via-zinc-950 dark:to-primary/15 overflow-x-hidden">
+        {/* Floating Rounded Dashboard Shell (All 4 Sides Rounded Like Reference!) */}
+        <div className="w-full max-w-[1440px] mx-auto min-h-[calc(100vh-1rem)] sm:min-h-[calc(100vh-2rem)] lg:min-h-[calc(100vh-3rem)] rounded-[24px] sm:rounded-[28px] bg-background border border-border shadow-2xl overflow-hidden flex flex-col">
+          <Suspense fallback={<div className="h-14 border-b border-border bg-background" />}>
+            <DashboardTopNav onOpenMobile={() => setIsMobileMenuOpen(true)} />
+          </Suspense>
 
-        {/* Mobile & Tablet Slide-Over Drawer */}
-        <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-          <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[260px]">
-            <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
-            <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
-            <div className="h-full w-full bg-white dark:bg-zinc-950">
-              <Suspense fallback={null}>
-                <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
-              </Suspense>
-            </div>
-          </SheetContent>
-        </Sheet>
+          {/* Mobile & Tablet Slide-Over Drawer */}
+          <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
+            <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[260px]">
+              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+              <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
+              <div className="h-full w-full bg-white dark:bg-zinc-950">
+                <Suspense fallback={null}>
+                  <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
+                </Suspense>
+              </div>
+            </SheetContent>
+          </Sheet>
 
-        {/* Clean Centered Bento Main Canvas */}
-        <main className="flex-1 w-full max-w-[1400px] mx-auto px-3 sm:px-5 lg:px-8 py-5">
-          {children}
-        </main>
+          {/* Clean Bento Main Canvas */}
+          <main className="flex-1 w-full px-4 sm:px-6 lg:px-8 py-5">
+            {children}
+          </main>
+        </div>
 
         <AIChatWidget />
       </div>
