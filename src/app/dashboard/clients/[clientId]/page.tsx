@@ -4,32 +4,52 @@ import { useMemo, useState } from 'react';
 import { useUserAuth } from '@/context/auth-provider';
 import { useCollection, useDoc, deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
 import { collection, query, where, doc } from 'firebase/firestore';
-import type { Client, Estimate, Invoice, Quote, InsuranceDocument, AuditLogEntry, DocumentStatus } from '@/lib/types';
+import type { Client, Estimate, Invoice, Quote, AuditLogEntry, DocumentStatus } from '@/lib/types';
 import { useParams, useRouter } from 'next/navigation';
 import {
-  Area, AreaChart, Bar, BarChart, Pie, PieChart, Cell,
-  CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend
+  Area,
+  AreaChart,
+  Pie,
+  PieChart,
+  Cell,
+  CartesianGrid,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
 } from 'recharts';
 import dynamic from 'next/dynamic';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-
-const PDFDownloadButton = dynamic(
-  () => import('@/components/pdf/pdf-download-button').then(mod => mod.PDFDownloadButton),
-  { ssr: false }
-);
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Input } from '@/components/ui/input';
 import {
-  Mail, Phone, Edit, ArrowLeft, DollarSign, Clock, FileWarning,
-  Files, XCircle, FilePlus2, FileText, Shield, Trash2, History,
-  MoreHorizontal, Eye, Loader2, MapPin, Globe, Hash, CheckCircle2,
-  Calendar, TrendingUp, TrendingDown, LayoutDashboard
+  Mail,
+  Phone,
+  Edit,
+  ArrowLeft,
+  FilePlus2,
+  FileText,
+  FileQuestion,
+  Trash2,
+  History,
+  MoreHorizontal,
+  Loader2,
+  MapPin,
+  Globe,
+  Hash,
+  Copy,
+  Check,
+  Search,
+  Building2,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
+  ExternalLink,
+  StickyNote,
 } from 'lucide-react';
 import Link from 'next/link';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { format, subYears, eachMonthOfInterval, startOfMonth, subDays, eachDayOfInterval, startOfYear, isAfter } from 'date-fns';
-import { Badge } from '@/components/ui/badge';
+import { format, subYears, eachMonthOfInterval, isAfter, formatDistanceToNow } from 'date-fns';
 import { ClientFormDialog } from '@/components/dashboard/client-form-dialog';
 import { useToast } from '@/hooks/use-toast';
 import {
@@ -41,77 +61,48 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { HistoryModal } from '@/components/dashboard/history-modal';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
-import { ClientInvoicePreview } from '@/components/invoice-preview';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { motion } from 'framer-motion';
 import { useFirebase, useMemoFirebase } from '@/firebase/provider';
 import { toDateSafe, toNumberSafe, cn } from '@/lib/utils';
 import { sendDocumentByEmail } from '@/app/actions';
 
-// --- Constants & Config ---
-const COLORS = ['#0ea5e9', '#22c55e', '#eab308', '#ef4444', '#8b5cf6'];
+const PDFDownloadButton = dynamic(
+  () => import('@/components/pdf/pdf-download-button').then(mod => mod.PDFDownloadButton),
+  { ssr: false }
+);
+
 const STATUS_COLORS: Record<string, string> = {
-  paid: '#22c55e', // green-500
-  sent: '#3b82f6', // blue-500
-  overdue: '#ef4444', // red-500
-  draft: '#94a3b8', // slate-400
-  pending: '#f59e0b', // amber-500
-  accepted: '#22c55e',
+  paid: '#10b981',
+  accepted: '#10b981',
+  active: '#10b981',
+  sent: '#f59e0b',
+  'partially-paid': '#f59e0b',
+  overdue: '#ef4444',
   rejected: '#ef4444',
   expired: '#71717a',
+  cancelled: '#71717a',
+  draft: 'hsl(var(--primary))',
 };
 
-const currencySymbols: { [key: string]: string } = {
-  USD: '$', EUR: '€', GBP: '£', JPY: '¥', PKR: 'Rs ',
+const currencySymbols: Record<string, string> = {
+  USD: '$', CAD: '$', AUD: '$', NZD: '$', SGD: '$', EUR: '€', GBP: '£', JPY: '¥', PKR: '₨ ',
 };
 
-type DocumentType = Invoice | Estimate | Quote | InsuranceDocument;
-const STATUS_OPTIONS: DocumentStatus[] = ['draft', 'sent', 'paid', 'overdue', 'accepted', 'rejected', 'expired', 'active', 'cancelled'];
+const STATUS_OPTIONS: DocumentStatus[] = ['draft', 'sent', 'paid', 'overdue', 'accepted', 'rejected', 'expired'];
 
-// --- Helper Functions ---
 const safeFormat = (date: any, formatString: string) => {
   const d = toDateSafe(date);
-  return d ? format(d, formatString) : 'N/A';
-}
-
-
-// --- Components ---
-
-function KpiCard({ title, value, subtext, icon: Icon, colorClass }: any) {
-  return (
-    <Card className={cn(
-      "relative overflow-hidden border-border/50 bg-background/60 backdrop-blur-xl transition-all duration-300 hover:shadow-lg group",
-      colorClass
-    )}>
-      <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-        <Icon className="h-12 w-12" />
-      </div>
-      <CardContent className="p-5">
-        <div className="flex justify-between items-start mb-2">
-          <p className="text-sm font-medium text-muted-foreground">{title}</p>
-          <Icon className="h-4 w-4 text-muted-foreground/70" />
-        </div>
-        <h3 className="text-2xl font-bold tracking-tight">{value}</h3>
-        {subtext && <p className="text-xs text-muted-foreground mt-1">{subtext}</p>}
-      </CardContent>
-    </Card>
-  );
-}
-
-function StatBadge({ label, value, color }: { label: string, value: string, color: string }) {
-  return (
-    <div className="flex items-center gap-2 px-3 py-1.5 rounded-full border bg-background/50 backdrop-blur-sm text-xs font-medium">
-      <div className={`w-2 h-2 rounded-full ${color}`} />
-      <span className="text-muted-foreground">{label}:</span>
-      <span className="font-bold">{value}</span>
-    </div>
-  )
-}
-
+  return d ? format(d, formatString) : '—';
+};
 
 export default function ClientPage() {
   const { firestore } = useFirebase();
@@ -121,16 +112,20 @@ export default function ClientPage() {
   const { toast } = useToast();
   const { clientId } = params;
 
-  // UI State
   const [isClientDialogOpen, setIsClientDialogOpen] = useState(false);
-  const [historyModalState, setHistoryModalState] = useState<{ isOpen: boolean, auditLog: AuditLogEntry[] }>({ isOpen: false, auditLog: [] });
+  const [historyModalState, setHistoryModalState] = useState<{ isOpen: boolean; auditLog: AuditLogEntry[] }>({
+    isOpen: false,
+    auditLog: [],
+  });
   const [deleteCandidate, setDeleteCandidate] = useState<{ id: string; collection: string } | null>(null);
   const [isSendingEmail, setIsSendingEmail] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [docTab, setDocTab] = useState<'invoices' | 'estimates' | 'quotes'>('invoices');
+  const [docSearch, setDocSearch] = useState('');
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const companyId = userProfile?.companyId || user?.uid;
 
-  // Firebase Refs
+  // Firestore Refs
   const clientRef = useMemoFirebase(() => {
     if (!firestore || !companyId || !clientId) return null;
     return doc(firestore, 'companies', companyId, 'clients', clientId as string);
@@ -146,63 +141,120 @@ export default function ClientPage() {
     return query(collection(firestore, 'companies', companyId, 'estimates'), where('client.clientId', '==', clientId));
   }, [firestore, companyId, clientId]);
 
-  // Data Fetching
+  const quotesQuery = useMemoFirebase(() => {
+    if (!firestore || !companyId || !clientId) return null;
+    return query(collection(firestore, 'companies', companyId, 'quotes'), where('client.clientId', '==', clientId));
+  }, [firestore, companyId, clientId]);
+
   const { data: rawClient, isLoading: isClientLoading } = useDoc<Client>(clientRef);
   const { data: rawInvoices, isLoading: isInvoicesLoading } = useCollection<Invoice>(invoicesQuery);
-  const { data: rawEstimates, isLoading: isEstimatesLoading } = useCollection<Estimate>(estimatesQuery);
+  const { data: rawEstimates } = useCollection<Estimate>(estimatesQuery);
+  const { data: rawQuotes } = useCollection<Quote>(quotesQuery);
 
-  // Data Processing
   const client = rawClient;
-  const invoices = rawInvoices || [];
-  const estimates = rawEstimates || [];
+  const invoices = useMemo(
+    () =>
+      [...(rawInvoices || [])].sort(
+        (a, b) => (toDateSafe(b.updatedAt || b.createdAt)?.getTime() || 0) - (toDateSafe(a.updatedAt || a.createdAt)?.getTime() || 0)
+      ),
+    [rawInvoices]
+  );
+  const estimates = useMemo(
+    () =>
+      [...(rawEstimates || [])].sort(
+        (a, b) => (toDateSafe(b.updatedAt || b.createdAt)?.getTime() || 0) - (toDateSafe(a.updatedAt || a.createdAt)?.getTime() || 0)
+      ),
+    [rawEstimates]
+  );
+  const quotes = useMemo(
+    () =>
+      [...(rawQuotes || [])].sort(
+        (a, b) => (toDateSafe(b.updatedAt || b.createdAt)?.getTime() || 0) - (toDateSafe(a.updatedAt || a.createdAt)?.getTime() || 0)
+      ),
+    [rawQuotes]
+  );
 
-  const symbol = '$'; // Default symbol
+  const symbol = currencySymbols[(invoices[0] as any)?.currency || 'USD'] || '$';
 
-  // Stats Logic
+  // Client Financial KPIs
   const stats = useMemo(() => {
-    if (!invoices) return { totalRevenue: 0, pending: 0, overdue: 0, count: 0 };
+    const paidInvoices = invoices.filter((i) => i.status === 'paid');
+    const totalRevenue = paidInvoices.reduce((acc, i) => acc + toNumberSafe(i.summary?.grandTotal), 0);
+    const pending = invoices
+      .filter((i) => i.status === 'sent' || i.status === 'partially-paid')
+      .reduce((acc, i) => acc + Math.max(0, toNumberSafe(i.summary?.grandTotal) - toNumberSafe(i.amountPaid)), 0);
+    const overdue = invoices
+      .filter((i) => i.status === 'overdue')
+      .reduce((acc, i) => acc + Math.max(0, toNumberSafe(i.summary?.grandTotal) - toNumberSafe(i.amountPaid)), 0);
+    const totalDocs = invoices.length + estimates.length + quotes.length;
+    const paidRate = invoices.length > 0 ? Math.round((paidInvoices.length / invoices.length) * 100) : 0;
 
-    const totalRevenue = invoices.filter((i: Invoice) => i.status === 'paid').reduce((acc: number, i: Invoice) => acc + toNumberSafe(i.summary?.grandTotal), 0);
-    const pending = invoices.filter((i: Invoice) => i.status === 'sent' || i.status === 'partially-paid').reduce((acc: number, i: Invoice) => acc + (toNumberSafe(i.summary?.grandTotal) - toNumberSafe(i.amountPaid)), 0);
-    const overdue = invoices.filter((i: Invoice) => i.status === 'overdue').reduce((acc: number, i: Invoice) => acc + (toNumberSafe(i.summary?.grandTotal) - toNumberSafe(i.amountPaid)), 0);
+    return { totalRevenue, pending, overdue, totalDocs, paidCount: paidInvoices.length, paidRate };
+  }, [invoices, estimates.length, quotes.length]);
 
-    return { totalRevenue, pending, overdue, count: invoices.length };
-  }, [invoices]);
-
-  // Chart Data Logic
+  // Revenue Trend (Last 12 Months)
   const revenueChartData = useMemo(() => {
-    if (!invoices.length) return [];
     const now = new Date();
-    // Last 12 Months
     const months = eachMonthOfInterval({ start: subYears(now, 1), end: now });
-    const dataMap = new Map(months.map(d => [format(d, 'MMM yy'), { name: format(d, 'MMM'), revenue: 0 }]));
+    const dataMap = new Map(months.map((d) => [format(d, 'MMM yy'), { name: format(d, 'MMM'), revenue: 0 }]));
 
-    invoices.forEach((inv: Invoice) => {
-      if (inv.status === 'paid' && inv.invoiceDate) {
-        const date = toDateSafe(inv.invoiceDate);
-        if (date && isAfter(date, subYears(now, 1))) {
-          const key = format(date, 'MMM yy');
-          if (dataMap.has(key)) {
-            dataMap.get(key)!.revenue += toNumberSafe(inv.summary?.grandTotal);
-          }
+    invoices.forEach((inv) => {
+      const date = toDateSafe(inv.invoiceDate || inv.createdAt);
+      if (date && isAfter(date, subYears(now, 1))) {
+        const key = format(date, 'MMM yy');
+        if (dataMap.has(key)) {
+          dataMap.get(key)!.revenue += toNumberSafe(inv.summary?.grandTotal);
         }
       }
     });
     return Array.from(dataMap.values());
   }, [invoices]);
 
+  // Status Distribution for Donut Chart
   const statusDistribution = useMemo(() => {
-    if (!invoices.length) return [];
-    const stats: Record<string, number> = {};
-    invoices.forEach((inv: Invoice) => {
-      const status = inv.status || 'draft';
-      stats[status] = (stats[status] || 0) + 1;
+    if (!invoices.length) {
+      return [{ name: 'No Invoices', value: 1, pct: 0, color: 'hsl(var(--muted))' }];
+    }
+    const counts: Record<string, number> = {};
+    invoices.forEach((inv) => {
+      const st = inv.status || 'draft';
+      counts[st] = (counts[st] || 0) + 1;
     });
-    return Object.entries(stats).map(([name, value]) => ({ name, value }));
+    const total = invoices.length;
+    return Object.entries(counts).map(([name, value]) => ({
+      name: name.charAt(0).toUpperCase() + name.slice(1),
+      value,
+      pct: Math.round((value / total) * 100),
+      color: STATUS_COLORS[name.toLowerCase()] || 'hsl(var(--primary))',
+    }));
   }, [invoices]);
 
+  // Recent Activity Timeline across Invoices, Estimates, Quotes
+  const recentTimeline = useMemo(() => {
+    const combined = [
+      ...invoices.map((d) => ({ ...d, _type: 'invoice' as const, _number: d.invoiceNumber, _url: `/create-invoice?draftId=${d.id}` })),
+      ...estimates.map((d) => ({ ...d, _type: 'estimate' as const, _number: d.estimateNumber, _url: `/create-estimate?draftId=${d.id}` })),
+      ...quotes.map((d) => ({ ...d, _type: 'quote' as const, _number: d.estimateNumber, _url: `/create-quote?draftId=${d.id}` })),
+    ];
+    return combined
+      .sort((a, b) => (toDateSafe(b.updatedAt || b.createdAt)?.getTime() || 0) - (toDateSafe(a.updatedAt || a.createdAt)?.getTime() || 0))
+      .slice(0, 5);
+  }, [invoices, estimates, quotes]);
+
+  // Filtered Documents for active tab
+  const filteredDocs = useMemo(() => {
+    const list = docTab === 'invoices' ? invoices : docTab === 'estimates' ? estimates : quotes;
+    if (!docSearch.trim()) return list;
+    const q = docSearch.toLowerCase();
+    return list.filter((d: any) => {
+      const num = (d.invoiceNumber || d.estimateNumber || '').toLowerCase();
+      const status = (d.status || '').toLowerCase();
+      return num.includes(q) || status.includes(q);
+    });
+  }, [docTab, invoices, estimates, quotes, docSearch]);
+
   // Actions
-  const handleCreateDocument = (docType: string) => {
+  const handleCreateDocument = (docType: 'invoice' | 'estimate' | 'quote') => {
     if (!client) return;
     const q = new URLSearchParams({
       clientId: client.id,
@@ -211,20 +263,28 @@ export default function ClientPage() {
       clientEmail: client.email || '',
     });
     router.push(`/create-${docType}?${q.toString()}`);
-  }
+  };
 
-  const handleDeleteClient = () => {
-    if (!clientRef) return;
-    deleteDocumentNonBlocking(clientRef);
-    toast({ title: "Client Deleted", description: "Client has been removed successfully." });
-    router.push('/dashboard?tab=clients');
+  const handleDeleteConfirmed = () => {
+    if (!deleteCandidate || !firestore || !companyId) return;
+    if (deleteCandidate.id === 'client') {
+      if (!clientRef) return;
+      deleteDocumentNonBlocking(clientRef);
+      toast({ title: 'Client Deleted', description: 'Client has been removed successfully.' });
+      router.push('/dashboard?tab=clients');
+    } else {
+      const targetRef = doc(firestore, 'companies', companyId, deleteCandidate.collection, deleteCandidate.id);
+      deleteDocumentNonBlocking(targetRef);
+      toast({ title: 'Document Deleted', description: 'The document has been permanently removed.' });
+    }
+    setDeleteCandidate(null);
   };
 
   const handleStatusChange = (id: string, collectionName: string, newStatus: DocumentStatus) => {
     if (!firestore || !companyId) return;
     const docRef = doc(firestore, 'companies', companyId, collectionName, id);
     updateDocumentNonBlocking(docRef, { status: newStatus });
-    toast({ title: "Status Updated", description: `Document marked as ${newStatus}` });
+    toast({ title: 'Status Updated', description: `Document marked as ${newStatus}.` });
   };
 
   const handleEmail = async (id: string, type: 'invoice' | 'estimate' | 'quote') => {
@@ -232,420 +292,697 @@ export default function ClientPage() {
     try {
       const { success, message } = await sendDocumentByEmail({ docId: id, docType: type });
       toast({
-        title: success ? "Email Sent" : "Email Failed",
+        title: success ? 'Email Sent' : 'Email Failed',
         description: message,
-        variant: success ? "default" : "destructive",
+        variant: success ? 'default' : 'destructive',
       });
-    } catch (error) {
+    } catch {
       toast({
-        title: "Error",
-        description: "An unexpected error occurred while sending the email.",
-        variant: "destructive",
+        title: 'Error',
+        description: 'An unexpected error occurred while sending the email.',
+        variant: 'destructive',
       });
     } finally {
       setIsSendingEmail(null);
     }
   };
 
+  const handleCopy = (label: string, value: string) => {
+    navigator.clipboard.writeText(value);
+    setCopiedField(label);
+    setTimeout(() => setCopiedField(null), 1600);
+    toast({ title: 'Copied', description: `${label} copied to clipboard.` });
+  };
+
+  const handleHistoryClick = (auditLog?: AuditLogEntry[]) => {
+    const sortedLog = [...(auditLog || [])].sort((a, b) => {
+      const da = toDateSafe(a.timestamp)?.getTime() || 0;
+      const db = toDateSafe(b.timestamp)?.getTime() || 0;
+      return db - da;
+    });
+    setHistoryModalState({ isOpen: true, auditLog: sortedLog });
+  };
+
   if (isClientLoading || isInvoicesLoading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className="flex flex-col items-center justify-center h-[60vh] gap-3">
+        <Loader2 className="h-7 w-7 animate-spin text-primary" />
+        <p className="text-xs text-muted-foreground">Loading client workspace...</p>
       </div>
-    )
+    );
   }
 
-  if (!client) return <div>Client not found</div>;
+  if (!client) {
+    return (
+      <div className="rounded-2xl border border-border bg-card p-12 text-center space-y-4">
+        <p className="text-base font-semibold text-foreground">Client not found</p>
+        <p className="text-xs text-muted-foreground">This client may have been deleted or belongs to another workspace.</p>
+        <Button size="sm" className="rounded-full" onClick={() => router.push('/dashboard?tab=clients')}>
+          <ArrowLeft className="mr-1.5 h-3.5 w-3.5" /> Back to Clients
+        </Button>
+      </div>
+    );
+  }
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.1 } }
-  };
-  const itemVariants = {
-    hidden: { opacity: 0, y: 10 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.3 } }
-  };
+  const accountHealth =
+    stats.overdue > 0
+      ? { label: 'Overdue Balance', dot: 'bg-rose-500', text: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10 border-rose-500/25' }
+      : stats.pending > 0
+        ? { label: 'Payment Pending', dot: 'bg-amber-500', text: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10 border-amber-500/25' }
+        : { label: 'Active Client', dot: 'bg-emerald-500', text: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10 border-emerald-500/25' };
 
   return (
     <motion.div
-      className="space-y-6 max-w-[1600px] mx-auto pb-20"
-      variants={containerVariants}
-      initial="hidden"
-      animate="visible"
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className="space-y-5"
     >
-      {/* Dialogs */}
-      <ClientFormDialog open={isClientDialogOpen} onOpenChange={setIsClientDialogOpen} client={client} onSave={() => setIsClientDialogOpen(false)} />
-      <HistoryModal isOpen={historyModalState.isOpen} onClose={() => setHistoryModalState({ isOpen: false, auditLog: [] })} auditLog={historyModalState.auditLog} />
+      {/* Modals */}
+      <ClientFormDialog
+        open={isClientDialogOpen}
+        onOpenChange={setIsClientDialogOpen}
+        client={client}
+        onSave={() => setIsClientDialogOpen(false)}
+      />
+      <HistoryModal
+        isOpen={historyModalState.isOpen}
+        onClose={() => setHistoryModalState({ isOpen: false, auditLog: [] })}
+        auditLog={historyModalState.auditLog}
+      />
 
-      {/* Header Section */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => router.push('/dashboard?tab=clients')} className="h-9 w-9 rounded-full shrink-0">
+      {/* 1. LINEAR / STRIPE HERO HEADER + BREADCRUMB */}
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <Button
+            variant="outline"
+            size="icon"
+            onClick={() => router.push('/dashboard?tab=clients')}
+            className="h-9 w-9 rounded-full border-border bg-card hover:bg-muted shrink-0"
+            title="Back to Clients"
+          >
             <ArrowLeft className="h-4 w-4" />
           </Button>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-primary to-primary/60">
-              {client.name}
-            </h1>
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              {client.companyName && <span>{client.companyName}</span>}
-              {client.email && <span className="flex items-center gap-1"><span className="w-1 h-1 rounded-full bg-muted-foreground/50" /> {client.email}</span>}
+
+          <Avatar className="h-12 w-12 rounded-2xl border border-border shadow-sm shrink-0">
+            <AvatarImage src={client.avatarUrl} alt={client.name} />
+            <AvatarFallback className="rounded-2xl bg-primary/15 text-primary font-bold text-base">
+              {client.name.slice(0, 2).toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate">
+                {client.name}
+              </h1>
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border',
+                  accountHealth.bg,
+                  accountHealth.text
+                )}
+              >
+                <span className={cn('h-1.5 w-1.5 rounded-full', accountHealth.dot)} />
+                {accountHealth.label}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground mt-0.5">
+              {client.companyName && (
+                <span className="inline-flex items-center gap-1 font-medium text-foreground/80">
+                  <Building2 className="h-3 w-3 text-muted-foreground" />
+                  {client.companyName}
+                </span>
+              )}
+              {client.email && (
+                <span className="inline-flex items-center gap-1 truncate">
+                  <Mail className="h-3 w-3 text-muted-foreground" />
+                  {client.email}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setIsClientDialogOpen(true)}>
-            <Edit className="mr-2 h-3.5 w-3.5" /> Edit Profile
+        {/* Crisp Action Pill Bar */}
+        <div className="flex items-center gap-2 shrink-0">
+          {client.email && (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="rounded-full h-9 px-3.5 text-xs font-medium border-border bg-card hover:bg-muted"
+            >
+              <a href={`mailto:${client.email}`}>
+                <Mail className="mr-1.5 h-3.5 w-3.5" /> Email
+              </a>
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setIsClientDialogOpen(true)}
+            className="rounded-full h-9 px-3.5 text-xs font-medium border-border bg-card hover:bg-muted"
+          >
+            <Edit className="mr-1.5 h-3.5 w-3.5" /> Edit Profile
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="default" size="sm">
-                <FilePlus2 className="mr-2 h-4 w-4" /> Create New
+              <Button
+                size="sm"
+                className="rounded-full h-9 px-4 text-xs font-semibold bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:opacity-90"
+              >
+                <FilePlus2 className="mr-1.5 h-3.5 w-3.5" /> Create Document
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => handleCreateDocument('invoice')}>Invoice</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleCreateDocument('estimate')}>Estimate</DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleCreateDocument('quote')}>Quote</DropdownMenuItem>
+            <DropdownMenuContent align="end" className="w-44 rounded-xl">
+              <DropdownMenuItem onClick={() => handleCreateDocument('invoice')} className="cursor-pointer text-xs">
+                <FileText className="mr-2 h-3.5 w-3.5 text-primary" /> New Invoice
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleCreateDocument('estimate')} className="cursor-pointer text-xs">
+                <FileQuestion className="mr-2 h-3.5 w-3.5 text-emerald-500" /> New Estimate
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleCreateDocument('quote')} className="cursor-pointer text-xs">
+                <FileText className="mr-2 h-3.5 w-3.5 text-violet-500" /> New Quote
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
 
-      {/* 12-Column Grid Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-        {/* Left Column: Client Info (Span 3) */}
-        <div className="lg:col-span-3 space-y-6">
-          <motion.div variants={itemVariants}>
-            <Card className="bg-card/50 backdrop-blur-sm border-border/50 sticky top-24">
-              <CardHeader className="text-center pb-2">
-                <Avatar className="h-24 w-24 mx-auto mb-2 border-4 border-background shadow-lg">
-                  <AvatarImage src={client.avatarUrl} />
-                  <AvatarFallback className="text-xl bg-primary/10 text-primary">{client.name.charAt(0)}</AvatarFallback>
-                </Avatar>
-                <CardTitle className="text-lg">{client.name}</CardTitle>
-                <p className="text-sm text-muted-foreground">{client.companyName}</p>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm mt-4">
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3 text-muted-foreground">
-                    <Mail className="h-4 w-4 shrink-0" />
-                    <a href={`mailto:${client.email}`} className="text-foreground hover:underline truncate">{client.email || 'No email'}</a>
-                  </div>
-                  <div className="flex items-center gap-3 text-muted-foreground">
-                    <Phone className="h-4 w-4 shrink-0" />
-                    <span className="text-foreground">{client.phone || 'No phone'}</span>
-                  </div>
-                  <div className="flex items-start gap-3 text-muted-foreground">
-                    <MapPin className="h-4 w-4 shrink-0 mt-0.5" />
-                    <span className="text-foreground whitespace-pre-line">{client.address || 'No address'}</span>
-                  </div>
-                  {client.website && (
-                    <div className="flex items-center gap-3 text-muted-foreground">
-                      <Globe className="h-4 w-4 shrink-0" />
-                      <a href={client.website} target="_blank" className="text-foreground hover:underline truncate">{client.website}</a>
-                    </div>
-                  )}
-                </div>
-
-                <div className="pt-4 border-t border-border/50 flex flex-col gap-2">
-                  <Button variant="ghost" size="sm" className="w-full justify-start text-destructive hover:text-destructive hover:bg-destructive/10" onClick={() => setDeleteCandidate({ id: 'client', collection: 'clients' })}>
-                    <Trash2 className="mr-2 h-4 w-4" /> Delete Client
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        </div>
-
-        {/* Right Column: Stats & Charts & Lists (Span 9) */}
-        <div className="lg:col-span-9 space-y-6">
-
-          {/* KPI Grid */}
-          <motion.div variants={itemVariants} className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <KpiCard
-              title="Total Revenue"
-              value={`${symbol}${stats.totalRevenue.toLocaleString()}`}
-              icon={DollarSign}
-              colorClass="border-emerald-500/20"
-            />
-            <KpiCard
-              title="Outstanding"
-              value={`${symbol}${stats.pending.toLocaleString()}`}
-              icon={Clock}
-              colorClass="border-amber-500/20"
-            />
-            <KpiCard
-              title="Overdue"
-              value={`${symbol}${stats.overdue.toLocaleString()}`}
-              icon={FileWarning}
-              colorClass="border-rose-500/20"
-              subtext="Action required"
-            />
-          </motion.div>
-
-          {/* Charts Area */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <motion.div variants={itemVariants} className="lg:col-span-2">
-              <Card className="h-full bg-card/50 backdrop-blur-sm border-border/50">
-                <CardHeader>
-                  <CardTitle className="text-base">Revenue Trend</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ResponsiveContainer width="100%" height={250}>
-                    <AreaChart data={revenueChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                      <defs>
-                        <linearGradient id="colorRev" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#0ea5e9" stopOpacity={0.3} />
-                          <stop offset="95%" stopColor="#0ea5e9" stopOpacity={0} />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.1} />
-                      <XAxis dataKey="name" fontSize={12} tickLine={false} axisLine={false} />
-                      <YAxis fontSize={12} tickLine={false} axisLine={false} tickFormatter={(val) => `${symbol}${val / 1000}k`} />
-                      <Tooltip
-                        contentStyle={{ backgroundColor: 'hsl(var(--background))', borderRadius: '8px', border: '1px solid hsl(var(--border))' }}
-                        formatter={(value: any) => [`${symbol}${value.toLocaleString()}`, 'Revenue']}
-                      />
-                      <Area type="monotone" dataKey="revenue" stroke="#0ea5e9" strokeWidth={2} fill="url(#colorRev)" />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
-            </motion.div>
-
-            <motion.div variants={itemVariants} className="lg:col-span-1">
-              <Card className="h-full bg-card/50 backdrop-blur-sm border-border/50">
-                <CardHeader>
-                  <CardTitle className="text-base">Status Breakdown</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ResponsiveContainer width="100%" height={250}>
-                    <PieChart>
-                      <Pie
-                        data={statusDistribution}
-                        innerRadius={60}
-                        outerRadius={80}
-                        paddingAngle={5}
-                        dataKey="value"
-                      >
-                        {statusDistribution.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={STATUS_COLORS[entry.name.toLowerCase()] || COLORS[index % COLORS.length]} strokeWidth={0} />
-                        ))}
-                      </Pie>
-                      <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', borderRadius: '8px' }} />
-                      <Legend verticalAlign="bottom" iconType="circle" />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </CardContent>
-              </Card>
-            </motion.div>
+      {/* 2. UNIFIED 4-SEGMENT HORIZONTAL BENTO KPI STRIP (Matches App Design System) */}
+      <div className="rounded-2xl border border-border bg-card shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] overflow-hidden grid grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border">
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{stats.totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
-
-          {/* Tabs Section for Documents */}
-          <motion.div variants={itemVariants}>
-            <Tabs defaultValue="invoices" className="w-full">
-              <TabsList className="w-full justify-start bg-transparent border-b rounded-none p-0 h-auto">
-                <TabsTrigger value="invoices" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3">Invoices</TabsTrigger>
-                <TabsTrigger value="estimates" className="rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent px-4 py-3">Estimates</TabsTrigger>
-              </TabsList>
-
-              <TabsContent value="invoices" className="mt-6">
-                <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead>Number</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {invoices.length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                              No invoices found. Create one to get started.
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          invoices.map((inv: Invoice) => (
-                            <TableRow key={inv.id} className="hover:bg-muted/50 border-border/50">
-                              <TableCell className="font-medium text-xs">{inv.invoiceNumber}</TableCell>
-                              <TableCell className="text-xs text-muted-foreground">{safeFormat(inv.invoiceDate, 'MMM d, yyyy')}</TableCell>
-                              <TableCell>
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Badge variant="outline" className={cn(
-                                      "cursor-pointer capitalize font-normal",
-                                      inv.status === 'paid' && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                                      inv.status === 'overdue' && "bg-rose-500/10 text-rose-500 border-rose-500/20",
-                                      inv.status === 'sent' && "bg-blue-500/10 text-blue-500 border-blue-500/20"
-                                    )}>
-                                      {inv.status}
-                                    </Badge>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent>
-                                    {STATUS_OPTIONS.map(status => (
-                                      <DropdownMenuItem key={status} onClick={() => handleStatusChange(inv.id, 'invoices', status)} className="capitalize">
-                                        {status}
-                                      </DropdownMenuItem>
-                                    ))}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </TableCell>
-                              <TableCell className="text-right text-sm">
-                                {currencySymbols[inv.currency] || '$'}{toNumberSafe(inv.summary?.grandTotal).toLocaleString()}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                      <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem asChild>
-                                      <Link href={`/create-invoice?draftId=${inv.id}`}>Edit</Link>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
-                                      <div className="w-full cursor-pointer">
-                                        <PDFDownloadButton
-                                          document={inv}
-                                          fileName={`Invoice_${inv.invoiceNumber}.pdf`}
-                                        />
-                                      </div>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleEmail(inv.id, 'invoice')} disabled={isSendingEmail === inv.id} className="cursor-pointer">
-                                      {isSendingEmail === inv.id ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Mail className="mr-2 h-3.5 w-3.5" />}
-                                      <span className="text-xs">Send Email</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setDeleteCandidate({ id: inv.id, collection: 'invoices' })} className="text-destructive cursor-pointer">
-                                      <Trash2 className="mr-2 h-3.5 w-3.5" />
-                                      <span className="text-xs">Delete</span>
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              <TabsContent value="estimates" className="mt-6">
-                <Card className="bg-card/50 backdrop-blur-sm border-border/50">
-                  <CardContent className="p-0">
-                    <Table>
-                      <TableHeader>
-                        <TableRow className="hover:bg-transparent">
-                          <TableHead>Number</TableHead>
-                          <TableHead>Date</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead className="text-right">Amount</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {estimates.length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
-                              No estimates found. Create one to get started.
-                            </TableCell>
-                          </TableRow>
-                        ) : (
-                          estimates.map((est: Estimate) => (
-                            <TableRow key={est.id} className="hover:bg-muted/50 border-border/50">
-                              <TableCell className="font-medium text-xs">{est.estimateNumber}</TableCell>
-                              <TableCell className="text-xs text-muted-foreground">{safeFormat(est.estimateDate, 'MMM d, yyyy')}</TableCell>
-                              <TableCell>
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Badge variant="outline" className={cn(
-                                      "cursor-pointer capitalize font-normal",
-                                      est.status === 'accepted' && "bg-emerald-500/10 text-emerald-500 border-emerald-500/20",
-                                      est.status === 'rejected' && "bg-rose-500/10 text-rose-500 border-rose-500/20",
-                                      est.status === 'sent' && "bg-blue-500/10 text-blue-500 border-blue-500/20"
-                                    )}>
-                                      {est.status}
-                                    </Badge>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent>
-                                    {STATUS_OPTIONS.map(status => (
-                                      <DropdownMenuItem key={status} onClick={() => handleStatusChange(est.id, 'estimates', status)} className="capitalize">
-                                        {status}
-                                      </DropdownMenuItem>
-                                    ))}
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </TableCell>
-                              <TableCell className="text-right text-sm">
-                                {currencySymbols[est.currency] || '$'}{toNumberSafe(est.summary?.grandTotal).toLocaleString()}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button variant="ghost" size="icon" className="h-8 w-8">
-                                      <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem asChild>
-                                      <Link href={`/create-estimate?draftId=${est.id}`}>Edit</Link>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem asChild>
-                                      <div className="w-full cursor-pointer">
-                                        <PDFDownloadButton
-                                          document={est}
-                                          fileName={`Estimate_${est.estimateNumber}.pdf`}
-                                        />
-                                      </div>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => handleEmail(est.id, 'estimate')} disabled={isSendingEmail === est.id} className="cursor-pointer">
-                                      {isSendingEmail === est.id ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Mail className="mr-2 h-3.5 w-3.5" />}
-                                      <span className="text-xs">Send Email</span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem onClick={() => setDeleteCandidate({ id: est.id, collection: 'estimates' })} className="text-destructive">
-                                      Delete
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-            </Tabs>
-          </motion.div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
+            <span>Total Paid Revenue</span>
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{stats.pending.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-amber-500 shrink-0" />
+            <span>Outstanding Balance</span>
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {symbol}{stats.overdue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" />
+            <span>Overdue Amount</span>
+          </div>
+        </div>
+        <div className="px-5 py-3.5">
+          <div className="text-xl font-bold tracking-tight tabular-nums text-foreground">
+            {stats.totalDocs} <span className="text-xs font-medium text-muted-foreground">({stats.paidRate}% paid)</span>
+          </div>
+          <div className="flex items-center gap-1.5 mt-1 text-xs text-muted-foreground font-medium">
+            <span className="h-2 w-2 rounded-full bg-primary shrink-0" />
+            <span>Total Documents</span>
+          </div>
         </div>
       </div>
 
-      {/* Delete Confirmation Dialog is Reusable */}
+      {/* 3. ASYMMETRIC 12-COLUMN BENTO WORKSPACE */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* LEFT COLUMN (8 Cols): Revenue Chart + Documents Hub */}
+        <div className="lg:col-span-8 space-y-5">
+          {/* Revenue Trend Bento Card */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-sm sm:text-base font-semibold tracking-tight text-foreground">
+                  Billing & Revenue Trend
+                </h2>
+                <p className="text-xs text-muted-foreground">Last 12 months billing volume for {client.name}</p>
+              </div>
+              <span className="text-xs font-medium text-muted-foreground px-2.5 py-1 rounded-full bg-muted/60">
+                12 Months
+              </span>
+            </div>
+            <div className="h-[230px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={revenueChartData} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="clientRevGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.5} />
+                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.15} />
+                  <XAxis dataKey="name" fontSize={11} tickLine={false} axisLine={false} tick={{ fill: 'currentColor', opacity: 0.6 }} />
+                  <YAxis fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${symbol}${v >= 1000 ? `${(v / 1000).toFixed(1)}k` : v}`} tick={{ fill: 'currentColor', opacity: 0.6 }} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'hsl(var(--card))',
+                      borderRadius: '12px',
+                      border: '1px solid hsl(var(--border))',
+                      fontSize: '12px',
+                    }}
+                    formatter={(value: any) => [`${symbol}${Number(value).toLocaleString()}`, 'Billed']}
+                  />
+                  <Area type="monotone" dataKey="revenue" stroke="hsl(var(--primary))" strokeWidth={2.5} fill="url(#clientRevGrad)" />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Client Documents Hub Card */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              {/* Pill Tabs */}
+              <div className="inline-flex items-center gap-1 p-1 rounded-full bg-muted/60 border border-border/60 w-fit">
+                {(
+                  [
+                    { id: 'invoices', label: 'Invoices', count: invoices.length },
+                    { id: 'estimates', label: 'Estimates', count: estimates.length },
+                    { id: 'quotes', label: 'Quotes', count: quotes.length },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setDocTab(t.id)}
+                    className={cn(
+                      'px-3.5 py-1 rounded-full text-xs font-medium transition-all',
+                      docTab === t.id
+                        ? 'bg-foreground text-background font-semibold shadow-sm'
+                        : 'text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {t.label} <span className="opacity-70 ml-0.5">({t.count})</span>
+                  </button>
+                ))}
+              </div>
+
+              {/* Inline Search */}
+              <div className="relative w-full sm:w-56">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                <Input
+                  value={docSearch}
+                  onChange={(e) => setDocSearch(e.target.value)}
+                  placeholder={`Search ${docTab}...`}
+                  className="pl-8 h-8 text-xs rounded-full bg-background border-border"
+                />
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-muted/60">
+                  <TableRow className="hover:bg-transparent border-border">
+                    <TableHead className="text-xs font-semibold text-foreground py-2.5 rounded-l-lg">Doc #</TableHead>
+                    <TableHead className="text-xs font-semibold text-foreground py-2.5">Date</TableHead>
+                    <TableHead className="text-xs font-semibold text-foreground py-2.5">Status</TableHead>
+                    <TableHead className="text-xs font-semibold text-foreground py-2.5 text-right">Amount</TableHead>
+                    <TableHead className="text-xs font-semibold text-foreground py-2.5 text-right rounded-r-lg">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody className="divide-y divide-border/70">
+                  {filteredDocs.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={5} className="py-12 text-center">
+                        <p className="text-xs font-medium text-muted-foreground">
+                          No {docTab} found for {client.name}.
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="mt-3 rounded-full h-8 text-xs border-border"
+                          onClick={() => handleCreateDocument(docTab === 'invoices' ? 'invoice' : docTab === 'estimates' ? 'estimate' : 'quote')}
+                        >
+                          <FilePlus2 className="mr-1.5 h-3.5 w-3.5" />
+                          Create {docTab === 'invoices' ? 'Invoice' : docTab === 'estimates' ? 'Estimate' : 'Quote'}
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    filteredDocs.map((item: any) => {
+                      const docType = docTab === 'invoices' ? 'invoice' : docTab === 'estimates' ? 'estimate' : 'quote';
+                      const docNumber = item.invoiceNumber || item.estimateNumber || `#${item.id.slice(0, 8)}`;
+                      const docDate = item.invoiceDate || item.estimateDate || item.createdAt;
+                      const editHref = `/create-${docType}?draftId=${item.id}`;
+                      const isPositive = item.status === 'paid' || item.status === 'accepted';
+                      const isNegative = item.status === 'overdue' || item.status === 'rejected' || item.status === 'expired';
+                      const isPending = item.status === 'sent' || item.status === 'partially-paid';
+
+                      return (
+                        <TableRow key={item.id} className="hover:bg-muted/40 border-border/60 transition-colors">
+                          <TableCell className="py-3 font-semibold text-xs">
+                            <Link href={editHref} className="hover:text-primary transition-colors">
+                              {docNumber}
+                            </Link>
+                          </TableCell>
+                          <TableCell className="py-3 text-xs text-muted-foreground whitespace-nowrap">
+                            {safeFormat(docDate, 'MMM d, yyyy')}
+                          </TableCell>
+                          <TableCell className="py-3">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <button
+                                  type="button"
+                                  className={cn(
+                                    'inline-flex items-center gap-1.5 text-xs font-semibold capitalize hover:opacity-80',
+                                    isPositive
+                                      ? 'text-emerald-600 dark:text-emerald-400'
+                                      : isNegative
+                                        ? 'text-rose-600 dark:text-rose-400'
+                                        : isPending
+                                          ? 'text-amber-600 dark:text-amber-400'
+                                          : 'text-muted-foreground'
+                                  )}
+                                >
+                                  <span
+                                    className={cn(
+                                      'h-2 w-2 rounded-full',
+                                      isPositive
+                                        ? 'bg-emerald-500'
+                                        : isNegative
+                                          ? 'bg-rose-500'
+                                          : isPending
+                                            ? 'bg-amber-500'
+                                            : 'bg-zinc-400'
+                                    )}
+                                  />
+                                  {item.status || 'draft'}
+                                </button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="start" className="rounded-xl">
+                                {STATUS_OPTIONS.map((st) => (
+                                  <DropdownMenuItem
+                                    key={st}
+                                    onClick={() => handleStatusChange(item.id, docTab, st)}
+                                    className="capitalize text-xs cursor-pointer"
+                                  >
+                                    {st}
+                                  </DropdownMenuItem>
+                                ))}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                          <TableCell className="py-3 text-right text-xs font-semibold tabular-nums whitespace-nowrap">
+                            {currencySymbols[item.currency] || '$'}
+                            {toNumberSafe(item.summary?.grandTotal).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </TableCell>
+                          <TableCell className="py-3 text-right">
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-7 w-7 rounded-full hover:bg-muted">
+                                  <MoreHorizontal className="h-4 w-4" />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-44 rounded-xl">
+                                <DropdownMenuItem asChild className="cursor-pointer text-xs">
+                                  <Link href={editHref}>
+                                    <Edit className="mr-2 h-3.5 w-3.5" /> Open / Edit
+                                  </Link>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem asChild>
+                                  <div className="w-full cursor-pointer">
+                                    <PDFDownloadButton document={item} fileName={`${docType}_${docNumber}.pdf`} />
+                                  </div>
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  onClick={() => handleEmail(item.id, docType)}
+                                  disabled={isSendingEmail === item.id}
+                                  className="cursor-pointer text-xs"
+                                >
+                                  {isSendingEmail === item.id ? (
+                                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" />
+                                  ) : (
+                                    <Mail className="mr-2 h-3.5 w-3.5" />
+                                  )}
+                                  Send Email
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleHistoryClick(item.auditLog)} className="cursor-pointer text-xs">
+                                  <History className="mr-2 h-3.5 w-3.5" /> History
+                                </DropdownMenuItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem
+                                  onClick={() => setDeleteCandidate({ id: item.id, collection: docTab })}
+                                  className="text-destructive focus:text-destructive cursor-pointer text-xs"
+                                >
+                                  <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN (4 Cols): Contact CRM Card + Status Donut + Activity Timeline */}
+        <div className="lg:col-span-4 space-y-5">
+          {/* Contact & Company Profile Card */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)] space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-semibold tracking-tight text-foreground">Contact Details</h2>
+              <button
+                type="button"
+                onClick={() => setIsClientDialogOpen(true)}
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Edit
+              </button>
+            </div>
+
+            <div className="divide-y divide-border/70 text-xs">
+              <div className="py-2.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-muted-foreground shrink-0">
+                  <Mail className="h-3.5 w-3.5" /> Email
+                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-medium text-foreground truncate">{client.email || 'Not set'}</span>
+                  {client.email && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('Email', client.email)}
+                      className="text-muted-foreground hover:text-foreground shrink-0"
+                      title="Copy email"
+                    >
+                      {copiedField === 'Email' ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="py-2.5 flex items-center justify-between gap-2">
+                <span className="flex items-center gap-2 text-muted-foreground shrink-0">
+                  <Phone className="h-3.5 w-3.5" /> Phone
+                </span>
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="font-medium text-foreground truncate">{client.phone || 'Not set'}</span>
+                  {client.phone && (
+                    <button
+                      type="button"
+                      onClick={() => handleCopy('Phone', client.phone!)}
+                      className="text-muted-foreground hover:text-foreground shrink-0"
+                      title="Copy phone"
+                    >
+                      {copiedField === 'Phone' ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3" />}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {client.companyName && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-muted-foreground shrink-0">
+                    <Building2 className="h-3.5 w-3.5" /> Company
+                  </span>
+                  <span className="font-medium text-foreground truncate">{client.companyName}</span>
+                </div>
+              )}
+
+              {client.website && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-muted-foreground shrink-0">
+                    <Globe className="h-3.5 w-3.5" /> Website
+                  </span>
+                  <a
+                    href={client.website.startsWith('http') ? client.website : `https://${client.website}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-medium text-primary hover:underline inline-flex items-center gap-1 truncate"
+                  >
+                    {client.website} <ExternalLink className="h-3 w-3 shrink-0" />
+                  </a>
+                </div>
+              )}
+
+              {client.taxId && (
+                <div className="py-2.5 flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 text-muted-foreground shrink-0">
+                    <Hash className="h-3.5 w-3.5" /> Tax ID
+                  </span>
+                  <span className="font-mono font-medium text-foreground">{client.taxId}</span>
+                </div>
+              )}
+
+              <div className="py-2.5 space-y-1">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <MapPin className="h-3.5 w-3.5" /> Billing Address
+                </span>
+                <p className="font-medium text-foreground whitespace-pre-line pl-5 leading-relaxed">
+                  {client.address || 'No address provided'}
+                </p>
+              </div>
+
+              {client.notes && (
+                <div className="py-2.5 space-y-1">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <StickyNote className="h-3.5 w-3.5" /> Notes
+                  </span>
+                  <p className="text-muted-foreground pl-5 leading-relaxed whitespace-pre-line">{client.notes}</p>
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 border-t border-border">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full justify-start text-xs text-rose-600 dark:text-rose-400 hover:text-rose-600 hover:bg-rose-500/10 rounded-xl h-8"
+                onClick={() => setDeleteCandidate({ id: 'client', collection: 'clients' })}
+              >
+                <Trash2 className="mr-2 h-3.5 w-3.5" /> Delete Client Profile
+              </Button>
+            </div>
+          </div>
+
+          {/* Invoice Status Breakdown Donut Card */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <h2 className="text-sm font-semibold tracking-tight text-foreground mb-2">Invoice Breakdown</h2>
+            <div className="flex items-center justify-between gap-2 h-[170px]">
+              <div className="w-[58%] h-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusDistribution}
+                      dataKey="value"
+                      nameKey="name"
+                      cx="50%"
+                      cy="50%"
+                      innerRadius={42}
+                      outerRadius={68}
+                      paddingAngle={3}
+                      strokeWidth={0}
+                    >
+                      {statusDistribution.map((entry, idx) => (
+                        <Cell key={`cell-${idx}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'hsl(var(--card))',
+                        borderColor: 'hsl(var(--border))',
+                        borderRadius: '12px',
+                        fontSize: '12px',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-[42%] space-y-2">
+                {statusDistribution.map((item) => (
+                  <div key={item.name} className="flex items-center justify-between text-xs gap-1">
+                    <span className="flex items-center gap-1.5 text-muted-foreground truncate">
+                      <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                      <span className="truncate">{item.name}</span>
+                    </span>
+                    <span className="font-semibold tabular-nums text-foreground">{item.pct}%</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Activity Timeline */}
+          <div className="rounded-2xl border border-border bg-card p-5 shadow-[0_2px_12px_-4px_rgba(0,0,0,0.06)]">
+            <h2 className="text-sm font-semibold tracking-tight text-foreground mb-3">Recent Activity</h2>
+            {recentTimeline.length > 0 ? (
+              <div className="space-y-2.5">
+                {recentTimeline.map((item: any) => {
+                  const isPaid = item.status === 'paid' || item.status === 'accepted';
+                  const isOverdue = item.status === 'overdue' || item.status === 'rejected';
+                  const ts = toDateSafe(item.updatedAt || item.createdAt);
+                  return (
+                    <Link
+                      key={`${item._type}-${item.id}`}
+                      href={item._url}
+                      className="flex items-center justify-between gap-2.5 p-2 -mx-2 rounded-xl hover:bg-muted/50 transition-colors group"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <div
+                          className={cn(
+                            'h-8 w-8 rounded-xl flex items-center justify-center shrink-0',
+                            isPaid
+                              ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                              : isOverdue
+                                ? 'bg-rose-500/12 text-rose-600 dark:text-rose-400'
+                                : 'bg-primary/15 text-primary'
+                          )}
+                        >
+                          {isPaid ? (
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                          ) : isOverdue ? (
+                            <AlertCircle className="h-3.5 w-3.5" />
+                          ) : (
+                            <FileText className="h-3.5 w-3.5" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold text-foreground group-hover:text-primary truncate">
+                            {item._number}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground capitalize truncate">
+                            {item._type} • {item.status || 'draft'}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="text-[10px] text-muted-foreground whitespace-nowrap shrink-0 flex items-center gap-1">
+                        <Clock className="h-3 w-3 opacity-60" />
+                        {ts ? formatDistanceToNow(ts, { addSuffix: true }) : 'Recently'}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-muted-foreground py-4 text-center">No activity recorded yet.</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteCandidate !== null} onOpenChange={(open) => !open && setDeleteCandidate(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl border-border">
           <AlertDialogHeader>
             <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete the selected {deleteCandidate?.id === 'client' ? 'client and this data' : 'document'}.
+              This action cannot be undone. This will permanently delete the selected{' '}
+              {deleteCandidate?.id === 'client' ? 'client profile' : 'document'}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => setDeleteCandidate(null)}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={deleteCandidate?.id === 'client' ? handleDeleteClient : () => { /* Doc delete logic */ }}
-              className="bg-destructive hover:bg-destructive/90"
-            >
+            <AlertDialogCancel className="rounded-full" onClick={() => setDeleteCandidate(null)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleDeleteConfirmed} className="rounded-full bg-destructive hover:bg-destructive/90">
               Delete
             </AlertDialogAction>
           </AlertDialogFooter>

@@ -87,7 +87,9 @@ function DashboardTopNav({ onOpenMobile }: { onOpenMobile: () => void }) {
               const isActive =
                 pathname === '/dashboard'
                   ? activeTab === item.tab
-                  : pathname === item.href;
+                  : item.tab === 'clients' && pathname.startsWith('/dashboard/clients/')
+                    ? true
+                    : pathname === item.href;
 
               return (
                 <button
@@ -210,11 +212,6 @@ export default function DashboardLayout({
       }
     }
   }, [userProfile, isLoading, pathname, router]);
-
-  // Don't apply this layout to nested client pages like /dashboard/clients/[clientId]
-  if (pathname.startsWith('/dashboard/clients/')) {
-    return <main>{children}</main>;
-  }
 
   return (
     <LanguageProvider>

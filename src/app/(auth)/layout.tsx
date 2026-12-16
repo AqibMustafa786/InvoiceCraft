@@ -17,18 +17,25 @@ export default function AuthLayout({
         }}
       />
 
-      {/* Glowing Circuit Trace Background (Exact Reference Style in Brand --primary Color) */}
+      {/* Glowing Animated Circuit Trace Background (Light Flowing Along All 4 Corner Lines) */}
       <svg
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full opacity-55 dark:opacity-70"
+        className="pointer-events-none fixed inset-0 h-full w-full opacity-80 dark:opacity-90"
         viewBox="0 0 1440 900"
         fill="none"
         preserveAspectRatio="xMidYMid slice"
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          <filter id="nodeGlow" x="-100%" y="-100%" width="300%" height="300%">
+          <filter id="nodeGlow" x="-150%" y="-150%" width="400%" height="400%">
             <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="beamGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
               <feMergeNode in="SourceGraphic" />
@@ -36,56 +43,127 @@ export default function AuthLayout({
           </filter>
         </defs>
 
-        {/* Left Circuit Lines */}
+        {/* Base 4 Circuit Paths */}
         <path
-          d="M 48 0 V 260 H 280 M 48 260 H 0"
+          id="trace-tl"
+          d="M 48 0 V 260 H 320"
           stroke="hsl(var(--primary))"
-          strokeOpacity="0.45"
+          strokeOpacity="0.35"
           strokeWidth="1.5"
         />
         <path
-          d="M 48 900 V 610 H 280"
+          id="trace-bl"
+          d="M 48 900 V 610 H 320"
           stroke="hsl(var(--primary))"
-          strokeOpacity="0.4"
+          strokeOpacity="0.35"
           strokeWidth="1.5"
         />
         <path
-          d="M 180 0 V 140 H 320"
+          id="trace-tr"
+          d="M 1392 0 V 260 H 1120"
           stroke="hsl(var(--primary))"
-          strokeOpacity="0.2"
-          strokeWidth="1"
+          strokeOpacity="0.35"
+          strokeWidth="1.5"
+        />
+        <path
+          id="trace-br"
+          d="M 1392 900 V 610 H 1120"
+          stroke="hsl(var(--primary))"
+          strokeOpacity="0.35"
+          strokeWidth="1.5"
         />
 
-        {/* Right Circuit Lines */}
-        <path
-          d="M 1392 0 V 260 H 1160 M 1392 260 H 1440"
-          stroke="hsl(var(--primary))"
-          strokeOpacity="0.45"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M 1392 900 V 580 H 1160"
-          stroke="hsl(var(--primary))"
-          strokeOpacity="0.4"
-          strokeWidth="1.5"
-        />
-        <path
-          d="M 1240 900 V 760 H 1100"
-          stroke="hsl(var(--primary))"
-          strokeOpacity="0.2"
-          strokeWidth="1"
-        />
+        {/* Subtle Secondary Branch Lines */}
+        <path d="M 48 260 H 0" stroke="hsl(var(--primary))" strokeOpacity="0.25" strokeWidth="1.2" />
+        <path d="M 1392 260 H 1440" stroke="hsl(var(--primary))" strokeOpacity="0.25" strokeWidth="1.2" />
 
-        {/* Glowing Circuit Nodes */}
-        <circle cx="48" cy="260" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
-        <circle cx="48" cy="260" r="2.2" fill="#ffffff" />
+        {/* Flowing Glowing Light Beams (Animated Along Each of the 4 Paths) */}
+        <path
+          d="M 48 0 V 260 H 320"
+          stroke="hsl(var(--primary))"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray="75 560"
+          filter="url(#beamGlow)"
+        >
+          <animate attributeName="stroke-dashoffset" from="635" to="0" dur="3.2s" repeatCount="indefinite" />
+        </path>
+
+        <path
+          d="M 48 900 V 610 H 320"
+          stroke="hsl(var(--primary))"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray="75 590"
+          filter="url(#beamGlow)"
+        >
+          <animate attributeName="stroke-dashoffset" from="665" to="0" dur="3.8s" begin="0.7s" repeatCount="indefinite" />
+        </path>
+
+        <path
+          d="M 1392 0 V 260 H 1120"
+          stroke="hsl(var(--primary))"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray="75 560"
+          filter="url(#beamGlow)"
+        >
+          <animate attributeName="stroke-dashoffset" from="635" to="0" dur="3.5s" begin="0.35s" repeatCount="indefinite" />
+        </path>
+
+        <path
+          d="M 1392 900 V 610 H 1120"
+          stroke="hsl(var(--primary))"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          strokeDasharray="75 590"
+          filter="url(#beamGlow)"
+        >
+          <animate attributeName="stroke-dashoffset" from="665" to="0" dur="4.1s" begin="1.1s" repeatCount="indefinite" />
+        </path>
+
+        {/* Moving Glowing Light Orbs Riding Along All 4 Paths */}
+        <g filter="url(#nodeGlow)">
+          <circle r="4.5" fill="hsl(var(--primary))">
+            <animateMotion dur="3.2s" repeatCount="indefinite" path="M 48 0 V 260 H 320" />
+          </circle>
+          <circle r="2" fill="#ffffff">
+            <animateMotion dur="3.2s" repeatCount="indefinite" path="M 48 0 V 260 H 320" />
+          </circle>
+        </g>
+
+        <g filter="url(#nodeGlow)">
+          <circle r="4.5" fill="hsl(var(--primary))">
+            <animateMotion dur="3.8s" begin="0.7s" repeatCount="indefinite" path="M 48 900 V 610 H 320" />
+          </circle>
+          <circle r="2" fill="#ffffff">
+            <animateMotion dur="3.8s" begin="0.7s" repeatCount="indefinite" path="M 48 900 V 610 H 320" />
+          </circle>
+        </g>
+
+        <g filter="url(#nodeGlow)">
+          <circle r="4.5" fill="hsl(var(--primary))">
+            <animateMotion dur="3.5s" begin="0.35s" repeatCount="indefinite" path="M 1392 0 V 260 H 1120" />
+          </circle>
+          <circle r="2" fill="#ffffff">
+            <animateMotion dur="3.5s" begin="0.35s" repeatCount="indefinite" path="M 1392 0 V 260 H 1120" />
+          </circle>
+        </g>
+
+        <g filter="url(#nodeGlow)">
+          <circle r="4.5" fill="hsl(var(--primary))">
+            <animateMotion dur="4.1s" begin="1.1s" repeatCount="indefinite" path="M 1392 900 V 610 H 1120" />
+          </circle>
+          <circle r="2" fill="#ffffff">
+            <animateMotion dur="4.1s" begin="1.1s" repeatCount="indefinite" path="M 1392 900 V 610 H 1120" />
+          </circle>
+        </g>
+
+        {/* Corner Junction Nodes */}
+        <circle cx="48" cy="260" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
         <circle cx="48" cy="610" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
-        <circle cx="265" cy="610" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
-
         <circle cx="1392" cy="260" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
-        <circle cx="1175" cy="260" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
-        <circle cx="1175" cy="580" r="5" fill="hsl(var(--primary))" filter="url(#nodeGlow)" />
-        <circle cx="1392" cy="580" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
+        <circle cx="1392" cy="610" r="4.5" stroke="hsl(var(--primary))" strokeWidth="1.5" fill="hsl(var(--background))" />
       </svg>
 
       {/* Top Brand Home Link */}
