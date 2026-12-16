@@ -15,10 +15,12 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import {
   ArrowLeft,
+  ArrowRightLeft,
   Brush,
   Check,
   ChevronDown,
   Download,
+  ExternalLink,
   Loader2,
   MoreVertical,
   Printer,
@@ -42,6 +44,9 @@ interface BuilderHeaderProps {
   onSaveDraft: () => void | Promise<void>;
   onSavePdf: () => void | Promise<void>;
   onPrint: () => void;
+  onConvertToInvoice?: () => void | Promise<void>;
+  isConverting?: boolean;
+  convertedInvoiceId?: string;
   moreMenuItems?: React.ReactNode;
   disabled?: boolean;
 }
@@ -61,10 +66,13 @@ export function BuilderHeader({
   onSaveDraft,
   onSavePdf,
   onPrint,
+  onConvertToInvoice,
+  isConverting = false,
+  convertedInvoiceId,
   moreMenuItems,
   disabled = false,
 }: BuilderHeaderProps) {
-  const isBusy = disabled || isSavingDraft || isSavingPdf;
+  const isBusy = disabled || isSavingDraft || isSavingPdf || isConverting;
   const totalTemplatesCount = templateCategories?.reduce((acc, c) => acc + c.count, 0) || 0;
 
   return (
@@ -231,6 +239,38 @@ export function BuilderHeader({
               <Printer className="h-3.5 w-3.5 text-muted-foreground" />
             </Button>
           </div>
+
+          {/* Convert to Invoice / View Converted Invoice CTA (Estimate & Quote) */}
+          {convertedInvoiceId ? (
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="h-8 px-2.5 sm:px-3 text-xs font-semibold rounded-lg border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20 transition-all"
+            >
+              <Link href={`/create-invoice?draftId=${convertedInvoiceId}`}>
+                <ExternalLink className="h-3.5 w-3.5 sm:mr-1.5" />
+                <span className="hidden md:inline">View Invoice</span>
+              </Link>
+            </Button>
+          ) : onConvertToInvoice ? (
+            <Button
+              type="button"
+              onClick={onConvertToInvoice}
+              disabled={isBusy}
+              variant="outline"
+              size="sm"
+              title="Convert to Invoice"
+              className="h-8 px-2.5 sm:px-3 text-xs font-semibold rounded-lg border-primary/40 bg-primary/5 text-foreground hover:bg-primary/15 transition-all"
+            >
+              {isConverting ? (
+                <Loader2 className="h-3.5 w-3.5 sm:mr-1.5 animate-spin text-primary" />
+              ) : (
+                <ArrowRightLeft className="h-3.5 w-3.5 sm:mr-1.5 text-primary" />
+              )}
+              <span className="hidden md:inline">{isConverting ? 'Converting...' : 'Convert to Invoice'}</span>
+            </Button>
+          ) : null}
 
           {/* Primary CTA: Save to Dashboard & Download PDF */}
           <Button

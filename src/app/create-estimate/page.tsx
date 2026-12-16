@@ -35,6 +35,7 @@ import { getCollectionPath } from '@/lib/data-helper';
 import { BuilderHeader } from '@/components/builder-header';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 import { calculateDocumentSummary } from '@/lib/document-pricing';
+import { convertSourceDocumentToInvoice } from '@/lib/document-conversion';
 
 const ESTIMATES_COLLECTION = 'estimates';
 const CLIENTS_COLLECTION = 'clients';
@@ -290,6 +291,7 @@ export default function CreateEstimatePage() {
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
+  const [isConverting, setIsConverting] = useState(false);
   const estimateTemplateCategories = useMemo(() => getTemplateCategories('estimate'), []);
 
   const { firestore } = useFirebase();
@@ -454,6 +456,73 @@ export default function CreateEstimatePage() {
     const estimateNumber = doc.estimateNumber || 'new';
     return `${clientName}-${estimateNumber}`;
   }
+
+  const handleConvertToInvoice = async () => {
+    if (!processedDocument || !firestore || !user || !userProfile) return;
+    if (!hasAccess(userProfile, 'create:invoice')) {
+      toast({
+        title: 'Access Denied',
+        description: 'You do not have permission to create invoices.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setIsConverting(true);
+    try {
+      const saved = await handleSaveDraft(true);
+      if (!saved) return;
+
+      const sourcePath = getCollectionPath(userProfile, ESTIMATES_COLLECTION);
+      const invoicesPath = getCollectionPath(userProfile, 'invoices');
+      if (!sourcePath || !invoicesPath) {
+        throw new Error('Could not resolve workspace collection paths.');
+      }
+
+      const effectiveId = searchParams.get('draftId') || (processedDocument.id ? processedDocument.id : generateNewId(processedDocument));
+      const result = await convertSourceDocumentToInvoice({
+        firestore,
+        source: { ...processedDocument, id: effectiveId },
+        sourceCollectionPath: sourcePath,
+        invoicesCollectionPath: invoicesPath,
+        companyId: userProfile.companyId || user.uid,
+        actor: {
+          uid: user.uid,
+          name: user.displayName || userProfile.name || user.email,
+          email: user.email,
+        },
+      });
+
+      setDocument((prev) =>
+        prev
+          ? {
+              ...prev,
+              status: 'converted',
+              convertedInvoiceId: result.invoiceId,
+              convertedInvoiceNumber: result.invoiceNumber,
+            }
+          : prev
+      );
+
+      toast({
+        title: result.alreadyConverted ? 'Already Converted' : 'Converted to Invoice',
+        description: result.alreadyConverted
+          ? 'Opening the existing linked invoice (no duplicate created).'
+          : `Invoice #${result.invoiceNumber} created. Original estimate was preserved.`,
+      });
+
+      router.push(`/create-invoice?draftId=${result.invoiceId}`);
+    } catch (error: any) {
+      console.error('Estimate conversion error:', error);
+      toast({
+        title: 'Conversion Failed',
+        description: error?.message || 'Could not convert estimate to invoice.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsConverting(false);
+    }
+  };
 
   const handlePrint = () => {
     window.print();
@@ -706,6 +775,9 @@ export default function CreateEstimatePage() {
         onSaveDraft={() => handleSaveDraft(false)}
         onSavePdf={handleSavePdf}
         onPrint={handlePrint}
+        onConvertToInvoice={handleConvertToInvoice}
+        isConverting={isConverting}
+        convertedInvoiceId={document?.convertedInvoiceId}
         disabled={!document}
         moreMenuItems={
           <>

@@ -29,7 +29,7 @@ export interface UserProfile {
   [key: string]: any;
 }
 
-export type DocumentStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'accepted' | 'rejected' | 'expired' | 'active' | 'cancelled' | 'unpaid' | 'partially-paid';
+export type DocumentStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'accepted' | 'rejected' | 'expired' | 'active' | 'cancelled' | 'unpaid' | 'partially-paid' | 'converted';
 
 export type InvoiceCategory =
   | "General Services"
@@ -318,6 +318,10 @@ export interface Invoice {
   poNumber: string;
   auditLog: AuditLogEntry[];
   customFields?: CustomField[];
+  // Source conversion traceability (Estimate / Quote -> Invoice)
+  sourceDocumentId?: string;
+  sourceDocumentType?: 'estimate' | 'quote';
+  sourceDocumentNumber?: string;
 
   // Category specific data
   construction?: ConstructionInfo;
@@ -404,6 +408,15 @@ export interface Estimate {
   clientSignature?: SignatureInfo;
   auditLog: AuditLogEntry[];
   customFields?: CustomField[];
+  // Conversion traceability (preserved without overwriting original)
+  convertedInvoiceId?: string;
+  convertedInvoiceNumber?: string;
+  convertedAt?: any;
+  convertedBy?: {
+    uid?: string;
+    name?: string | null;
+    email?: string | null;
+  };
 
   fontFamily?: string;
   fontSize?: number;
