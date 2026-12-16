@@ -331,7 +331,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
     }
     setDocument(prev => ({
       ...prev,
-      lineItems: [...prev.lineItems, { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: false }],
+      lineItems: [...prev.lineItems, { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: true }],
     }));
   };
 
@@ -354,7 +354,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
       description: '',
       quantity: 1,
       unitPrice: 0,
-      taxable: false,
+      taxable: true,
     }));
 
     setDocument(prev => ({

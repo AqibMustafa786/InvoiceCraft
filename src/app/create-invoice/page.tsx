@@ -34,11 +34,12 @@ import { UpgradeModal } from '@/components/upgrade-modal';
 import { hasAccess } from '@/lib/permissions';
 import { BuilderHeader } from '@/components/builder-header';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
+import { calculateDocumentSummary } from '@/lib/document-pricing';
 
 const INVOICES_COLLECTION = 'invoices';
 const CLIENTS_COLLECTION = 'clients';
 
-const getInitialLineItem = (): LineItem => ({ id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: false });
+const getInitialLineItem = (): LineItem => ({ id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: true });
 
 const normalizeAuditLog = (auditLog: any): AuditLogEntry[] => {
   if (!auditLog) return [];
@@ -423,22 +424,12 @@ export default function CreateInvoicePage() {
 
   const processedInvoice = useMemo(() => {
     if (!invoice) return null;
-
-    const subtotal = invoice.lineItems.reduce((acc, item) => acc + (toNumberSafe(item.quantity)) * (toNumberSafe(item.unitPrice)), 0);
-    const taxableTotal = invoice.lineItems.filter(i => i.taxable !== false).reduce((s, i) => s + ((toNumberSafe(i.quantity)) * (toNumberSafe(i.unitPrice))), 0);
-    const taxPercentage = toNumberSafe(invoice.summary.taxPercentage);
-    const taxAmount = taxableTotal * (taxPercentage / 100);
-    const discountAmount = toNumberSafe(invoice.summary.discount);
-    const shippingCost = toNumberSafe(invoice.summary.shippingCost);
-    const grandTotal = subtotal + taxAmount - discountAmount + shippingCost;
-
+    const computedSummary = calculateDocumentSummary(invoice.lineItems, invoice.summary);
     return {
       ...invoice,
       summary: {
         ...invoice.summary,
-        subtotal,
-        taxAmount,
-        grandTotal,
+        ...computedSummary,
       }
     };
   }, [invoice]);

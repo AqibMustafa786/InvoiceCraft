@@ -329,7 +329,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
     }
     setInvoice(prev => prev ? ({
       ...prev,
-      lineItems: [...prev.lineItems, { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: false }],
+      lineItems: [...prev.lineItems, { id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: true }],
     }) : null);
   };
 
@@ -353,7 +353,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
       description: '',
       quantity: 1,
       unitPrice: 0,
-      taxable: false,
+      taxable: true,
     }));
 
     setInvoice(prev => prev ? ({

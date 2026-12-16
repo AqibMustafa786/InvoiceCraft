@@ -34,11 +34,12 @@ import { UpgradeModal } from '@/components/upgrade-modal';
 import { getCollectionPath } from '@/lib/data-helper';
 import { BuilderHeader } from '@/components/builder-header';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
+import { calculateDocumentSummary } from '@/lib/document-pricing';
 
 const ESTIMATES_COLLECTION = 'estimates';
 const CLIENTS_COLLECTION = 'clients';
 
-const getInitialLineItem = (): LineItem => ({ id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: false });
+const getInitialLineItem = (): LineItem => ({ id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: true });
 
 const normalizeAuditLog = (auditLog: any): AuditLogEntry[] => {
   if (!auditLog) return [];
@@ -151,7 +152,7 @@ const getInitialEstimate = (): Omit<Estimate, 'userId' | 'companyId'> => ({
   projectTitle: 'New Project',
   referenceNumber: 'REF-001',
 
-  termsAndConditions: 'This {docType} is valid for 30 days. Prices are subject to change thereafter. Payment Terms: 50% upfront, 50% on completion.',
+  termsAndConditions: 'This estimate is valid for 30 days. Prices are subject to change thereafter. Payment Terms: 50% upfront, 50% on completion.',
 
   template: 'default',
   documentType: 'estimate',
@@ -329,17 +330,10 @@ export default function CreateEstimatePage() {
 
   const processedDocument = useMemo(() => {
     if (!document) return null;
-    const subtotal = document.lineItems.reduce((acc, item) => acc + (toNumberSafe(item.quantity)) * (toNumberSafe(item.unitPrice)), 0);
-    const taxableTotal = document.lineItems.filter(i => i.taxable !== false).reduce((s, i) => s + ((toNumberSafe(i.quantity)) * (toNumberSafe(i.unitPrice))), 0);
-    const taxPercentage = toNumberSafe(document.summary.taxPercentage);
-    const taxAmount = taxableTotal * (taxPercentage / 100);
-    const discountAmount = toNumberSafe(document.summary.discount);
-    const shippingCost = toNumberSafe(document.summary.shippingCost);
-    const grandTotal = subtotal + taxAmount - discountAmount + shippingCost;
-
+    const computedSummary = calculateDocumentSummary(document.lineItems, document.summary);
     return {
       ...document,
-      summary: { ...document.summary, subtotal, taxAmount, grandTotal }
+      summary: { ...document.summary, ...computedSummary }
     };
   }, [document]);
 

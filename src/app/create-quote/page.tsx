@@ -3,7 +3,7 @@
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import type { Quote, LineItem, Estimate } from '@/lib/types';
+import type { Quote, LineItem, Estimate, AuditLogEntry, Client } from '@/lib/types';
 import { DocumentForm } from '@/components/document-form';
 import { ClientDocumentPreview } from '@/components/document-preview';
 import { Button } from '@/components/ui/button';
@@ -31,13 +31,84 @@ import { useUserAuth } from '@/context/auth-provider';
 import { getCollectionPath } from '@/lib/data-helper';
 import { BuilderHeader } from '@/components/builder-header';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
+import { calculateDocumentSummary } from '@/lib/document-pricing';
+import { toDateSafe } from '@/lib/utils';
 import { DocumentTemplateSelector, getTemplateCategories } from '@/components/document-template-selector';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const QUOTES_COLLECTION = 'quotes';
+const CLIENTS_COLLECTION = 'clients';
 
-const getInitialLineItem = (): LineItem => ({ id: crypto.randomUUID(), name: '', quantity: 1, unitPrice: 0, taxable: false });
+const getInitialLineItem = (): LineItem => ({ id: crypto.randomUUID(), name: '', description: '', quantity: 1, unitPrice: 0, taxable: true });
+
+const normalizeAuditLog = (auditLog: any): AuditLogEntry[] => {
+  if (!auditLog) return [];
+  const entries = Array.isArray(auditLog) ? auditLog : Object.values(auditLog);
+  return entries.map((entry: any) => ({
+    ...entry,
+    timestamp: toDateSafe(entry.timestamp),
+  }));
+};
+
+const diffQuote = (original: any, updated: any): string[] => {
+  const changes: string[] = [];
+  if (!original || !updated) return changes;
+
+  const formatKey = (key: string) =>
+    key.replace(/([A-Z])/g, ' $1').replace(/^./, (str) => str.toUpperCase());
+
+  const isDate = (value: any) =>
+    value instanceof Date || (value && typeof value.toDate === 'function');
+
+  const formatValue = (value: any): string => {
+    if (value === null || value === undefined || value === '') return 'empty';
+    if (isDate(value)) return toDateSafe(value)?.toLocaleDateString() || 'invalid date';
+    if (typeof value === 'object' && value !== null && !Array.isArray(value)) return '[details]';
+    if (typeof value === 'boolean') return value ? 'checked' : 'unchecked';
+    const strValue = String(value);
+    return `"${strValue.substring(0, 30)}${strValue.length > 30 ? '...' : ''}"`;
+  };
+
+  const compareValues = (key: string, originalValue: any, updatedValue: any, prefix = '') => {
+    let originalComp = JSON.stringify(originalValue);
+    let updatedComp = JSON.stringify(updatedValue);
+
+    if (isDate(originalValue) || isDate(updatedValue)) {
+      originalComp = originalValue ? toDateSafe(originalValue)?.toISOString() ?? 'null' : 'null';
+      updatedComp = updatedValue ? toDateSafe(updatedValue)?.toISOString() ?? 'null' : 'null';
+    }
+
+    if (originalComp !== updatedComp) {
+      changes.push(`${prefix}${formatKey(key)} changed from ${formatValue(originalValue)} to ${formatValue(updatedValue)}`);
+    }
+  };
+
+  const allTopLevelKeys = new Set([...Object.keys(original), ...Object.keys(updated)]);
+  allTopLevelKeys.forEach((key) => {
+    if (['id', 'auditLog', 'updatedAt', 'createdAt', 'lineItems', 'userId', 'companyId', 'isPublic', 'documentType'].includes(key)) return;
+
+    const originalValue = original[key];
+    const updatedValue = updated[key];
+
+    if (updatedValue && typeof updatedValue === 'object' && !Array.isArray(updatedValue) && !isDate(updatedValue)) {
+      const subKeys = new Set([...Object.keys(originalValue || {}), ...Object.keys(updatedValue)]);
+      subKeys.forEach((subKey) => {
+        if (typeof updatedValue[subKey] !== 'object' || isDate(updatedValue[subKey]) || Array.isArray(updatedValue[subKey])) {
+          compareValues(subKey, originalValue?.[subKey], updatedValue?.[subKey], `${formatKey(key)} > `);
+        }
+      });
+    } else {
+      compareValues(key, originalValue, updatedValue);
+    }
+  });
+
+  if (JSON.stringify(original.lineItems || []) !== JSON.stringify(updated.lineItems || [])) {
+    changes.push('Line items were updated');
+  }
+
+  return changes;
+};
 
 const getInitialQuote = (): Omit<Quote, 'userId'> => ({
   id: crypto.randomUUID(),
@@ -120,6 +191,7 @@ import { hasAccess } from '@/lib/permissions';
 
 export default function CreateQuotePage() {
   const [document, setDocument] = useState<Quote | Estimate | null>(null);
+  const [originalDocument, setOriginalDocument] = useState<Quote | Estimate | null>(null);
   const [accentColor, setAccentColor] = useState<string>('hsl(var(--primary))');
   const [backgroundColor, setBackgroundColor] = useState<string>('#FFFFFF');
   const [textColor, setTextColor] = useState<string>('#374151');
@@ -137,6 +209,8 @@ export default function CreateQuotePage() {
   const searchParams = useSearchParams();
 
   const draftId = searchParams.get('draftId');
+  const prefillClientId = searchParams.get('clientId');
+  const companyId = userProfile?.companyId || user?.uid;
 
   // Permission check
   useEffect(() => {
@@ -151,36 +225,36 @@ export default function CreateQuotePage() {
       router.push('/dashboard');
     }
   }, [userProfile, isUserLoading, router, toast]);
+
   const docRef = useMemoFirebase(() => {
     if (!draftId || !firestore) return null;
     const path = getCollectionPath(userProfile, QUOTES_COLLECTION);
     return path ? doc(firestore, path, draftId) : null;
   }, [draftId, firestore, userProfile]);
+
+  const clientRef = useMemoFirebase(() => {
+    if (!prefillClientId || !firestore || !companyId) return null;
+    return doc(firestore, 'companies', companyId, CLIENTS_COLLECTION, prefillClientId);
+  }, [prefillClientId, firestore, companyId]);
+
   const { data: remoteDraft, isLoading: isDraftLoading } = useDoc<Quote>(docRef);
+  const { data: prefillClient, isLoading: isClientLoading } = useDoc<Client>(clientRef);
 
   const computeSummary = useCallback((est: Estimate | Quote): Quote => {
-    const subtotal = est.lineItems.reduce((acc, item) => acc + (Number(item.quantity) || 0) * (Number(item.unitPrice) || 0), 0);
-    const taxableTotal = est.lineItems.filter(i => i.taxable !== false).reduce((s, i) => s + ((Number(i.quantity) || 0) * (Number(i.unitPrice) || 0)), 0);
-    const taxPercentage = Number(est.summary.taxPercentage) || 0;
-    const taxAmount = taxableTotal * (taxPercentage / 100);
-    const discountAmount = Number(est.summary.discount) || 0;
-    const shippingCost = Number(est.summary.shippingCost) || 0;
-    const grandTotal = subtotal + taxAmount - discountAmount + shippingCost;
+    const computed = calculateDocumentSummary(est.lineItems, est.summary);
 
     return {
       ...est,
       documentType: 'quote',
       summary: {
         ...est.summary,
-        subtotal,
-        taxAmount,
-        grandTotal,
+        ...computed,
       }
     } as Quote;
   }, []);
 
   useEffect(() => {
-    if (isUserLoading || (draftId && (!docRef || isDraftLoading))) return;
+    if (isUserLoading || (draftId && (!docRef || isDraftLoading)) || (prefillClientId && (!clientRef || isClientLoading))) return;
     if (!user) {
       router.push('/login');
       return;
@@ -190,29 +264,69 @@ export default function CreateQuotePage() {
 
     if (draftId && remoteDraft) {
       const fromJSON = (key: string, value: any) => {
-        if (['estimateDate', 'validUntilDate', 'createdAt', 'updatedAt'].includes(key) && value) {
+        if (['estimateDate', 'validUntilDate', 'createdAt', 'updatedAt', 'timestamp'].includes(key) && value) {
           return value.toDate ? value.toDate() : (isValid(new Date(value)) ? new Date(value) : null);
         }
         return value;
       };
       const loadedDraft = JSON.parse(JSON.stringify(remoteDraft), fromJSON);
-      initialQuote = { ...getInitialQuote(), ...loadedDraft, userId: user.uid };
+      initialQuote = {
+        ...getInitialQuote(),
+        ...loadedDraft,
+        id: draftId,
+        userId: user.uid,
+        auditLog: normalizeAuditLog(loadedDraft.auditLog),
+      };
     } else {
-      initialQuote = { ...getInitialQuote(), userId: user.uid };
+      initialQuote = {
+        ...getInitialQuote(),
+        userId: user.uid,
+        companyId: companyId || '',
+        auditLog: [
+          {
+            id: crypto.randomUUID(),
+            action: 'created',
+            timestamp: new Date(),
+            user: { name: user.displayName || user.email, email: user.email },
+            version: 1,
+          },
+        ],
+      };
+
+      if (prefillClient) {
+        initialQuote.client = {
+          clientId: prefillClient.id,
+          name: prefillClient.name,
+          companyName: prefillClient.companyName,
+          address: prefillClient.address,
+          phone: prefillClient.phone || '',
+          email: prefillClient.email,
+        };
+      } else if (prefillClientId) {
+        initialQuote.client = {
+          clientId: prefillClientId,
+          name: searchParams.get('clientName') || '',
+          address: searchParams.get('clientAddress') || '',
+          email: searchParams.get('clientEmail') || '',
+          phone: searchParams.get('clientPhone') || '',
+          companyName: searchParams.get('clientCompany') || '',
+        };
+      }
     }
 
     setDocument(initialQuote);
+    setOriginalDocument(JSON.parse(JSON.stringify(initialQuote)));
     setBackgroundColor(initialQuote.backgroundColor || '#FFFFFF');
     setTextColor(initialQuote.textColor || '#374151');
     if (initialQuote.accentColor) setAccentColor(initialQuote.accentColor);
 
     if (typeof window !== 'undefined' && window.document) {
       const computedColor = getComputedStyle(window.document.documentElement).getPropertyValue('--primary').trim();
-      if (computedColor) {
+      if (computedColor && !initialQuote.accentColor) {
         setAccentColor(`hsl(${computedColor})`);
       }
     }
-  }, [draftId, remoteDraft, isDraftLoading, user, isUserLoading, router]);
+  }, [draftId, docRef, remoteDraft, isDraftLoading, prefillClientId, clientRef, prefillClient, isClientLoading, user, isUserLoading, companyId, router, searchParams]);
 
   const handlePrint = () => {
     window.print();
@@ -231,6 +345,22 @@ export default function CreateQuotePage() {
       };
 
       const effectiveCompanyId = userProfile.companyId || user.uid;
+      const changes = originalDocument ? diffQuote(originalDocument, document) : [];
+      const existingLog = normalizeAuditLog(document.auditLog);
+      const updatedAuditLog: AuditLogEntry[] = [...existingLog];
+
+      if (changes.length > 0) {
+        const newVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
+        updatedAuditLog.push({
+          id: crypto.randomUUID(),
+          action: 'updated',
+          timestamp: new Date(),
+          user: { name: user.displayName || user.email, email: user.email },
+          version: newVersion,
+          changes,
+        });
+      }
+
       const draftToSave: any = {
         ...computeSummary(document),
         userId: user.uid,
@@ -239,6 +369,10 @@ export default function CreateQuotePage() {
           ...document.client,
           clientId: document.client.clientId || null,
         },
+        auditLog: updatedAuditLog.map((log) => ({
+          ...log,
+          timestamp: normalizeDate(log.timestamp) || Timestamp.now(),
+        })),
         updatedAt: serverTimestamp(),
         createdAt: document.createdAt || serverTimestamp(),
         accentColor: document.accentColor || accentColor,
@@ -257,8 +391,12 @@ export default function CreateQuotePage() {
         toast({ title: "Error", description: "Could not determine save path.", variant: "destructive" });
         return false;
       }
-      const docRef = doc(firestore, path, document.id);
-      await setDocumentNonBlocking(docRef, draftToSave, { merge: true });
+      const saveDocRef = doc(firestore, path, document.id);
+      await setDocumentNonBlocking(saveDocRef, draftToSave, { merge: true });
+
+      const updatedLocalDoc = { ...document, auditLog: updatedAuditLog };
+      setDocument(updatedLocalDoc);
+      setOriginalDocument(JSON.parse(JSON.stringify(updatedLocalDoc)));
 
       if (!silent) {
         toast({
@@ -318,9 +456,9 @@ export default function CreateQuotePage() {
     });
   };
 
-  const handleShare = () => {
+  const handleShare = async () => {
     if (!document) return;
-    handleSaveDraft();
+    await handleSaveDraft(true);
     const url = `${window.location.origin}/quote/${document.id}`;
     navigator.clipboard.writeText(url);
     toast({
@@ -338,7 +476,7 @@ export default function CreateQuotePage() {
 
     setIsSendingEmail(true);
     try {
-      handleSaveDraft();
+      await handleSaveDraft(true);
       const result = await sendDocumentByEmail({ docId: document.id, docType: 'quote' });
 
       if (result.success) {
