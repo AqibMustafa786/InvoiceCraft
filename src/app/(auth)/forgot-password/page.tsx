@@ -85,7 +85,7 @@ export default function ForgotPasswordPage() {
                     />
                     <Button
                         type="submit"
-                        className="w-full h-11 rounded-full text-sm font-semibold bg-gradient-to-r from-primary via-primary to-primary/75 text-primary-foreground shadow-lg shadow-primary/30 hover:opacity-95 transition-all"
+                        className="w-full h-11 rounded-full text-sm font-bold bg-primary text-primary-foreground shadow-lg shadow-primary/35 hover:brightness-95 dark:hover:brightness-110 transition-all"
                         disabled={isLoading}
                     >
                         {isLoading ? 'Sending...' : 'Send Reset Link'}
@@ -94,7 +94,7 @@ export default function ForgotPasswordPage() {
             </Form>
             <p className="text-center text-xs text-muted-foreground mt-6">
                 Remember your password?{' '}
-                <Link href="/login" className="font-semibold text-primary hover:underline">
+                <Link href="/login" className="font-bold text-foreground dark:text-primary underline decoration-primary decoration-2 underline-offset-4 hover:opacity-80">
                     Login
                 </Link>
             </p>

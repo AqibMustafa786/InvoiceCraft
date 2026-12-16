@@ -1,7 +1,11 @@
 
 'use server';
 
-import { sendPasswordReset, PasswordResetInput } from '@/ai/flows/send-password-reset-flow';
+import {
+  sendPasswordReset,
+  sendVerificationEmail,
+  PasswordResetInput,
+} from '@/ai/flows/send-password-reset-flow';
 import { sendDocumentByEmail as sendDocument, SendDocumentInput } from '@/ai/flows/send-document-flow';
 import { z } from 'zod';
 
@@ -9,6 +13,11 @@ import { sendInvitationAction as sendInvitationFlow, InvitationSchemaType } from
 
 export async function sendPasswordResetAction(email: string) {
   const result = await sendPasswordReset({ email });
+  return result;
+}
+
+export async function sendVerificationEmailAction(email: string) {
+  const result = await sendVerificationEmail({ email });
   return result;
 }
 

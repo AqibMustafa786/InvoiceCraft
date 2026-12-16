@@ -6,6 +6,7 @@ import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firesto
 import { PDFDocument } from '@/components/pdf/document-pdf';
 import { renderToBuffer } from '@react-pdf/renderer';
 import { sendEmail } from '@/ai/flows/send-email-flow';
+import { buildDocumentEmailHtml } from '@/lib/email-templates';
 import type { Estimate, Quote, Invoice } from '@/lib/types';
 import { logAuditAction } from '@/services/audit-service';
 
@@ -57,24 +58,22 @@ export async function sendDocumentByEmail(input: SendDocumentInput) {
 
     const docTypeTitle = docType.charAt(0).toUpperCase() + docType.slice(1);
     const docNumber = 'estimateNumber' in document ? document.estimateNumber : 'invoiceNumber' in document ? (document as Invoice).invoiceNumber : 'N/A';
+    const appOrigin = process.env.NEXT_PUBLIC_APP_URL || 'https://invoice-craft-alpha.vercel.app';
+    const grandTotal = (document as any).summary?.grandTotal;
+    const currency = (document as any).currency || 'USD';
+    const amountFormatted = typeof grandTotal === 'number' ? `${currency} ${grandTotal.toFixed(2)}` : undefined;
 
     await sendEmail({
       to: document.client.email,
       subject: `Your ${docTypeTitle} from ${document.business.name} (#${docNumber})`,
-      html: `
-          <div style="font-family: Arial, sans-serif; line-height: 1.6;">
-            <p>Hello ${document.client.name},</p>
-            <p>Please find your ${docTypeTitle.toLowerCase()} from <strong>${document.business.name}</strong> attached to this email.</p>
-            <p>You can also view it online by clicking the link below:</p>
-            <p style="margin: 20px 0;">
-              <a href="https://invoicecraft.app/${docType}/${docId}" style="background-color: #007bff; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
-                View ${docTypeTitle} Online
-              </a>
-            </p>
-            <p>Thank you!</p>
-            <p><em>${document.business.name}</em></p>
-          </div>
-        `,
+      html: buildDocumentEmailHtml({
+        clientName: document.client.name,
+        businessName: document.business.name,
+        docTypeTitle,
+        docNumber,
+        amountFormatted,
+        viewUrl: `${appOrigin}/${docType}/${docId}`,
+      }),
       attachments: [
         {
           filename: `${docType}_${docNumber}.pdf`,
