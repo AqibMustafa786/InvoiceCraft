@@ -161,5 +161,10 @@ service cloud.firestore {
     match /approval_audit_logs/{logId} {
       allow read, write: if false;
     }
+
+    // --- Immutable Electronic Signature Records (Server / Admin SDK only) ---
+    match /document_signatures/{signatureId} {
+      allow read, write: if false;
+    }
   }
 }

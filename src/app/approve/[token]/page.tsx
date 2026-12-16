@@ -21,6 +21,10 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrencyAmount, isRtlLanguage } from '@/lib/currencies';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
+import {
+  ApprovalSignaturePad,
+  type ApprovalSignatureResult,
+} from '@/components/approval-signature-pad';
 import type { PublicApprovalDocument } from '@/lib/types';
 
 interface ApprovalApiResponse {
@@ -81,7 +85,8 @@ export default function PublicApprovalPage({
   }, [params.token]);
 
   const handleSubmitResponse = async (
-    action: 'approve' | 'reject' | 'request_changes'
+    action: 'approve' | 'reject' | 'request_changes',
+    signaturePayload?: ApprovalSignatureResult
   ) => {
     if (action === 'request_changes' && comment.trim().length < 3) {
       toast({
@@ -101,8 +106,9 @@ export default function PublicApprovalPage({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action,
-            actorName: actorName.trim() || undefined,
+            actorName: signaturePayload?.clientLegalName || actorName.trim() || undefined,
             comment: comment.trim() || undefined,
+            signature: signaturePayload,
           }),
         }
       );
@@ -114,7 +120,7 @@ export default function PublicApprovalPage({
       toast({
         title:
           action === 'approve'
-            ? 'Document Approved'
+            ? 'Document Electronically Signed & Approved'
             : action === 'reject'
               ? 'Document Declined'
               : 'Revision Request Sent',
@@ -458,6 +464,44 @@ export default function PublicApprovalPage({
               </div>
             </div>
           )}
+
+          {/* Signed Electronic Signature Certificate (Visible once signed) */}
+          {doc.clientSignature && (
+            <div className="px-6 sm:px-8 pb-6 sm:pb-8">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                    Electronically Signed ({doc.clientSignature.method === 'typed' ? 'Typed' : 'Drawn'})
+                  </p>
+                  <p className="text-sm font-bold">{doc.clientSignature.signerName}</p>
+                  {doc.clientSignature.signedAtUtc && (
+                    <p className="text-xs text-muted-foreground">
+                      Signed UTC: {doc.clientSignature.signedAtUtc}
+                    </p>
+                  )}
+                  <p className="text-[11px] text-muted-foreground">
+                    Document #{doc.estimateNumber}
+                    {doc.clientSignature.documentVersion ? ` · Version ${doc.clientSignature.documentVersion}` : ''}
+                    {doc.clientSignature.consentVersion ? ` · Consent ${doc.clientSignature.consentVersion}` : ''}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-border bg-white p-3 min-w-[180px] flex items-center justify-center">
+                  {doc.clientSignature.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={doc.clientSignature.image}
+                      alt="Client Electronic Signature"
+                      className="max-h-14 w-auto object-contain"
+                    />
+                  ) : doc.clientSignature.typedText ? (
+                    <span className="font-serif italic text-2xl text-zinc-900">
+                      {doc.clientSignature.typedText}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Client Decision Panel (only when approval request is valid & active) */}
@@ -466,38 +510,21 @@ export default function PublicApprovalPage({
             <div className="space-y-1">
               <h2 className="text-base font-bold">Your Response</h2>
               <p className="text-xs text-muted-foreground">
-                Approve this {docLabel.toLowerCase()}, request revisions, or decline it securely.
+                Approve &amp; electronically sign this {docLabel.toLowerCase()}, request revisions, or decline it securely.
               </p>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label htmlFor="approverName" className="text-xs">
-                  Your Name
-                </Label>
-                <Input
-                  id="approverName"
-                  value={actorName}
-                  onChange={(e) => setActorName(e.target.value)}
-                  placeholder="Enter your full name"
-                  className="h-9 text-xs"
-                />
-              </div>
             </div>
 
             <div className="flex flex-wrap gap-2.5">
               <Button
                 type="button"
                 disabled={isSubmitting}
-                onClick={() => handleSubmitResponse('approve')}
+                onClick={() =>
+                  setActiveAction(activeAction === 'approve' ? null : 'approve')
+                }
                 className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white"
               >
-                {isSubmitting && activeAction === null ? (
-                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4 mr-1.5" />
-                )}
-                Approve {docLabel}
+                <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                Approve &amp; Sign {docLabel}
               </Button>
 
               <Button
@@ -529,8 +556,30 @@ export default function PublicApprovalPage({
               </Button>
             </div>
 
+            {activeAction === 'approve' && (
+              <ApprovalSignaturePad
+                defaultName={actorName || doc.client.name}
+                docLabel={docLabel}
+                isSubmitting={isSubmitting}
+                onSubmitSignature={(sig) => handleSubmitResponse('approve', sig)}
+                onCancel={() => setActiveAction(null)}
+              />
+            )}
+
             {(activeAction === 'request_changes' || activeAction === 'reject') && (
               <div className="space-y-3 pt-2 border-t border-border">
+                <div className="space-y-1.5 max-w-sm">
+                  <Label htmlFor="approverName" className="text-xs">
+                    Your Name
+                  </Label>
+                  <Input
+                    id="approverName"
+                    value={actorName}
+                    onChange={(e) => setActorName(e.target.value)}
+                    placeholder="Enter your full name"
+                    className="h-9 text-xs"
+                  />
+                </div>
                 <Label htmlFor="responseComment" className="text-xs">
                   {activeAction === 'request_changes'
                     ? 'What changes would you like? (Required)'

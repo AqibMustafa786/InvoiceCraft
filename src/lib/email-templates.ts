@@ -322,18 +322,21 @@ export function buildApprovalResponseNotificationHtml(params: {
   action: 'approved' | 'rejected' | 'revision_requested';
   amountFormatted: string;
   comment?: string | null;
+  signedAtUtc?: string | null;
+  signatureMethod?: 'drawn' | 'typed' | null;
+  documentVersion?: number | null;
   dashboardUrl: string;
 }): string {
   const docLabel = params.docType === 'quote' ? 'Quote' : 'Estimate';
   const actionTitle =
     params.action === 'approved'
-      ? `${docLabel} Approved`
+      ? `${docLabel} Electronically Signed & Approved`
       : params.action === 'rejected'
         ? `${docLabel} Declined`
         : `Revision Requested on ${docLabel}`;
   const badgeText =
     params.action === 'approved'
-      ? 'Approved'
+      ? 'Signed & Approved'
       : params.action === 'rejected'
         ? 'Declined'
         : 'Revision Requested';
@@ -345,20 +348,35 @@ export function buildApprovalResponseNotificationHtml(params: {
     paragraphs.push(`<strong>Client Note:</strong> "${params.comment}"`);
   }
 
+  const metaRows: Array<{ label: string; value: string }> = [
+    { label: `${docLabel} Number`, value: `#${params.docNumber}` },
+    { label: 'Client Legal Name', value: params.clientName || 'Client' },
+    { label: 'Total Amount', value: params.amountFormatted },
+    { label: 'Status', value: badgeText },
+  ];
+
+  if (params.documentVersion) {
+    metaRows.push({ label: 'Document Version', value: `v${params.documentVersion}` });
+  }
+  if (params.signatureMethod) {
+    metaRows.push({
+      label: 'Signature Method',
+      value: params.signatureMethod === 'drawn' ? 'Drawn Electronic Signature' : 'Typed Electronic Signature',
+    });
+  }
+  if (params.signedAtUtc) {
+    metaRows.push({ label: 'Signed At (UTC)', value: params.signedAtUtc });
+  }
+
   return renderInvoiceCraftEmail({
     preheader: `${actionTitle}: #${params.docNumber} (${params.amountFormatted})`,
     badgeText,
     title: `${actionTitle} — #${params.docNumber}`,
     greeting: `Hello <strong>${params.businessName}</strong>,`,
     bodyParagraphs: paragraphs,
-    metaRows: [
-      { label: `${docLabel} Number`, value: `#${params.docNumber}` },
-      { label: 'Client', value: params.clientName || 'Client' },
-      { label: 'Total Amount', value: params.amountFormatted },
-      { label: 'Status', value: badgeText },
-    ],
-    ctaLabel: 'Open in InvoiceCraft',
+    metaRows,
+    ctaLabel: 'View Signed Document in InvoiceCraft',
     ctaUrl: params.dashboardUrl,
-    secondaryNote: 'All client approval responses are recorded in your immutable document audit log.',
+    secondaryNote: 'All client signatures and consent timestamps are stored immutably in your InvoiceCraft workspace.',
   });
 }

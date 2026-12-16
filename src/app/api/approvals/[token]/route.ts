@@ -7,6 +7,7 @@ import {
   sanitizePublicApprovalDocument,
   checkApprovalRateLimit,
 } from '@/lib/approval-service';
+import { getSignedSignatureDeliveryUrl } from '@/lib/signature-service';
 import type { ApprovalRequestRecord, Estimate, Quote } from '@/lib/types';
 
 export async function GET(
@@ -83,20 +84,32 @@ export async function GET(
       });
     }
 
-    return NextResponse.json({
-      valid: validation.valid,
-      code: validation.code || null,
-      message: validation.message || null,
-      approval: {
-        status: validation.valid && approval.status === 'pending' ? 'viewed' : approval.status,
-        documentVersion: approval.documentVersion,
-        expiresAt: approval.expiresAt?.toDate?.()?.toISOString?.() || null,
-        respondedAt: approval.respondedAt?.toDate?.()?.toISOString?.() || null,
-        responseComment: approval.responseComment || null,
+    const signedDeliveryUrl = docData?.clientSignature?.signatureAssetRef
+      ? getSignedSignatureDeliveryUrl(docData.clientSignature.signatureAssetRef, 600)
+      : undefined;
+
+    return NextResponse.json(
+      {
+        valid: validation.valid,
+        code: validation.code || null,
+        message: validation.message || null,
+        approval: {
+          status: validation.valid && approval.status === 'pending' ? 'viewed' : approval.status,
+          documentVersion: approval.documentVersion,
+          expiresAt: approval.expiresAt?.toDate?.()?.toISOString?.() || null,
+          respondedAt: approval.respondedAt?.toDate?.()?.toISOString?.() || null,
+          responseComment: approval.responseComment || null,
+        },
+        // Only return strictly sanitized public document DTO (never private workspace data or raw asset refs)
+        document: docData ? sanitizePublicApprovalDocument(docData, signedDeliveryUrl) : null,
       },
-      // Only return strictly sanitized public document DTO (never private workspace data)
-      document: docData ? sanitizePublicApprovalDocument(docData) : null,
-    });
+      {
+        headers: {
+          'Referrer-Policy': 'no-referrer',
+          'Cache-Control': 'no-store',
+        },
+      }
+    );
   } catch (error: any) {
     console.error('[GET /api/approvals/[token]] Error:', error);
     return NextResponse.json(

@@ -243,7 +243,8 @@ export function validateApprovalRequest(
  * so only client-safe commercial information is returned to the public approval viewer.
  */
 export function sanitizePublicApprovalDocument(
-  docData: Estimate | Quote
+  docData: Estimate | Quote,
+  signedSignatureImageUrl?: string
 ): PublicApprovalDocument {
   const computedSummary = calculateDocumentSummary(
     docData.lineItems || [],
@@ -253,6 +254,21 @@ export function sanitizePublicApprovalDocument(
 
   const issueDate = toDateSafe(docData.estimateDate);
   const validUntil = toDateSafe(docData.validUntilDate);
+
+  const rawSig = docData.clientSignature;
+  const sanitizedSignature = rawSig
+    ? {
+        signatureId: rawSig.signatureId,
+        method: rawSig.method || (rawSig.typedText ? ('typed' as const) : ('drawn' as const)),
+        signerName: rawSig.signerName || '',
+        typedText: rawSig.typedText,
+        image: signedSignatureImageUrl || undefined,
+        signedAt: rawSig.signedAtUtc || toDateSafe(rawSig.signedAt)?.toISOString() || null,
+        signedAtUtc: rawSig.signedAtUtc || toDateSafe(rawSig.signedAt)?.toISOString() || undefined,
+        documentVersion: rawSig.documentVersion,
+        consentVersion: rawSig.consentVersion,
+      }
+    : null;
 
   return {
     id: docData.id,
@@ -297,6 +313,7 @@ export function sanitizePublicApprovalDocument(
       taxable: item.taxable !== false,
     })),
     summary: computedSummary,
+    clientSignature: sanitizedSignature,
   };
 }
 

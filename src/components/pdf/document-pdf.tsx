@@ -474,15 +474,37 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
             )}
 
             {clientSignature && (
-              <View style={[styles.signatureBox, { marginLeft: 40 }]}>
+              <View style={[styles.signatureBox, { marginLeft: 40, width: 200 }]}>
                 {clientSignature.image ? (
                   <Image style={styles.signatureImage} src={clientSignature.image} />
+                ) : clientSignature.typedText ? (
+                  <View style={{ height: 40, justifyContent: 'center', alignItems: 'center' }}>
+                    <Text style={{ fontSize: 16, fontStyle: 'italic', fontFamily: 'Times-Italic', color: '#111827' }}>
+                      {s(clientSignature.typedText)}
+                    </Text>
+                  </View>
                 ) : (
                   <View style={{ height: 40 }} />
                 )}
                 <View style={styles.signatureLine}>
-                  <Text style={{ fontSize: 9, fontWeight: 'bold' }}>{s(clientSignature.signerName || client.name)}</Text>
-                  <Text style={{ fontSize: 7, color: '#6B7280' }}>{t.authorizedSignature}</Text>
+                  <Text style={{ fontSize: 9, fontWeight: 'bold' }}>
+                    {s(clientSignature.signerName || client.name)}
+                  </Text>
+                  <Text style={{ fontSize: 7, color: '#6B7280' }}>
+                    {clientSignature.method === 'typed'
+                      ? 'Client Typed Electronic Signature'
+                      : clientSignature.method === 'drawn'
+                        ? 'Client Drawn Electronic Signature'
+                        : t.authorizedSignature}
+                  </Text>
+                  {(clientSignature.signedAtUtc || clientSignature.signedAt) && (
+                    <Text style={{ fontSize: 6.5, color: '#6B7280', marginTop: 2 }}>
+                      Signed: {s(clientSignature.signedAtUtc || safeFormat(clientSignature.signedAt, 'MMM d, yyyy HH:mm'))}
+                    </Text>
+                  )}
+                  <Text style={{ fontSize: 6.5, color: '#6B7280', marginTop: 1 }}>
+                    Doc #{s(docNumber)}{clientSignature.documentVersion ? ` · v${s(clientSignature.documentVersion)}` : ''}
+                  </Text>
                 </View>
               </View>
             )}

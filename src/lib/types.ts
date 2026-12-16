@@ -106,6 +106,7 @@ export interface PublicApprovalDocument {
   };
   lineItems: LineItem[];
   summary: EstimateSummary;
+  clientSignature?: SignatureInfo | null;
 }
 
 export type InvoiceCategory =
@@ -422,11 +423,49 @@ export interface Invoice {
   itServices?: ITServiceInfo;
 }
 
+export type SignatureMethod = 'drawn' | 'typed';
+
 export interface SignatureInfo {
-  image: string;
-  signedAt: any; // Firestore Timestamp
+  image?: string; // Short-lived signed URL for rendering (never raw base64 in Firestore)
+  signedAt: any; // Firestore Timestamp or ISO UTC string
+  signedAtUtc?: string;
   signerName: string;
   signerIP?: string; // Optional, can be captured server-side
+  signatureId?: string;
+  method?: SignatureMethod;
+  typedText?: string;
+  signatureAssetRef?: string; // Private Cloudinary public_id
+  signatureAssetHash?: string; // SHA-256 integrity hash
+  documentVersion?: number;
+  documentContentHash?: string;
+  consentVersion?: string;
+}
+
+export interface SignatureRecord {
+  signatureId: string;
+  approvalRequestId: string; // tokenHash
+  documentType: 'estimate' | 'quote';
+  documentId: string;
+  documentNumber: string;
+  companyId: string;
+  clientLegalName: string;
+  clientEmail?: string | null;
+  signatureMethod: SignatureMethod;
+  typedSignatureText?: string | null;
+  signatureAssetRef?: string | null;
+  signatureAssetHash: string;
+  documentVersion: number;
+  documentContentHash: string;
+  consentVersion: string;
+  consentText: string;
+  consentConfirmed: true;
+  signedAtUtc: string;
+  signedAt: any;
+  approvalStatus: 'approved';
+  auditMetadata?: {
+    ipHash?: string | null;
+    userAgent?: string | null;
+  };
 }
 
 export type EstimateCategory =

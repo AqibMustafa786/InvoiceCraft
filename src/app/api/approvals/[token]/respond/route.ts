@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { Timestamp } from 'firebase-admin/firestore';
@@ -7,15 +8,31 @@ import {
   validateApprovalRequest,
   checkApprovalRateLimit,
 } from '@/lib/approval-service';
+import {
+  validateSignaturePayload,
+  uploadPrivateSignatureAsset,
+  hashClientIp,
+  SIGNATURE_CONSENT_VERSION,
+  SIGNATURE_CONSENT_TEXT,
+} from '@/lib/signature-service';
 import { formatCurrencyAmount } from '@/lib/currencies';
 import { buildApprovalResponseNotificationHtml } from '@/lib/email-templates';
 import { sendEmail } from '@/ai/flows/send-email-flow';
-import type { ApprovalRequestRecord, Estimate, Quote } from '@/lib/types';
+import type { ApprovalRequestRecord, Estimate, Quote, SignatureRecord } from '@/lib/types';
+
+const SignaturePayloadSchema = z.object({
+  method: z.enum(['drawn', 'typed']),
+  clientLegalName: z.string().min(2).max(120),
+  consentConfirmed: z.boolean(),
+  pngDataUrl: z.string().optional(),
+  typedText: z.string().max(120).optional(),
+});
 
 const RespondSchema = z.object({
   action: z.enum(['approve', 'reject', 'request_changes']),
   comment: z.string().max(2000).optional(),
   actorName: z.string().max(150).optional(),
+  signature: SignaturePayloadSchema.optional(),
 });
 
 const APP_BASE_URL =
@@ -35,6 +52,7 @@ export async function POST(
     }
 
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+    const userAgent = (req.headers.get('user-agent') || '').slice(0, 300) || null;
     const rl = checkApprovalRateLimit(`respond:${ip}:${rawToken.slice(0, 8)}`, 10, 60_000);
     if (!rl.allowed) {
       return NextResponse.json(
@@ -52,12 +70,24 @@ export async function POST(
       );
     }
 
-    const { action, comment, actorName } = parsed.data;
+    const { action, comment, actorName, signature } = parsed.data;
     if (action === 'request_changes' && (!comment || comment.trim().length < 3)) {
       return NextResponse.json(
         { error: 'Please include a short note describing the requested changes.' },
         { status: 400 }
       );
+    }
+
+    // For approvals, require and validate electronic signature + explicit consent server-side
+    let validatedSig: ReturnType<typeof validateSignaturePayload> | null = null;
+    if (action === 'approve') {
+      validatedSig = validateSignaturePayload(signature);
+      if (!validatedSig.valid) {
+        return NextResponse.json(
+          { error: validatedSig.error, code: validatedSig.code },
+          { status: 400 }
+        );
+      }
     }
 
     const { db } = initializeAdminApp();
@@ -70,6 +100,65 @@ export async function POST(
 
     const tokenHash = hashApprovalToken(rawToken);
     const approvalRef = db.collection('approval_requests').doc(tokenHash);
+
+    // Pre-check approval record so we only upload signature image to Cloudinary for a valid active request
+    let signatureId: string | null = null;
+    let uploadedAssetRef: string | null = null;
+
+    if (action === 'approve' && validatedSig && validatedSig.valid) {
+      const preSnap = await approvalRef.get();
+      if (!preSnap.exists) {
+        return NextResponse.json(
+          { error: 'Invalid approval link.', code: 'INVALID_TOKEN' },
+          { status: 404 }
+        );
+      }
+      const preApproval = preSnap.data() as ApprovalRequestRecord;
+      const preCol = preApproval.documentType === 'quote' ? 'quotes' : 'estimates';
+      const preDocSnap = await db
+        .collection('companies')
+        .doc(preApproval.companyId)
+        .collection(preCol)
+        .doc(preApproval.documentId)
+        .get();
+      const preDoc = preDocSnap.exists
+        ? ({ id: preDocSnap.id, ...preDocSnap.data() } as Estimate | Quote)
+        : null;
+
+      const preValidation = validateApprovalRequest(preApproval, preDoc, new Date());
+      if (!preValidation.valid) {
+        const httpStatus =
+          preValidation.code === 'EXPIRED' || preValidation.code === 'REVOKED'
+            ? 410
+            : preValidation.code === 'DOCUMENT_NOT_FOUND'
+              ? 404
+              : 409;
+        return NextResponse.json(
+          { error: preValidation.message, code: preValidation.code },
+          { status: httpStatus }
+        );
+      }
+
+      if (preDoc?.clientSignature?.signatureId) {
+        return NextResponse.json(
+          {
+            error: 'This document has already been electronically signed and cannot be re-signed.',
+            code: 'ALREADY_SIGNED',
+          },
+          { status: 409 }
+        );
+      }
+
+      signatureId = crypto.randomUUID();
+      if (validatedSig.method === 'drawn' && validatedSig.pngBuffer) {
+        const uploaded = await uploadPrivateSignatureAsset({
+          pngBuffer: validatedSig.pngBuffer,
+          companyId: preApproval.companyId,
+          signatureId,
+        });
+        uploadedAssetRef = uploaded.assetRef;
+      }
+    }
 
     const nextApprovalStatus =
       action === 'approve'
@@ -87,12 +176,12 @@ export async function POST(
 
     const auditEvent =
       action === 'approve'
-        ? 'approval_approved'
+        ? 'approval_signed'
         : action === 'reject'
           ? 'approval_rejected'
           : 'approval_revision_requested';
 
-    // Atomic transaction prevents duplicate/concurrent/stale-version approvals
+    // Atomic transaction prevents duplicate/concurrent/stale-version approvals & enforces signature immutability
     const txResult = await db.runTransaction(async (tx) => {
       const approvalSnap = await tx.get(approvalRef);
       if (!approvalSnap.exists) {
@@ -128,11 +217,25 @@ export async function POST(
         };
       }
 
-      const nowTs = Timestamp.now();
-      const responderName = (actorName || approval.clientName || 'Client').trim();
+      if (action === 'approve' && docData?.clientSignature?.signatureId) {
+        return {
+          ok: false as const,
+          status: 409,
+          code: 'ALREADY_SIGNED',
+          error: 'This document has already been electronically signed.',
+        };
+      }
+
+      const nowDate = new Date();
+      const nowIsoUtc = nowDate.toISOString();
+      const nowTs = Timestamp.fromDate(nowDate);
+      const responderName =
+        action === 'approve' && validatedSig && validatedSig.valid
+          ? validatedSig.clientLegalName
+          : (actorName || approval.clientName || 'Client').trim();
       const cleanComment = comment?.trim() || null;
 
-      tx.update(approvalRef, {
+      const approvalUpdate: Record<string, any> = {
         status: nextApprovalStatus,
         respondedAt: nowTs,
         respondedBy: {
@@ -140,48 +243,101 @@ export async function POST(
           email: approval.clientEmail || null,
         },
         responseComment: cleanComment,
-      });
+      };
 
-      // Preserve all financial/conversion metadata — only update status & append audit entry
       const existingAudit = Array.isArray(docData?.auditLog)
         ? docData!.auditLog
         : docData?.auditLog
           ? Object.values(docData.auditLog)
           : [];
 
+      const docPatch: Record<string, any> = {
+        status: nextDocStatus,
+        updatedAt: nowTs,
+      };
+
+      let signatureRecord: SignatureRecord | null = null;
+      if (action === 'approve' && validatedSig && validatedSig.valid && signatureId) {
+        signatureRecord = {
+          signatureId,
+          approvalRequestId: tokenHash,
+          documentType: approval.documentType,
+          documentId: approval.documentId,
+          documentNumber: approval.documentNumber,
+          companyId: approval.companyId,
+          clientLegalName: validatedSig.clientLegalName,
+          clientEmail: approval.clientEmail || null,
+          signatureMethod: validatedSig.method,
+          typedSignatureText: validatedSig.method === 'typed' ? validatedSig.typedText || null : null,
+          signatureAssetRef: uploadedAssetRef,
+          signatureAssetHash: validatedSig.assetHash,
+          documentVersion: approval.documentVersion,
+          documentContentHash: approval.contentHash,
+          consentVersion: SIGNATURE_CONSENT_VERSION,
+          consentText: SIGNATURE_CONSENT_TEXT,
+          consentConfirmed: true,
+          signedAtUtc: nowIsoUtc,
+          signedAt: nowTs,
+          approvalStatus: 'approved',
+          auditMetadata: {
+            ipHash: hashClientIp(ip),
+            userAgent,
+          },
+        };
+
+        const sigRef = db.collection('document_signatures').doc(signatureId);
+        tx.set(sigRef, signatureRecord);
+
+        approvalUpdate.signatureId = signatureId;
+        approvalUpdate.signedAtUtc = nowIsoUtc;
+
+        // Store reference + metadata on document (never raw base64 PNG!)
+        docPatch.clientSignature = {
+          signatureId,
+          method: validatedSig.method,
+          signerName: validatedSig.clientLegalName,
+          typedText: validatedSig.method === 'typed' ? validatedSig.typedText : null,
+          signatureAssetRef: uploadedAssetRef,
+          signatureAssetHash: validatedSig.assetHash,
+          signedAt: nowTs,
+          signedAtUtc: nowIsoUtc,
+          documentVersion: approval.documentVersion,
+          documentContentHash: approval.contentHash,
+          consentVersion: SIGNATURE_CONSENT_VERSION,
+        };
+      }
+
+      tx.update(approvalRef, approvalUpdate);
+
       const actionLabel =
-        action === 'approve'
-          ? `Approved online by ${responderName} (v${approval.documentVersion})`
+        action === 'approve' && validatedSig && validatedSig.valid
+          ? `Electronically signed (${validatedSig.method}) & approved by ${responderName} (v${approval.documentVersion}, Consent ${SIGNATURE_CONSENT_VERSION})`
           : action === 'reject'
             ? `Rejected online by ${responderName} (v${approval.documentVersion})${cleanComment ? `: ${cleanComment}` : ''}`
             : `Revision requested by ${responderName} (v${approval.documentVersion}): ${cleanComment}`;
 
-      tx.set(
-        docRef,
+      docPatch.auditLog = [
+        ...existingAudit,
         {
-          status: nextDocStatus,
-          updatedAt: nowTs,
-          auditLog: [
-            ...existingAudit,
-            {
-              id: crypto.randomUUID(),
-              action: nextDocStatus,
-              timestamp: nowTs,
-              user: { name: responderName, email: approval.clientEmail || null },
-              version: approval.documentVersion,
-              changes: [actionLabel],
-            },
-          ],
+          id: crypto.randomUUID(),
+          action: nextDocStatus,
+          timestamp: nowTs,
+          user: { name: responderName, email: approval.clientEmail || null },
+          version: approval.documentVersion,
+          changes: [actionLabel],
         },
-        { merge: true }
-      );
+      ];
 
-      // Immutable approval audit record
+      tx.set(docRef, docPatch, { merge: true });
+
       const auditRef = db.collection('approval_audit_logs').doc();
       tx.set(auditRef, {
         id: auditRef.id,
         event: auditEvent,
         tokenHash,
+        signatureId: signatureId || null,
+        signatureMethod: validatedSig && validatedSig.valid ? validatedSig.method : null,
+        consentVersion: action === 'approve' ? SIGNATURE_CONSENT_VERSION : null,
         companyId: approval.companyId,
         documentType: approval.documentType,
         documentId: approval.documentId,
@@ -203,6 +359,9 @@ export async function POST(
         docData: docData!,
         responderName,
         cleanComment,
+        signedAtUtc: nowIsoUtc,
+        signatureId,
+        signatureMethod: validatedSig && validatedSig.valid ? validatedSig.method : null,
       };
     });
 
@@ -213,8 +372,9 @@ export async function POST(
       );
     }
 
-    // Notify business owner via Resend (best-effort, non-blocking to committed approval)
+    // Notify business owner via Resend (never undoes committed signature; never includes signature asset URLs)
     const ownerEmail = txResult.docData.business?.email || txResult.approval.createdBy?.email;
+    let notificationSent = false;
     if (ownerEmail) {
       try {
         const amountFormatted = formatCurrencyAmount(
@@ -230,24 +390,41 @@ export async function POST(
           action: nextApprovalStatus,
           amountFormatted,
           comment: txResult.cleanComment,
+          signedAtUtc: action === 'approve' ? txResult.signedAtUtc : null,
+          signatureMethod: txResult.signatureMethod,
+          documentVersion: txResult.approval.documentVersion,
           dashboardUrl: `${APP_BASE_URL}/dashboard?tab=${tab}`,
         });
 
         await sendEmail({
           to: ownerEmail,
-          subject: `${txResult.approval.documentType === 'quote' ? 'Quote' : 'Estimate'} #${txResult.approval.documentNumber} — ${nextApprovalStatus.replace('_', ' ').toUpperCase()}`,
+          subject:
+            action === 'approve'
+              ? `${txResult.approval.documentType === 'quote' ? 'Quote' : 'Estimate'} #${txResult.approval.documentNumber} — Signed & Approved by ${txResult.responderName}`
+              : `${txResult.approval.documentType === 'quote' ? 'Quote' : 'Estimate'} #${txResult.approval.documentNumber} — ${nextApprovalStatus.replace('_', ' ').toUpperCase()}`,
           html,
         });
+        notificationSent = true;
       } catch (notifyErr) {
-        console.error('[Approval Owner Notification] Failed:', notifyErr);
+        console.error('[Approval Owner Notification] Failed (signature preserved):', notifyErr);
       }
     }
 
-    return NextResponse.json({
-      success: true,
-      status: nextApprovalStatus,
-      documentStatus: nextDocStatus,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        status: nextApprovalStatus,
+        documentStatus: nextDocStatus,
+        signatureId: txResult.signatureId,
+        signedAtUtc: action === 'approve' ? txResult.signedAtUtc : null,
+        notificationSent,
+      },
+      {
+        headers: {
+          'Referrer-Policy': 'no-referrer',
+        },
+      }
+    );
   } catch (error: any) {
     console.error('[POST /api/approvals/[token]/respond] Error:', error);
     return NextResponse.json(
