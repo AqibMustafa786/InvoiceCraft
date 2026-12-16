@@ -155,7 +155,7 @@ function DashboardTopNav({ onOpenMobile }: { onOpenMobile: () => void }) {
             <DropdownMenuTrigger asChild>
               <Button
                 size="sm"
-                className="rounded-full h-9 px-3.5 sm:px-4 text-xs font-semibold bg-primary text-primary-foreground shadow-sm shadow-primary/25 hover:opacity-90 transition-all"
+                className="rounded-full h-8 px-3 sm:px-3.5 text-xs font-semibold bg-primary text-primary-foreground shadow-sm shadow-primary/20 hover:opacity-90 transition-all"
               >
                 <FilePlus2 className="h-3.5 w-3.5 sm:mr-1.5" />
                 <span className="hidden sm:inline">Create Document</span>

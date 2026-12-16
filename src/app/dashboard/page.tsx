@@ -1109,7 +1109,7 @@ function DashboardPageContent() {
                     </div>
                     <div className="flex gap-2">
                         {hasAccess(userProfile, 'create:records') && (
-                            <Button size="sm" className='rounded-full shadow-lg hover:shadow-primary/20 transition-all' onClick={handleAddClient} variant="default"><UserPlus className="mr-2 h-4 w-4" />{t('dashboard.addClient')}</Button>
+                            <Button size="sm" className='rounded-full h-8 px-3 text-xs font-semibold shadow-sm hover:shadow-primary/20 transition-all' onClick={handleAddClient} variant="default"><UserPlus className="mr-1.5 h-3.5 w-3.5" />{t('dashboard.addClient')}</Button>
                         )}
                     </div>
                 </div>
@@ -1169,7 +1169,7 @@ function DashboardPageContent() {
                     <p className="text-sm text-muted-foreground">{t('dashboard.employeeDesc')}</p>
                 </div>
                 {hasAccess(userProfile, 'manage:employees') && (
-                    <Button size="sm" className='rounded-full shadow-lg hover:shadow-primary/20 transition-all' onClick={handleInviteUser}><UserPlus className="mr-2 h-4 w-4" />{t('dashboard.inviteEmployee')}</Button>
+                    <Button size="sm" className='rounded-full h-8 px-3 text-xs font-semibold shadow-sm hover:shadow-primary/20 transition-all' onClick={handleInviteUser}><UserPlus className="mr-1.5 h-3.5 w-3.5" />{t('dashboard.inviteEmployee')}</Button>
                 )}
             </div>
             <Table>
