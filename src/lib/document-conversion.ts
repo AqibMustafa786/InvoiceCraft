@@ -1,5 +1,5 @@
 import { addDays, isValid } from 'date-fns';
-import { doc, getDoc, setDoc, Timestamp, type Firestore } from 'firebase/firestore';
+import { doc, runTransaction, Timestamp, type Firestore } from 'firebase/firestore';
 import type { Estimate, Quote, Invoice, AuditLogEntry, InvoiceCategory } from '@/lib/types';
 import { calculateDocumentSummary } from '@/lib/document-pricing';
 import { toDateSafe } from '@/lib/utils';
@@ -195,40 +195,8 @@ export async function convertSourceDocumentToInvoice(params: {
     };
   }
 
-  // 2. Idempotency guard (authoritative Firestore check)
+  // 2. Atomic Firestore transaction (guarantees concurrency-safe idempotency)
   const sourceRef = doc(firestore, sourceCollectionPath, source.id);
-  const latestSnap = await getDoc(sourceRef);
-  if (latestSnap.exists()) {
-    const latestData = latestSnap.data() as Partial<Estimate>;
-    if (latestData?.convertedInvoiceId) {
-      return {
-        alreadyConverted: true,
-        invoiceId: latestData.convertedInvoiceId,
-        invoiceNumber: latestData.convertedInvoiceNumber || '',
-      };
-    }
-  }
-
-  // 3. Build brand-new Invoice preserving exact monetary/tax/client/business data
-  const newInvoice = buildInvoiceFromSourceDocument(source, {
-    actor,
-    companyId,
-  });
-
-  const invoiceRef = doc(firestore, invoicesCollectionPath, newInvoice.id);
-  const nowTs = Timestamp.now();
-
-  const invoiceFirestorePayload: Record<string, any> = {
-    ...newInvoice,
-    invoiceDate: safeTimestamp(newInvoice.invoiceDate),
-    dueDate: safeTimestamp(newInvoice.dueDate),
-    createdAt: nowTs,
-    updatedAt: nowTs,
-    auditLog: newInvoice.auditLog.map((entry) => ({
-      ...entry,
-      timestamp: safeTimestamp(entry.timestamp),
-    })),
-  };
 
   // Remove undefined keys (Firestore rejects undefined in nested objects)
   const stripUndefined = (obj: any): any => {
@@ -243,54 +211,89 @@ export async function convertSourceDocumentToInvoice(params: {
     return obj;
   };
 
-  await setDoc(invoiceRef, stripUndefined(invoiceFirestorePayload));
+  return await runTransaction(firestore, async (tx) => {
+    const latestSnap = await tx.get(sourceRef);
+    if (latestSnap.exists()) {
+      const latestData = latestSnap.data() as Partial<Estimate>;
+      if (latestData?.convertedInvoiceId) {
+        return {
+          alreadyConverted: true,
+          invoiceId: latestData.convertedInvoiceId,
+          invoiceNumber: latestData.convertedInvoiceNumber || '',
+        };
+      }
+    }
 
-  // 4. Preserve original source document & record conversion link + audit trail
-  const existingLog = normalizeAuditEntries(
-    latestSnap.exists() ? (latestSnap.data() as any)?.auditLog : source.auditLog
-  );
-  const nextVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
+    // Build brand-new Invoice preserving exact monetary/tax/client/business data
+    const newInvoice = buildInvoiceFromSourceDocument(source, {
+      actor,
+      companyId,
+    });
 
-  const conversionAuditEntry: AuditLogEntry = {
-    id: crypto.randomUUID(),
-    action: 'updated',
-    timestamp: new Date(),
-    user: {
-      name: actor.name || actor.email || 'User',
-      email: actor.email || null,
-    },
-    version: nextVersion,
-    changes: [
-      `Converted to Invoice #${newInvoice.invoiceNumber} (ID: ${newInvoice.id})`,
-    ],
-  };
+    const invoiceRef = doc(firestore, invoicesCollectionPath, newInvoice.id);
+    const nowTs = Timestamp.now();
 
-  const updatedSourceAudit = [...existingLog, conversionAuditEntry].map((entry) => ({
-    ...entry,
-    timestamp: safeTimestamp(entry.timestamp),
-  }));
+    const invoiceFirestorePayload: Record<string, any> = {
+      ...newInvoice,
+      invoiceDate: safeTimestamp(newInvoice.invoiceDate),
+      dueDate: safeTimestamp(newInvoice.dueDate),
+      createdAt: nowTs,
+      updatedAt: nowTs,
+      auditLog: newInvoice.auditLog.map((entry) => ({
+        ...entry,
+        timestamp: safeTimestamp(entry.timestamp),
+      })),
+    };
 
-  await setDoc(
-    sourceRef,
-    stripUndefined({
-      status: 'converted',
-      convertedInvoiceId: newInvoice.id,
-      convertedInvoiceNumber: newInvoice.invoiceNumber,
-      convertedAt: nowTs,
-      convertedBy: {
-        uid: actor.uid,
+    tx.set(invoiceRef, stripUndefined(invoiceFirestorePayload));
+
+    // Preserve original source document & record conversion link + audit trail
+    const existingLog = normalizeAuditEntries(
+      latestSnap.exists() ? (latestSnap.data() as any)?.auditLog : source.auditLog
+    );
+    const nextVersion = (existingLog[existingLog.length - 1]?.version || 0) + 1;
+
+    const conversionAuditEntry: AuditLogEntry = {
+      id: crypto.randomUUID(),
+      action: 'updated',
+      timestamp: new Date(),
+      user: {
         name: actor.name || actor.email || 'User',
         email: actor.email || null,
       },
-      auditLog: updatedSourceAudit,
-      updatedAt: nowTs,
-    }),
-    { merge: true }
-  );
+      version: nextVersion,
+      changes: [
+        `Converted to Invoice #${newInvoice.invoiceNumber} (ID: ${newInvoice.id})`,
+      ],
+    };
 
-  return {
-    alreadyConverted: false,
-    invoiceId: newInvoice.id,
-    invoiceNumber: newInvoice.invoiceNumber,
-  };
+    const updatedSourceAudit = [...existingLog, conversionAuditEntry].map((entry) => ({
+      ...entry,
+      timestamp: safeTimestamp(entry.timestamp),
+    }));
+
+    tx.set(
+      sourceRef,
+      stripUndefined({
+        status: 'converted',
+        convertedInvoiceId: newInvoice.id,
+        convertedInvoiceNumber: newInvoice.invoiceNumber,
+        convertedAt: nowTs,
+        convertedBy: {
+          uid: actor.uid,
+          name: actor.name || actor.email || 'User',
+          email: actor.email || null,
+        },
+        auditLog: updatedSourceAudit,
+        updatedAt: nowTs,
+      }),
+      { merge: true }
+    );
+
+    return {
+      alreadyConverted: false,
+      invoiceId: newInvoice.id,
+      invoiceNumber: newInvoice.invoiceNumber,
+    };
+  });
 }

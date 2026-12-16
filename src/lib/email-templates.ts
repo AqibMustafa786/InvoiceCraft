@@ -281,3 +281,84 @@ export function buildVerifyEmailHtml(params: {
     secondaryNote: 'If you did not create an InvoiceCraft account, no action is required.',
   });
 }
+
+export function buildApprovalRequestEmailHtml(params: {
+  businessName: string;
+  clientName: string;
+  docType: 'estimate' | 'quote';
+  docNumber: string;
+  amountFormatted: string;
+  approvalUrl: string;
+  expiresAtFormatted: string;
+}): string {
+  const docLabel = params.docType === 'quote' ? 'Quote' : 'Estimate';
+
+  return renderInvoiceCraftEmail({
+    preheader: `${params.businessName} sent ${docLabel} #${params.docNumber} (${params.amountFormatted}) for your approval`,
+    badgeText: `${docLabel} Approval`,
+    title: `Review & Approve ${docLabel} #${params.docNumber}`,
+    greeting: `Hello <strong>${params.clientName || 'Valued Client'}</strong>,`,
+    bodyParagraphs: [
+      `<strong>${params.businessName}</strong> has prepared a ${docLabel.toLowerCase()} for your review. No account is required — simply open the secure link below to review the full details, download the PDF, and approve, reject, or request changes.`,
+    ],
+    metaRows: [
+      { label: `${docLabel} Number`, value: `#${params.docNumber}` },
+      { label: 'Total Amount', value: params.amountFormatted },
+      { label: 'From', value: params.businessName },
+      { label: 'Link Expires', value: params.expiresAtFormatted },
+    ],
+    ctaLabel: `Review & Approve ${docLabel}`,
+    ctaUrl: params.approvalUrl,
+    secondaryNote: `For your security, this private approval link expires on ${params.expiresAtFormatted} and automatically invalidates if the document is revised.`,
+    brandName: params.businessName || 'InvoiceCraft',
+  });
+}
+
+export function buildApprovalResponseNotificationHtml(params: {
+  businessName: string;
+  clientName: string;
+  docType: 'estimate' | 'quote';
+  docNumber: string;
+  action: 'approved' | 'rejected' | 'revision_requested';
+  amountFormatted: string;
+  comment?: string | null;
+  dashboardUrl: string;
+}): string {
+  const docLabel = params.docType === 'quote' ? 'Quote' : 'Estimate';
+  const actionTitle =
+    params.action === 'approved'
+      ? `${docLabel} Approved`
+      : params.action === 'rejected'
+        ? `${docLabel} Declined`
+        : `Revision Requested on ${docLabel}`;
+  const badgeText =
+    params.action === 'approved'
+      ? 'Approved'
+      : params.action === 'rejected'
+        ? 'Declined'
+        : 'Revision Requested';
+
+  const paragraphs = [
+    `<strong>${params.clientName || 'Your client'}</strong> has responded to ${docLabel} <strong>#${params.docNumber}</strong> (${params.amountFormatted}).`,
+  ];
+  if (params.comment) {
+    paragraphs.push(`<strong>Client Note:</strong> "${params.comment}"`);
+  }
+
+  return renderInvoiceCraftEmail({
+    preheader: `${actionTitle}: #${params.docNumber} (${params.amountFormatted})`,
+    badgeText,
+    title: `${actionTitle} — #${params.docNumber}`,
+    greeting: `Hello <strong>${params.businessName}</strong>,`,
+    bodyParagraphs: paragraphs,
+    metaRows: [
+      { label: `${docLabel} Number`, value: `#${params.docNumber}` },
+      { label: 'Client', value: params.clientName || 'Client' },
+      { label: 'Total Amount', value: params.amountFormatted },
+      { label: 'Status', value: badgeText },
+    ],
+    ctaLabel: 'Open in InvoiceCraft',
+    ctaUrl: params.dashboardUrl,
+    secondaryNote: 'All client approval responses are recorded in your immutable document audit log.',
+  });
+}

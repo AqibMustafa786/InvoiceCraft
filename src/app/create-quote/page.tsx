@@ -7,7 +7,7 @@ import type { Quote, LineItem, Estimate, AuditLogEntry, Client } from '@/lib/typ
 import { DocumentForm } from '@/components/document-form';
 import { ClientDocumentPreview } from '@/components/document-preview';
 import { Button } from '@/components/ui/button';
-import { Printer, FilePlus, LayoutDashboard, Edit, Share2, Mail, Loader2, MoreVertical, Brush, X } from 'lucide-react';
+import { Printer, FilePlus, LayoutDashboard, Edit, Share2, Mail, Loader2, MoreVertical, Brush, X, ShieldCheck } from 'lucide-react';
 import { addDays, isValid } from 'date-fns';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
@@ -208,6 +208,7 @@ export default function CreateQuotePage() {
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [isSavingPdf, setIsSavingPdf] = useState(false);
   const [isConverting, setIsConverting] = useState(false);
+  const [isSendingApproval, setIsSendingApproval] = useState(false);
   const quoteTemplateCategories = useMemo(() => getTemplateCategories('quote'), []);
   const searchParams = useSearchParams();
 
@@ -395,6 +396,65 @@ export default function CreateQuotePage() {
       });
     } finally {
       setIsConverting(false);
+    }
+  };
+
+  const handleSendForApproval = async () => {
+    if (!document || !user || !userProfile) return;
+    setIsSendingApproval(true);
+    try {
+      const saved = await handleSaveDraft(true);
+      if (!saved) return;
+
+      const idToken = await user.getIdToken();
+      const hasClientEmail = Boolean(document.client?.email?.trim());
+      const res = await fetch('/api/approvals/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${idToken}`,
+        },
+        body: JSON.stringify({
+          documentType: 'quote',
+          documentId: document.id,
+          companyId: userProfile.companyId || user.uid,
+          expiresInDays: 14,
+          sendEmailToClient: hasClientEmail,
+          idempotencyKey: `qte-approve-${document.id}-${Date.now()}`,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        throw new Error(json.error || 'Could not create approval link.');
+      }
+
+      if (json.approvalUrl && navigator?.clipboard) {
+        await navigator.clipboard.writeText(json.approvalUrl).catch(() => {});
+      }
+
+      toast({
+        title:
+          json.emailStatus === 'sent'
+            ? 'Approval Link Sent & Copied!'
+            : json.emailStatus === 'failed'
+              ? 'Approval Link Created (Email Failed)'
+              : 'Approval Link Copied!',
+        description:
+          json.emailStatus === 'sent'
+            ? `Secure approval link emailed to ${document.client.email} and copied to clipboard.`
+            : json.emailStatus === 'failed'
+              ? `Link copied to clipboard, but email failed: ${json.emailError}`
+              : 'Secure approval link copied to clipboard (add client email to send automatically).',
+        variant: json.emailStatus === 'failed' ? 'destructive' : 'default',
+      });
+    } catch (err: any) {
+      toast({
+        title: 'Approval Request Failed',
+        description: err?.message || 'Could not create approval request.',
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSendingApproval(false);
     }
   };
 
@@ -622,6 +682,10 @@ export default function CreateQuotePage() {
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handlePrint}>
               <Printer className="mr-2 h-4 w-4" /> Print Preview
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={handleSendForApproval} disabled={isSendingApproval || document.status === 'converted'}>
+              {isSendingApproval ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : (<ShieldCheck className="mr-2 h-4 w-4 text-emerald-600" />)}
+              Send for Approval
             </DropdownMenuItem>
             <DropdownMenuItem onClick={handleEmail} disabled={isSendingEmail}>
               {isSendingEmail ? (<Loader2 className="mr-2 h-4 w-4 animate-spin" />) : (<Mail className="mr-2 h-4 w-4" />)}

@@ -151,5 +151,15 @@ service cloud.firestore {
       allow create: if isSignedIn();
       allow read, update, delete: if false;
     }
+
+    // --- Secure Approval Requests & Immutable Approval Audit Logs (Server / Admin SDK only) ---
+    // Never exposed directly to browser clients; all access goes through validated server API routes.
+    match /approval_requests/{tokenHash} {
+      allow read, write: if false;
+    }
+
+    match /approval_audit_logs/{logId} {
+      allow read, write: if false;
+    }
   }
 }

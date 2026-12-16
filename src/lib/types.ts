@@ -29,7 +29,84 @@ export interface UserProfile {
   [key: string]: any;
 }
 
-export type DocumentStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'accepted' | 'rejected' | 'expired' | 'active' | 'cancelled' | 'unpaid' | 'partially-paid' | 'converted';
+export type DocumentStatus = 'draft' | 'sent' | 'viewed' | 'paid' | 'overdue' | 'accepted' | 'rejected' | 'revision_requested' | 'expired' | 'active' | 'cancelled' | 'unpaid' | 'partially-paid' | 'converted';
+
+export type ApprovalStatus =
+  | 'pending'
+  | 'viewed'
+  | 'approved'
+  | 'rejected'
+  | 'revision_requested'
+  | 'expired'
+  | 'revoked'
+  | 'superseded';
+
+export interface ApprovalRequestRecord {
+  tokenHash: string;
+  documentType: 'estimate' | 'quote';
+  documentId: string;
+  documentNumber: string;
+  companyId: string;
+  documentVersion: number;
+  contentHash: string;
+  clientEmail: string;
+  clientName: string;
+  businessName: string;
+  currency: string;
+  grandTotal: number;
+  status: ApprovalStatus;
+  revoked: boolean;
+  revokedAt?: any;
+  revokedBy?: { uid: string; name?: string | null; email?: string | null };
+  emailStatus?: 'pending' | 'sent' | 'failed';
+  emailError?: string | null;
+  idempotencyKey?: string;
+  createdBy: { uid: string; name?: string | null; email?: string | null };
+  createdAt: any;
+  expiresAt: any;
+  viewedAt?: any;
+  respondedAt?: any;
+  respondedBy?: { name?: string | null; email?: string | null };
+  responseComment?: string | null;
+}
+
+export interface PublicApprovalDocument {
+  id: string;
+  documentType: 'estimate' | 'quote';
+  estimateNumber: string;
+  estimateDate: string | null;
+  validUntilDate: string | null;
+  status: DocumentStatus;
+  projectTitle: string;
+  referenceNumber: string;
+  termsAndConditions: string;
+  currency: string;
+  language: string;
+  template: string;
+  accentColor?: string;
+  backgroundColor?: string;
+  textColor?: string;
+  business: {
+    name: string;
+    address: string;
+    phone: string;
+    email: string;
+    website: string;
+    licenseNumber: string;
+    logoUrl?: string;
+    taxId?: string;
+  };
+  client: {
+    name: string;
+    companyName?: string;
+    address: string;
+    phone: string;
+    email: string;
+    taxId?: string;
+  };
+  lineItems: LineItem[];
+  summary: EstimateSummary;
+}
 
 export type InvoiceCategory =
   | "General Services"
