@@ -875,12 +875,19 @@ export default function CreateEstimatePage() {
           </>
         }
       />
-      <div className="container mx-auto p-4 md:px-8 pt-6">
+      <div className="builder-canvas">
+      <div className="container mx-auto px-3 sm:px-5 md:px-8 py-6">
 
-        <div className="flex flex-col lg:flex-row lg:items-start gap-6 lg:gap-4">
-          <div className={isSidebarOpen ? 'w-full lg:w-[35%] transition-all duration-300' : 'w-full lg:w-1/2 transition-all duration-300'}>
-            <div className="space-y-6">
-              <h2 className="text-lg md:text-xl font-semibold tracking-tight mb-4">Fill in Details</h2>
+        <div className="flex flex-col lg:flex-row lg:items-start gap-6">
+          <div className={isSidebarOpen ? 'builder-form-column w-full lg:w-[35%] transition-all duration-300' : 'builder-form-column w-full lg:w-1/2 transition-all duration-300'}>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-primary" />
+                  <h2 className="text-sm font-bold tracking-tight text-foreground">Estimate Editor</h2>
+                </div>
+                <span className="text-[11px] text-muted-foreground">Fill in details below</span>
+              </div>
               <DocumentForm
                 document={document!}
                 setDocument={setDocument as React.Dispatch<React.SetStateAction<Estimate | Quote>>}
@@ -896,9 +903,17 @@ export default function CreateEstimatePage() {
             </div>
           </div>
           <div className={isSidebarOpen ? 'w-full lg:w-[35%] transition-all duration-300' : 'w-full lg:w-1/2 transition-all duration-300'}>
-            <div className="lg:sticky lg:top-24 space-y-4">
-              <div>
-                <h2 className="text-lg md:text-xl font-semibold tracking-tight mb-4">Live Preview</h2>
+            <div className="lg:sticky lg:top-20 space-y-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  <h2 className="text-sm font-bold tracking-tight text-foreground">Live Preview</h2>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-card border border-border text-muted-foreground">
+                  Auto-synced
+                </span>
+              </div>
+              <div className="builder-preview-frame">
                 <ClientDocumentPreview document={processedDocument} accentColor={accentColor} backgroundColor={backgroundColor} textColor={textColor} plan={userProfile?.plan || 'free'} />
               </div>
             </div>
@@ -940,6 +955,7 @@ export default function CreateEstimatePage() {
             )}
           </AnimatePresence>
         </div>
+      </div>
       </div>
       {processedDocument && <PrintableDocument doc={processedDocument} accentColor={accentColor} />}
     </>
