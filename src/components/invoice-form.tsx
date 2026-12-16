@@ -43,6 +43,7 @@ import { collection, query } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { CurrencyCombobox } from '@/components/ui/currency-combobox';
 import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
+import { SmartClientSelector } from '@/components/smart-client-selector';
 import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
 
 interface InvoiceFormProps {
@@ -733,70 +734,52 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 </div>
               </div>
 
-              {clientMode === 'existing' && (
-                <div className="space-y-2 p-3 rounded-lg border bg-muted/30">
-                  <Label className="text-xs font-medium">Select Existing Client (Auto-fills details & links to profile)</Label>
-                  <Popover open={isClientPopoverOpen} onOpenChange={setIsClientPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        role="combobox"
-                        aria-expanded={isClientPopoverOpen}
-                        className="w-full justify-between h-9 text-xs font-normal bg-background"
-                      >
-                        <span className="truncate">
-                          {selectedExistingClient
-                            ? `${selectedExistingClient.name}${selectedExistingClient.companyName ? ` — ${selectedExistingClient.companyName}` : ''}`
-                            : invoice.client.clientId && invoice.client.name
-                              ? `${invoice.client.name}${invoice.client.companyName ? ` — ${invoice.client.companyName}` : ''}`
-                              : "Search & select a saved client..."}
-                        </span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-[--radix-popover-trigger-width] p-0" align="start">
-                      <Command>
-                        <CommandInput placeholder="Search client by name or company..." className="h-9 text-xs" />
-                        <CommandList>
-                          <CommandEmpty>No saved clients found. Switch to &quot;New Client&quot; or add one from Dashboard.</CommandEmpty>
-                          <CommandGroup>
-                            {clients?.map((c) => (
-                              <CommandItem
-                                key={c.id}
-                                value={`${c.name} ${c.companyName || ''} ${c.email || ''}`}
-                                onSelect={() => handleSelectExistingClient(c)}
-                                className="text-xs"
-                              >
-                                <Check
-                                  className={cn(
-                                    "mr-2 h-4 w-4 shrink-0",
-                                    invoice.client.clientId === c.id ? "opacity-100" : "opacity-0"
-                                  )}
-                                />
-                                <div className="flex flex-col min-w-0">
-                                  <span className="font-medium truncate">{c.name}</span>
-                                  {(c.companyName || c.email) && (
-                                    <span className="text-[11px] text-muted-foreground truncate">
-                                      {[c.companyName, c.email].filter(Boolean).join(' • ')}
-                                    </span>
-                                  )}
-                                </div>
-                              </CommandItem>
-                            ))}
-                          </CommandGroup>
-                        </CommandList>
-                      </Command>
-                    </PopoverContent>
-                  </Popover>
-                  {selectedExistingClient && (
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400">
-                      Linked to <strong>{selectedExistingClient.name}</strong>
-                      {selectedExistingClient.companyName ? ` (${selectedExistingClient.companyName})` : ''} — will appear in Recent Invoices &amp; Client Profile.
-                    </p>
-                  )}
-                </div>
-              )}
+              <SmartClientSelector
+                clients={clients}
+                clientMode={clientMode}
+                currentClient={invoice.client}
+                onSelectExistingClient={(c) => {
+                  setInvoice((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          client: {
+                            ...prev.client,
+                            clientId: c.id,
+                            name: c.name,
+                            companyName: c.companyName || '',
+                            address: c.address || '',
+                            shippingAddress: c.shippingAddress || '',
+                            phone: c.phone || '',
+                            email: c.email || '',
+                            taxId: c.taxId || '',
+                          },
+                        }
+                      : null
+                  );
+                  setClientMode('existing');
+                }}
+                onClearSelectedClient={() => {
+                  setInvoice((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          client: {
+                            ...prev.client,
+                            clientId: '',
+                            name: '',
+                            companyName: '',
+                            address: '',
+                            shippingAddress: '',
+                            phone: '',
+                            email: '',
+                            taxId: '',
+                          },
+                        }
+                      : null
+                  );
+                }}
+              />
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-2">
