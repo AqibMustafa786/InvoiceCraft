@@ -1049,45 +1049,103 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                   </div>
                 </div>
 
-                <div className="hidden md:grid md:grid-cols-[1.5fr_4fr_1fr_1.5fr_1.5fr_auto] gap-x-4 text-xs font-medium text-muted-foreground items-center">
-                  <Label>Item</Label>
-                  <Label>Description</Label>
-                  <Label>Qty</Label>
-                  <Label>Unit Price</Label>
-                  <Label className="text-right">Subtotal</Label>
-                  <span></span>
-                </div>
-                {document.lineItems.map((item, index) => (
-                  <div key={item.id} className="grid grid-cols-1 md:grid-cols-[1.5fr_4fr_1fr_1.5fr_1.5fr_auto] gap-x-4 gap-y-2 items-start border-b pb-3">
-                    <div className="space-y-2">
-                      <Label htmlFor={`itemName-${index}`} className="text-xs md:hidden">Item</Label>
-                      <Textarea id={`itemName-${index}`} placeholder="Item" value={item.name} onChange={(e) => handleItemChange(index, 'name', e.target.value)} className="text-xs min-h-9" rows={1} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor={`itemDescription-${index}`} className="text-xs md:hidden">Description</Label>
-                      <Textarea id={`itemDescription-${index}`} placeholder="Additional details" value={item.description || ''} onChange={(e) => handleItemChange(index, 'description', e.target.value)} className="text-xs min-h-9" rows={1} />
-                    </div>
-                    <div className="grid grid-cols-2 md:contents gap-3">
-                      <div className="space-y-2">
-                        <Label htmlFor={`itemQuantity-${index}`} className="text-xs md:hidden">Qty</Label>
-                        <Input id={`itemQuantity-${index}`} type="number" value={item.quantity} onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)} className="w-full h-9 text-xs" />
+                <div className="space-y-3">
+                  {document.lineItems.map((item, index) => (
+                    <div
+                      key={item.id}
+                      className="rounded-xl border border-border/70 bg-background/70 p-3.5 space-y-3 transition-colors hover:border-primary/35"
+                    >
+                      {/* Row 1: Full-width Item Name + Remove */}
+                      <div className="flex items-start gap-2">
+                        <div className="flex-1 space-y-1">
+                          <Label htmlFor={`itemName-${index}`} className="text-[11px] font-medium text-muted-foreground">
+                            Item #{index + 1} Name
+                          </Label>
+                          <Input
+                            id={`itemName-${index}`}
+                            placeholder="Service or product name (e.g., Website Development)"
+                            value={item.name}
+                            onChange={(e) => handleItemChange(index, 'name', e.target.value)}
+                            className="w-full h-9 text-xs font-medium"
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => removeItem(index)}
+                          title="Remove item"
+                          className="h-8 w-8 mt-5 shrink-0 text-muted-foreground hover:text-destructive"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
                       </div>
-                      <div className="space-y-2">
-                        <Label htmlFor={`itemRate-${index}`} className="text-xs md:hidden">Unit Price</Label>
-                        <Input id={`itemRate-${index}`} type="number" value={document.lineItems[index].unitPrice || 0} onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)} className="w-full h-9 text-xs" />
-                      </div>
-                    </div>
 
-                    <div className="flex items-center h-9 justify-end">
-                      <p className="font-medium tabular-nums text-sm">{currencySymbol}{(item.quantity * (item.unitPrice || 0)).toFixed(2)}</p>
+                      {/* Row 2: Full-width Description */}
+                      <div className="space-y-1">
+                        <Label htmlFor={`itemDescription-${index}`} className="text-[11px] font-medium text-muted-foreground">
+                          Description (Optional)
+                        </Label>
+                        <Textarea
+                          id={`itemDescription-${index}`}
+                          placeholder="Add scope details, deliverables, or notes..."
+                          value={item.description || ''}
+                          onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                          className="w-full text-xs min-h-[54px] resize-y"
+                          rows={2}
+                        />
+                      </div>
+
+                      {/* Row 3: Qty, Unit Price, Taxable, Subtotal */}
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 items-end pt-1">
+                        <div className="space-y-1">
+                          <Label htmlFor={`itemQuantity-${index}`} className="text-[11px] font-medium text-muted-foreground">
+                            Qty
+                          </Label>
+                          <Input
+                            id={`itemQuantity-${index}`}
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={item.quantity}
+                            onChange={(e) => handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)}
+                            className="w-full h-9 text-xs"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor={`itemRate-${index}`} className="text-[11px] font-medium text-muted-foreground">
+                            Unit Price ({currencySymbol})
+                          </Label>
+                          <Input
+                            id={`itemRate-${index}`}
+                            type="number"
+                            min="0"
+                            step="any"
+                            value={document.lineItems[index].unitPrice || 0}
+                            onChange={(e) => handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)}
+                            className="w-full h-9 text-xs"
+                          />
+                        </div>
+                        <div className="flex items-center gap-2 h-9">
+                          <Checkbox
+                            id={`itemTaxable-${index}`}
+                            checked={item.taxable !== false}
+                            onCheckedChange={(checked) => handleItemChange(index, 'taxable', Boolean(checked))}
+                          />
+                          <Label htmlFor={`itemTaxable-${index}`} className="text-xs cursor-pointer text-muted-foreground">
+                            Taxable
+                          </Label>
+                        </div>
+                        <div className="flex flex-col items-end justify-center h-9">
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Subtotal</span>
+                          <p className="font-semibold tabular-nums text-sm">
+                            {currencySymbol}{(item.quantity * (item.unitPrice || 0)).toFixed(2)}
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex items-center h-9 justify-end">
-                      <Button variant="ghost" size="icon" onClick={() => removeItem(index)} className="h-8 w-8">
-                        <Trash2 className="h-4 w-4 text-destructive" />
-                      </Button>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
                 <div className="flex flex-wrap items-end gap-2 pt-3 border-t">
                   <Button variant="outline" size="sm" onClick={addItem} className="text-xs"><Plus className="mr-2 h-3 w-3" /> Add Item</Button>
                   <div className="flex items-end gap-2">
