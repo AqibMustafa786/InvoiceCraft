@@ -30,6 +30,7 @@ import { checkUsageLimit } from '@/lib/limits';
 import { useUserAuth } from '@/context/auth-provider';
 import { getCollectionPath } from '@/lib/data-helper';
 import { BuilderHeader } from '@/components/builder-header';
+import { RevisionHistoryPanel } from '@/components/revision-history-panel';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 import { calculateDocumentSummary } from '@/lib/document-pricing';
 import { convertSourceDocumentToInvoice } from '@/lib/document-conversion';
@@ -719,6 +720,12 @@ export default function CreateQuotePage() {
                 </div>
                 <span className="text-[11px] text-muted-foreground">Fill in details below</span>
               </div>
+              <RevisionHistoryPanel
+                documentType="quote"
+                documentId={draftId || document?.id}
+                companyId={companyId}
+                onResendApproval={handleSendForApproval}
+              />
               <DocumentForm
                 document={document}
                 setDocument={setDocument as React.Dispatch<React.SetStateAction<Estimate | Quote>>}

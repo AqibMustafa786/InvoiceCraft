@@ -205,8 +205,8 @@ export async function POST(req: NextRequest) {
       timestamp: nowTs,
     });
 
-    // Update source document status to 'sent' (only if currently draft) without touching financial metadata
-    if (docData.status === 'draft') {
+    // Update source document status to 'sent' (if draft or revision_requested) without touching financial/signature metadata
+    if (docData.status === 'draft' || docData.status === 'revision_requested') {
       batch.set(
         docRef,
         {

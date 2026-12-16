@@ -166,5 +166,10 @@ service cloud.firestore {
     match /document_signatures/{signatureId} {
       allow read, write: if false;
     }
+
+    // --- Immutable Client Revision Request Records (Server / Admin SDK only) ---
+    match /document_revisions/{revisionId} {
+      allow read, write: if false;
+    }
   }
 }

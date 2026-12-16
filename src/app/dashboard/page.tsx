@@ -81,7 +81,7 @@ const initialFilters: DashboardFilters = {
     dateTo: null,
 };
 
-const STATUS_OPTIONS: DocumentStatus[] = ['draft', 'sent', 'paid', 'overdue', 'accepted', 'rejected', 'expired', 'active', 'cancelled'];
+const STATUS_OPTIONS: DocumentStatus[] = ['draft', 'sent', 'viewed', 'paid', 'overdue', 'accepted', 'rejected', 'revision_requested', 'converted', 'expired', 'active', 'cancelled'];
 
 const currencySymbols: { [key: string]: string } = {
     USD: '$',
@@ -974,9 +974,11 @@ function DashboardPageContent() {
                             editUrl = `/create-insurance?draftId=${doc.id}`;
                         }
 
-                        const isPositive = doc.status === 'paid' || doc.status === 'accepted' || doc.status === 'active';
+                        const isPositive = doc.status === 'paid' || doc.status === 'accepted' || doc.status === 'active' || doc.status === 'converted';
                         const isNegative = doc.status === 'overdue' || doc.status === 'rejected' || doc.status === 'expired' || doc.status === 'cancelled';
-                        const isPending = doc.status === 'sent' || doc.status === 'partially-paid';
+                        const isPending = doc.status === 'sent' || doc.status === 'viewed' || doc.status === 'partially-paid' || doc.status === 'revision_requested';
+                        const revCount = Number((doc as any).revisionCount) || 0;
+                        const revSummary = (doc as any).latestRevisionSummary as string | undefined;
 
                         return (
                             <MotionTableRow
@@ -990,6 +992,7 @@ function DashboardPageContent() {
                                     </Link>
                                 </TableCell>
                                 <TableCell className="py-3.5">
+                                    <div className="space-y-1">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>
                                             <button
@@ -1003,7 +1006,7 @@ function DashboardPageContent() {
                                                     isNegative ? 'bg-rose-500' :
                                                         isPending ? 'bg-amber-500' : 'bg-zinc-400'
                                                     }`} />
-                                                {doc.status}
+                                                {doc.status.replace('_', ' ')}
                                             </button>
                                         </DropdownMenuTrigger>
                                         <DropdownMenuContent align="start">
@@ -1014,11 +1017,21 @@ function DashboardPageContent() {
                                                     onClick={() => handleStatusChange(doc.id, docCollection, status)}
                                                     className="capitalize text-xs"
                                                 >
-                                                    {status}
+                                                    {status.replace('_', ' ')}
                                                 </DropdownMenuItem>
                                             ))}
                                         </DropdownMenuContent>
                                     </DropdownMenu>
+                                    {revCount > 0 && (
+                                        <Link
+                                            href={editUrl}
+                                            className="block text-[10px] text-amber-700 dark:text-amber-400 hover:underline max-w-[200px] truncate"
+                                            title={revSummary || `${revCount} revision request(s)`}
+                                        >
+                                            {revCount} revision{revCount > 1 ? 's' : ''}{revSummary ? ` · ${revSummary}` : ''}
+                                        </Link>
+                                    )}
+                                    </div>
                                 </TableCell>
                                 <TableCell className="text-xs py-3.5 font-medium text-foreground">
                                     <Link href={editUrl} className="hover:text-primary transition-colors">

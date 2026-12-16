@@ -25,7 +25,8 @@ import {
   ApprovalSignaturePad,
   type ApprovalSignatureResult,
 } from '@/components/approval-signature-pad';
-import type { PublicApprovalDocument } from '@/lib/types';
+import { RevisionRequestPanel } from '@/components/revision-request-panel';
+import type { PublicApprovalDocument, RevisionCategory } from '@/lib/types';
 
 interface ApprovalApiResponse {
   valid: boolean;
@@ -86,17 +87,12 @@ export default function PublicApprovalPage({
 
   const handleSubmitResponse = async (
     action: 'approve' | 'reject' | 'request_changes',
-    signaturePayload?: ApprovalSignatureResult
-  ) => {
-    if (action === 'request_changes' && comment.trim().length < 3) {
-      toast({
-        title: 'Comment Required',
-        description: 'Please describe the changes you would like requested.',
-        variant: 'destructive',
-      });
-      return;
+    signaturePayload?: ApprovalSignatureResult,
+    revisionPayload?: {
+      actorName: string;
+      revisionComments: Array<{ category: RevisionCategory; message: string }>;
     }
-
+  ) => {
     setIsSubmitting(true);
     try {
       const res = await fetch(
@@ -106,8 +102,13 @@ export default function PublicApprovalPage({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             action,
-            actorName: signaturePayload?.clientLegalName || actorName.trim() || undefined,
+            actorName:
+              signaturePayload?.clientLegalName ||
+              revisionPayload?.actorName ||
+              actorName.trim() ||
+              undefined,
             comment: comment.trim() || undefined,
+            revisionComments: revisionPayload?.revisionComments,
             signature: signaturePayload,
           }),
         }
@@ -566,7 +567,19 @@ export default function PublicApprovalPage({
               />
             )}
 
-            {(activeAction === 'request_changes' || activeAction === 'reject') && (
+            {activeAction === 'request_changes' && (
+              <RevisionRequestPanel
+                defaultName={actorName || doc.client.name}
+                docLabel={docLabel}
+                isSubmitting={isSubmitting}
+                onSubmitRevision={(rev) =>
+                  handleSubmitResponse('request_changes', undefined, rev)
+                }
+                onCancel={() => setActiveAction(null)}
+              />
+            )}
+
+            {activeAction === 'reject' && (
               <div className="space-y-3 pt-2 border-t border-border">
                 <div className="space-y-1.5 max-w-sm">
                   <Label htmlFor="approverName" className="text-xs">
@@ -581,33 +594,25 @@ export default function PublicApprovalPage({
                   />
                 </div>
                 <Label htmlFor="responseComment" className="text-xs">
-                  {activeAction === 'request_changes'
-                    ? 'What changes would you like? (Required)'
-                    : 'Reason for declining (Optional)'}
+                  Reason for declining (Optional)
                 </Label>
                 <Textarea
                   id="responseComment"
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
-                  placeholder={
-                    activeAction === 'request_changes'
-                      ? 'Please adjust quantity on item #2 or update timeline...'
-                      : 'Optional note for the sender...'
-                  }
+                  placeholder="Optional note for the sender..."
                   className="text-xs min-h-[80px]"
                 />
                 <div className="flex items-center gap-2">
                   <Button
                     type="button"
                     disabled={isSubmitting}
-                    variant={activeAction === 'reject' ? 'destructive' : 'default'}
-                    onClick={() => handleSubmitResponse(activeAction)}
+                    variant="destructive"
+                    onClick={() => handleSubmitResponse('reject')}
                     className="rounded-full"
                   >
                     {isSubmitting && <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />}
-                    {activeAction === 'request_changes'
-                      ? 'Send Revision Request'
-                      : `Confirm Reject ${docLabel}`}
+                    Confirm Reject {docLabel}
                   </Button>
                   <Button
                     type="button"

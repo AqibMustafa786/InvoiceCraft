@@ -322,6 +322,8 @@ export function buildApprovalResponseNotificationHtml(params: {
   action: 'approved' | 'rejected' | 'revision_requested';
   amountFormatted: string;
   comment?: string | null;
+  revisionCategories?: string[] | null;
+  revisionComments?: Array<{ category: string; message: string }> | null;
   signedAtUtc?: string | null;
   signatureMethod?: 'drawn' | 'typed' | null;
   documentVersion?: number | null;
@@ -344,19 +346,31 @@ export function buildApprovalResponseNotificationHtml(params: {
   const paragraphs = [
     `<strong>${params.clientName || 'Your client'}</strong> has responded to ${docLabel} <strong>#${params.docNumber}</strong> (${params.amountFormatted}).`,
   ];
-  if (params.comment) {
+  if (params.revisionComments && params.revisionComments.length > 0) {
+    paragraphs.push(
+      params.revisionComments
+        .map((c) => `<strong>[${c.category}]</strong> ${c.message}`)
+        .join('<br/>')
+    );
+  } else if (params.comment) {
     paragraphs.push(`<strong>Client Note:</strong> "${params.comment}"`);
   }
 
   const metaRows: Array<{ label: string; value: string }> = [
     { label: `${docLabel} Number`, value: `#${params.docNumber}` },
-    { label: 'Client Legal Name', value: params.clientName || 'Client' },
+    { label: 'Client Name', value: params.clientName || 'Client' },
     { label: 'Total Amount', value: params.amountFormatted },
     { label: 'Status', value: badgeText },
   ];
 
   if (params.documentVersion) {
     metaRows.push({ label: 'Document Version', value: `v${params.documentVersion}` });
+  }
+  if (params.revisionCategories && params.revisionCategories.length > 0) {
+    metaRows.push({
+      label: 'Revision Categories',
+      value: params.revisionCategories.join(', '),
+    });
   }
   if (params.signatureMethod) {
     metaRows.push({
@@ -375,8 +389,11 @@ export function buildApprovalResponseNotificationHtml(params: {
     greeting: `Hello <strong>${params.businessName}</strong>,`,
     bodyParagraphs: paragraphs,
     metaRows,
-    ctaLabel: 'View Signed Document in InvoiceCraft',
+    ctaLabel:
+      params.action === 'revision_requested'
+        ? `Review & Revise ${docLabel}`
+        : 'View Signed Document in InvoiceCraft',
     ctaUrl: params.dashboardUrl,
-    secondaryNote: 'All client signatures and consent timestamps are stored immutably in your InvoiceCraft workspace.',
+    secondaryNote: 'All client approvals, signatures, and revision requests are recorded immutably in your InvoiceCraft workspace.',
   });
 }

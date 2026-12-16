@@ -425,6 +425,44 @@ export interface Invoice {
 
 export type SignatureMethod = 'drawn' | 'typed';
 
+export type RevisionCategory =
+  | 'Pricing'
+  | 'Quantity'
+  | 'Description'
+  | 'Scope of Work'
+  | 'Terms & Conditions'
+  | 'Client Information'
+  | 'Other';
+
+export interface RevisionCommentItem {
+  id: string;
+  category: RevisionCategory;
+  message: string;
+}
+
+export interface RevisionRequestRecord {
+  revisionId: string;
+  documentType: 'estimate' | 'quote';
+  documentId: string;
+  documentNumber: string;
+  companyId: string;
+  approvalRequestId: string; // tokenHash
+  documentVersion: number;
+  documentContentHash: string;
+  clientName: string;
+  clientEmail?: string | null;
+  categories: RevisionCategory[];
+  revisionComments: RevisionCommentItem[];
+  summaryText: string;
+  createdAt: any;
+  createdAtUtc: string;
+  status: 'open' | 'resolved';
+  resolvedAt?: any;
+  resolvedAtUtc?: string | null;
+  resolvedBy?: { uid: string; name?: string | null; email?: string | null } | null;
+  resolutionNotes?: string | null;
+}
+
 export interface SignatureInfo {
   image?: string; // Short-lived signed URL for rendering (never raw base64 in Firestore)
   signedAt: any; // Firestore Timestamp or ISO UTC string
@@ -533,6 +571,10 @@ export interface Estimate {
     name?: string | null;
     email?: string | null;
   };
+  // Revision request summary metadata (full immutable records in document_revisions)
+  revisionCount?: number;
+  latestRevisionSummary?: string;
+  latestRevisionAt?: any;
 
   fontFamily?: string;
   fontSize?: number;

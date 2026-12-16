@@ -15,10 +15,11 @@ import {
   SIGNATURE_CONSENT_VERSION,
   SIGNATURE_CONSENT_TEXT,
 } from '@/lib/signature-service';
+import { validateRevisionPayload } from '@/lib/revision-service';
 import { formatCurrencyAmount } from '@/lib/currencies';
 import { buildApprovalResponseNotificationHtml } from '@/lib/email-templates';
 import { sendEmail } from '@/ai/flows/send-email-flow';
-import type { ApprovalRequestRecord, Estimate, Quote, SignatureRecord } from '@/lib/types';
+import type { ApprovalRequestRecord, Estimate, Quote, SignatureRecord, RevisionRequestRecord } from '@/lib/types';
 
 const SignaturePayloadSchema = z.object({
   method: z.enum(['drawn', 'typed']),
@@ -28,9 +29,15 @@ const SignaturePayloadSchema = z.object({
   typedText: z.string().max(120).optional(),
 });
 
+const RevisionCommentInputSchema = z.object({
+  category: z.string().min(1).max(60),
+  message: z.string().min(1).max(1000),
+});
+
 const RespondSchema = z.object({
   action: z.enum(['approve', 'reject', 'request_changes']),
   comment: z.string().max(2000).optional(),
+  revisionComments: z.array(RevisionCommentInputSchema).max(10).optional(),
   actorName: z.string().max(150).optional(),
   signature: SignaturePayloadSchema.optional(),
 });
@@ -70,12 +77,17 @@ export async function POST(
       );
     }
 
-    const { action, comment, actorName, signature } = parsed.data;
-    if (action === 'request_changes' && (!comment || comment.trim().length < 3)) {
-      return NextResponse.json(
-        { error: 'Please include a short note describing the requested changes.' },
-        { status: 400 }
-      );
+    const { action, comment, revisionComments, actorName, signature } = parsed.data;
+
+    let validatedRevision: ReturnType<typeof validateRevisionPayload> | null = null;
+    if (action === 'request_changes') {
+      validatedRevision = validateRevisionPayload({ revisionComments, comment });
+      if (!validatedRevision.valid) {
+        return NextResponse.json(
+          { error: validatedRevision.error, code: validatedRevision.code },
+          { status: 400 }
+        );
+      }
     }
 
     // For approvals, require and validate electronic signature + explicit consent server-side
@@ -233,7 +245,39 @@ export async function POST(
         action === 'approve' && validatedSig && validatedSig.valid
           ? validatedSig.clientLegalName
           : (actorName || approval.clientName || 'Client').trim();
-      const cleanComment = comment?.trim() || null;
+      const cleanComment =
+        action === 'request_changes' && validatedRevision && validatedRevision.valid
+          ? validatedRevision.summaryText
+          : comment?.trim() || null;
+
+      let revisionId: string | null = null;
+      if (action === 'request_changes' && validatedRevision && validatedRevision.valid) {
+        revisionId = crypto.randomUUID();
+        const revRecord: RevisionRequestRecord = {
+          revisionId,
+          documentType: approval.documentType,
+          documentId: approval.documentId,
+          documentNumber: approval.documentNumber,
+          companyId: approval.companyId,
+          approvalRequestId: tokenHash,
+          documentVersion: approval.documentVersion,
+          documentContentHash: approval.contentHash,
+          clientName: responderName,
+          clientEmail: approval.clientEmail || null,
+          categories: validatedRevision.categories,
+          revisionComments: validatedRevision.revisionComments,
+          summaryText: validatedRevision.summaryText,
+          createdAt: nowTs,
+          createdAtUtc: nowIsoUtc,
+          status: 'open',
+          resolvedAt: null,
+          resolvedAtUtc: null,
+          resolvedBy: null,
+          resolutionNotes: null,
+        };
+        const revRef = db.collection('document_revisions').doc(revisionId);
+        tx.set(revRef, revRecord);
+      }
 
       const approvalUpdate: Record<string, any> = {
         status: nextApprovalStatus,
@@ -243,6 +287,7 @@ export async function POST(
           email: approval.clientEmail || null,
         },
         responseComment: cleanComment,
+        ...(revisionId ? { revisionId } : {}),
       };
 
       const existingAudit = Array.isArray(docData?.auditLog)
@@ -254,6 +299,13 @@ export async function POST(
       const docPatch: Record<string, any> = {
         status: nextDocStatus,
         updatedAt: nowTs,
+        ...(revisionId && validatedRevision && validatedRevision.valid
+          ? {
+              revisionCount: (Number(docData?.revisionCount) || 0) + 1,
+              latestRevisionSummary: validatedRevision.summaryText,
+              latestRevisionAt: nowTs,
+            }
+          : {}),
       };
 
       let signatureRecord: SignatureRecord | null = null;
@@ -336,6 +388,9 @@ export async function POST(
         event: auditEvent,
         tokenHash,
         signatureId: signatureId || null,
+        revisionId: revisionId || null,
+        revisionCategories:
+          validatedRevision && validatedRevision.valid ? validatedRevision.categories : null,
         signatureMethod: validatedSig && validatedSig.valid ? validatedSig.method : null,
         consentVersion: action === 'approve' ? SIGNATURE_CONSENT_VERSION : null,
         companyId: approval.companyId,
@@ -361,6 +416,11 @@ export async function POST(
         cleanComment,
         signedAtUtc: nowIsoUtc,
         signatureId,
+        revisionId,
+        revisionCategories:
+          validatedRevision && validatedRevision.valid ? validatedRevision.categories : null,
+        revisionComments:
+          validatedRevision && validatedRevision.valid ? validatedRevision.revisionComments : null,
         signatureMethod: validatedSig && validatedSig.valid ? validatedSig.method : null,
       };
     });
@@ -390,10 +450,15 @@ export async function POST(
           action: nextApprovalStatus,
           amountFormatted,
           comment: txResult.cleanComment,
+          revisionCategories: txResult.revisionCategories,
+          revisionComments: txResult.revisionComments,
           signedAtUtc: action === 'approve' ? txResult.signedAtUtc : null,
           signatureMethod: txResult.signatureMethod,
           documentVersion: txResult.approval.documentVersion,
-          dashboardUrl: `${APP_BASE_URL}/dashboard?tab=${tab}`,
+          dashboardUrl:
+            action === 'request_changes'
+              ? `${APP_BASE_URL}/create-${txResult.approval.documentType}?draftId=${txResult.approval.documentId}`
+              : `${APP_BASE_URL}/dashboard?tab=${tab}`,
         });
 
         await sendEmail({
@@ -416,6 +481,7 @@ export async function POST(
         status: nextApprovalStatus,
         documentStatus: nextDocStatus,
         signatureId: txResult.signatureId,
+        revisionId: txResult.revisionId,
         signedAtUtc: action === 'approve' ? txResult.signedAtUtc : null,
         notificationSent,
       },
