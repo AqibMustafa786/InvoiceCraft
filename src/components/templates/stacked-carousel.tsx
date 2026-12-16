@@ -27,32 +27,29 @@ export function TemplateShowcase() {
         zIndex: 30,
         x: 0,
         y: 0,
-        scale: 1.1, // Made central card slightly larger
+        scale: 1.08,
         rotate: 0,
         opacity: 1,
-        filter: 'blur(0px)',
       };
     } else if (index === (activeIndex - 1 + items.length) % items.length) {
       // Left position
       return {
         zIndex: 20,
-        x: -140, // More separation
-        y: 40,
+        x: -135,
+        y: 36,
         scale: 0.85,
-        rotate: -15,
-        opacity: 0.8,
-        filter: 'blur(1px)', // Slight focus pull to center
+        rotate: -12,
+        opacity: 0.72,
       };
     } else {
       // Right position
       return {
         zIndex: 20,
-        x: 140, // More separation
-        y: 40,
+        x: 135,
+        y: 36,
         scale: 0.85,
-        rotate: 15,
-        opacity: 0.8,
-        filter: 'blur(1px)',
+        rotate: 12,
+        opacity: 0.72,
       };
     }
   };
@@ -84,8 +81,9 @@ export function TemplateShowcase() {
                 src={template.thumbnailUrl}
                 alt={template.name}
                 fill
+                sizes="(max-width: 768px) 280px, 320px"
+                quality={75}
                 className="object-cover object-top"
-                priority={isCenter}
               />
               {/* Overlay Gradient */}
               <div className={cn(

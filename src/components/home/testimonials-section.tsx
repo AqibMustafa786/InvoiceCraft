@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'framer-motion';
 import { Star, MapPin, Quote } from 'lucide-react';
 import Image from 'next/image';
 
@@ -64,33 +63,23 @@ export function TestimonialsSection() {
 
             <div className="container px-4 mx-auto md:px-6 relative z-10">
                 <div className="text-center max-w-3xl mx-auto mb-16">
-                    <motion.div
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.5 }}
-                    >
+                    <div>
                         <h2 className="text-4xl md:text-5xl font-bold font-headline mb-6">
                             Trusted by <span className="text-primary">American Businesses</span>
                         </h2>
                         <p className="text-xl text-muted-foreground leading-relaxed">
                             Join thousands of freelancers, contractors, and agencies across the US who trust InvoiceCraft to look professional and get paid faster.
                         </p>
-                    </motion.div>
+                    </div>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {TESTIMONIALS.map((testimonial, index) => (
-                        <motion.div
+                        <div
                             key={index}
-                            initial={{ opacity: 0, y: 20 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ delay: index * 0.1, duration: 0.5 }}
-                            whileHover={{ y: -5 }}
-                            className="h-full"
+                            className="h-full hover:-translate-y-1 transition-transform duration-200"
                         >
-                            <div className="h-full bg-card border border-border/50 rounded-2xl p-8 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-all duration-300 relative group flex flex-col">
+                            <div className="h-full bg-card border border-border/60 rounded-2xl p-8 shadow-sm hover:shadow-xl hover:shadow-primary/5 transition-shadow duration-200 relative group flex flex-col">
                                 <Quote className="absolute top-6 right-6 h-8 w-8 text-primary/10 group-hover:text-primary/20 transition-colors" />
 
                                 <div className="flex gap-1 mb-6 text-yellow-500">
@@ -100,15 +89,16 @@ export function TestimonialsSection() {
                                 </div>
 
                                 <p className="text-muted-foreground leading-relaxed mb-8 relative z-10 flex-grow">
-                                    "{testimonial.content}"
+                                    &ldquo;{testimonial.content}&rdquo;
                                 </p>
 
                                 <div className="flex items-center gap-4 mt-auto pt-6 border-t border-border/40">
-                                    <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-primary/10">
+                                    <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-primary/10 shrink-0">
                                         <Image
                                             src={testimonial.avatar || `https://ui-avatars.com/api/?name=${testimonial.author}`}
                                             alt={testimonial.author}
                                             fill
+                                            sizes="48px"
                                             className="object-cover"
                                         />
                                     </div>
@@ -122,7 +112,7 @@ export function TestimonialsSection() {
                                     </div>
                                 </div>
                             </div>
-                        </motion.div>
+                        </div>
                     ))}
                 </div>
 
@@ -137,7 +127,7 @@ export function TestimonialsSection() {
                                 "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?q=80&w=100&h=100&auto=format&fit=crop"
                             ].map((url, i) => (
                                 <div key={i} className="w-10 h-10 rounded-full border-2 border-background bg-muted overflow-hidden relative">
-                                    <Image src={url} alt="User" fill className="object-cover" />
+                                    <Image src={url} alt="User" fill sizes="40px" className="object-cover" />
                                 </div>
                             ))}
                             <div className="w-10 h-10 rounded-full border-2 border-background bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold z-10">
