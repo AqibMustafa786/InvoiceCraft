@@ -305,45 +305,36 @@ export function BuilderHeader({
                 <MoreVertical className="h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56 rounded-xl">
+            <DropdownMenuContent
+              align="end"
+              className="w-52 rounded-xl p-1.5 [&_[role=menuitem]]:text-xs [&_[role=menuitem]]:py-1.5 [&_[role=menuitem]]:rounded-lg [&_[role=menuitem]_svg]:h-3.5 [&_[role=menuitem]_svg]:w-3.5"
+            >
               {/* Mobile Quick Actions (hidden on desktop where they are in the top bar) */}
               <div className="md:hidden">
-                <DropdownMenuLabel className="text-[11px] font-semibold text-muted-foreground">
+                <DropdownMenuLabel className="text-[10px] uppercase tracking-wider font-semibold text-muted-foreground px-2 py-1">
                   Quick Actions
                 </DropdownMenuLabel>
-                <DropdownMenuItem onClick={onSaveDraft} disabled={isBusy} className="text-xs cursor-pointer">
+                <DropdownMenuItem onClick={onSaveDraft} disabled={isBusy} className="cursor-pointer">
                   {isSavingDraft ? (
-                    <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin text-primary" />
+                    <Loader2 className="mr-2 animate-spin text-primary" />
                   ) : (
-                    <Save className="mr-2 h-3.5 w-3.5" />
+                    <Save className="mr-2" />
                   )}
                   {isSavingDraft ? 'Saving Draft...' : 'Save Draft'}
                 </DropdownMenuItem>
-                {(onToggleTemplates || onSelectTemplateCategory) && (
-                  <DropdownMenuItem
-                    onClick={() => {
-                      if (onToggleTemplates) onToggleTemplates();
-                      else if (onSelectTemplateCategory) onSelectTemplateCategory(selectedTemplateCategory);
-                    }}
-                    className="text-xs cursor-pointer"
-                  >
-                    <Brush className="mr-2 h-3.5 w-3.5" />
-                    Browse Templates
-                  </DropdownMenuItem>
-                )}
                 {convertedInvoiceId ? (
-                  <DropdownMenuItem asChild className="text-xs cursor-pointer text-emerald-600 dark:text-emerald-400">
+                  <DropdownMenuItem asChild className="cursor-pointer text-emerald-600 dark:text-emerald-400">
                     <Link href={`/create-invoice?draftId=${convertedInvoiceId}`}>
-                      <ExternalLink className="mr-2 h-3.5 w-3.5" />
+                      <ExternalLink className="mr-2" />
                       View Linked Invoice
                     </Link>
                   </DropdownMenuItem>
                 ) : onConvertToInvoice ? (
-                  <DropdownMenuItem onClick={onConvertToInvoice} disabled={isBusy} className="text-xs cursor-pointer">
+                  <DropdownMenuItem onClick={onConvertToInvoice} disabled={isBusy} className="cursor-pointer">
                     {isConverting ? (
-                      <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin text-primary" />
+                      <Loader2 className="mr-2 animate-spin text-primary" />
                     ) : (
-                      <ArrowRightLeft className="mr-2 h-3.5 w-3.5 text-primary" />
+                      <ArrowRightLeft className="mr-2 text-primary" />
                     )}
                     {isConverting ? 'Converting...' : 'Convert to Invoice'}
                   </DropdownMenuItem>
