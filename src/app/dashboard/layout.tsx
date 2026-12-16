@@ -224,10 +224,10 @@ export default function DashboardLayout({
 
           {/* Mobile & Tablet Slide-Over Drawer */}
           <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-            <SheetContent side="left" className="p-0 z-[60] bg-white dark:bg-zinc-950 border-r border-border shadow-2xl w-[260px]">
+            <SheetContent side="left" className="p-0 z-[60] bg-background border-r border-border shadow-2xl w-[285px] rounded-r-3xl overflow-hidden">
               <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
               <SheetDescription className="sr-only">Navigate between dashboard sections</SheetDescription>
-              <div className="h-full w-full bg-white dark:bg-zinc-950">
+              <div className="h-full w-full bg-background">
                 <Suspense fallback={null}>
                   <SidebarNav isSidebarOpen={true} onNavigate={() => setIsMobileMenuOpen(false)} />
                 </Suspense>
