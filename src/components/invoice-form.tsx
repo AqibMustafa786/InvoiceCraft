@@ -1094,19 +1094,33 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                     key={item.id}
                     className="rounded-xl border border-border/70 bg-background/70 p-3.5 space-y-3 transition-colors hover:border-primary/35"
                   >
-                    {/* Row 1: Full-width Item Name + Remove */}
+                    {/* Row 1: Item Name & Description side-by-side in 1 row + Remove */}
                     <div className="flex items-start gap-2">
-                      <div className="flex-1 space-y-1">
-                        <Label htmlFor={`itemName-${index}`} className="text-[11px] font-medium text-muted-foreground">
-                          Item #{index + 1} Name
-                        </Label>
-                        <Input
-                          id={`itemName-${index}`}
-                          placeholder="Service or product name (e.g., Website Development)"
-                          value={item.name}
-                          onChange={(e) => handleItemChange(index, 'name', e.target.value)}
-                          className="w-full h-9 text-xs font-medium"
-                        />
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <Label htmlFor={`itemName-${index}`} className="text-[11px] font-medium text-muted-foreground">
+                            Item #{index + 1} Name
+                          </Label>
+                          <Input
+                            id={`itemName-${index}`}
+                            placeholder="Service or product name"
+                            value={item.name}
+                            onChange={(e) => handleItemChange(index, 'name', e.target.value)}
+                            className="w-full h-9 text-xs font-medium"
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <Label htmlFor={`itemDescription-${index}`} className="text-[11px] font-medium text-muted-foreground">
+                            Description (Optional)
+                          </Label>
+                          <Input
+                            id={`itemDescription-${index}`}
+                            placeholder="Scope details or notes..."
+                            value={item.description || ''}
+                            onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                            className="w-full h-9 text-xs"
+                          />
+                        </div>
                       </div>
                       <Button
                         type="button"
@@ -1118,21 +1132,6 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
-                    </div>
-
-                    {/* Row 2: Full-width Description */}
-                    <div className="space-y-1">
-                      <Label htmlFor={`itemDescription-${index}`} className="text-[11px] font-medium text-muted-foreground">
-                        Description (Optional)
-                      </Label>
-                      <Textarea
-                        id={`itemDescription-${index}`}
-                        placeholder="Add scope details, deliverables, or notes..."
-                        value={item.description || ''}
-                        onChange={(e) => handleItemChange(index, 'description', e.target.value)}
-                        className="w-full text-xs min-h-[54px] resize-y"
-                        rows={2}
-                      />
                     </div>
 
                     {/* Row 3: Qty, Unit Price, Taxable, Subtotal */}
