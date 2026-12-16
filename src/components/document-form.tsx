@@ -56,6 +56,9 @@ import { cn } from '@/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { PlusCircle, Wallet, Settings2 } from 'lucide-react';
+import { CurrencyCombobox } from '@/components/ui/currency-combobox';
+import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
+import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
 
 interface DocumentFormProps {
   document: Estimate | Quote;
@@ -83,18 +86,7 @@ const fonts = [
   { value: 'system-ui', label: 'System Default' },
 ];
 
-const languages = [
-  { value: 'en', label: 'English' },
-  { value: 'ur', label: 'Urdu' },
-  { value: 'es', label: 'Spanish' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'it', label: 'Italian' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'nl', label: 'Dutch' },
-  { value: 'ru', label: 'Russian' },
-  { value: 'zh', label: 'Chinese' },
-];
+const languages = GLOBAL_LANGUAGES;
 
 const currencies = [
   { value: 'USD', label: 'USD ($)' },
@@ -490,7 +482,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
     setSelectedPreset(''); // Clear selection
   };
 
-  const currencySymbol = currencies.find(c => c.value === document.currency)?.label.split(' ')[1] || '$';
+  const currencySymbol = getCurrencySymbol(document.currency);
   const isSigned = !!document.clientSignature;
 
   const docName = documentType === 'quote' ? 'Quote' : 'Estimate';
@@ -865,6 +857,13 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                     </div>
                   </div>
                 </div>
+                <div className="space-y-2">
+                  <Label htmlFor="clientTaxId" className="text-xs">Client Tax ID / VAT / TRN / GSTIN (Optional)</Label>
+                  <div className="relative flex items-center">
+                    <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                    <Input id="clientTaxId" name="taxId" value={document.client.taxId || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" placeholder="e.g. VAT-123456, TRN, EIN, NTN" />
+                  </div>
+                </div>
               </CardContent>
             </CollapsibleContent>
           </Card>
@@ -924,15 +923,8 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="currency" className="text-xs">Currency</Label>
-                  <Select value={document.currency} onValueChange={handleCurrencyChange}>
-                    <SelectTrigger id="currency" className="h-9 text-xs">
-                      <SelectValue placeholder="Select currency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {currencies.map((c, index) => <SelectItem key={`${c.value}-${index}`} value={c.value}>{c.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="currency" className="text-xs">Currency (100+ ISO)</Label>
+                  <CurrencyCombobox id="currency" value={document.currency} onChange={handleCurrencyChange} className="h-9 text-xs" />
                 </div>
               </CardContent>
             </CollapsibleContent>
@@ -1186,23 +1178,13 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
             </CollapsibleTrigger>
             <CollapsibleContent>
               <CardContent className="space-y-3">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div className="space-y-2">
-                    <Label htmlFor="tax" className="text-xs">Tax (%)</Label>
-                    <Input id="tax" name="summary.taxPercentage" type="number" value={document.summary.taxPercentage} onChange={handleNumberChange} className="h-9 text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="discount" className="text-xs">Discount (Fixed Amount)</Label>
-                    <Input id="discount" name="summary.discount" type="number" value={document.summary.discount} onChange={handleNumberChange} className="h-9 text-xs" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="shippingCost" className="text-xs">Shipping Cost</Label>
-                    <div className="relative flex items-center">
-                      <Truck className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                      <Input id="shippingCost" name="summary.shippingCost" type="number" value={document.summary.shippingCost} onChange={handleNumberChange} className="pl-9 h-9 text-xs" />
-                    </div>
-                  </div>
-                </div>
+                <GlobalTaxDiscountPanel
+                  summary={document.summary}
+                  currencySymbol={currencySymbol}
+                  onChange={(nextSummary) =>
+                    setDocument((prev) => ({ ...prev, summary: nextSummary }))
+                  }
+                />
                 <div className="space-y-2">
                   <Label htmlFor="termsAndConditions" className="text-xs">Terms and Conditions / Notes</Label>
                   <Textarea id="termsAndConditions" name="termsAndConditions" value={document.termsAndConditions} onChange={handleInputChange} className="text-xs" />

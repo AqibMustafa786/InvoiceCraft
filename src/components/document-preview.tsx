@@ -24,6 +24,7 @@ import { RealEstateTemplate1, RealEstateTemplate2, RealEstateTemplate3, RealEsta
 import { TransportationTemplate1, TransportationTemplate2, TransportationTemplate3, TransportationTemplate4, TransportationTemplate5 } from './document-templates/transportation-templates';
 import { RentalTemplate1, RentalTemplate2, RentalTemplate3, RentalTemplate4, RentalTemplate5 } from './document-templates/rental-templates';
 import locales from '@/lib/locales';
+import { isRtlLanguage } from '@/lib/currencies';
 
 import { RemodelingDetails } from './document-templates/remodeling-templates';
 import { RoofingDetails } from './document-templates/roofing-templates';
@@ -331,11 +332,13 @@ const DocumentPreviewInternal: FC<DocumentPreviewProps> = ({ document, accentCol
     t,
   };
 
+  const dir = isRtlLanguage(document.language) ? 'rtl' : 'ltr';
+
   if (isPrint) {
     const itemsToRender = needsRemeasure ? [document.lineItems] : paginatedItems;
 
     return (
-      <div id={id} style={{ backgroundColor: backgroundColor }} ref={containerRef}>
+      <div id={id} dir={dir} style={{ backgroundColor: backgroundColor }} ref={containerRef}>
         <div style={{ position: 'absolute', left: '-9999px' }}>
           {/* This is a dummy for measurement */}
         </div>
@@ -356,7 +359,7 @@ const DocumentPreviewInternal: FC<DocumentPreviewProps> = ({ document, accentCol
   }
 
   return (
-    <Card id={id} className="w-full shadow-lg rounded-xl overflow-hidden print-hide hover:shadow-primary/20 transition-shadow" style={previewStyle}>
+    <Card id={id} dir={dir} className="w-full shadow-lg rounded-xl overflow-hidden print-hide hover:shadow-primary/20 transition-shadow" style={previewStyle}>
       <CardContent className="p-0" style={{ backgroundColor: backgroundColor }}>
         <TemplateComponent
           {...commonProps}

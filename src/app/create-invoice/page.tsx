@@ -424,7 +424,7 @@ export default function CreateInvoicePage() {
 
   const processedInvoice = useMemo(() => {
     if (!invoice) return null;
-    const computedSummary = calculateDocumentSummary(invoice.lineItems, invoice.summary);
+    const computedSummary = calculateDocumentSummary(invoice.lineItems, invoice.summary, invoice.currency);
     return {
       ...invoice,
       summary: {

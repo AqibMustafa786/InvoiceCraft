@@ -41,6 +41,9 @@ import { useFirebase, useMemoFirebase } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { collection, query } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
+import { CurrencyCombobox } from '@/components/ui/currency-combobox';
+import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
+import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
 
 interface InvoiceFormProps {
   invoice: Invoice;
@@ -116,18 +119,7 @@ const categories: InvoiceCategory[] = [
   "Rental / Property",
 ];
 
-const languages = [
-  { value: 'en', label: 'English' },
-  { value: 'ur', label: 'Urdu' },
-  { value: 'es', label: 'Spanish' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'it', label: 'Italian' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'nl', label: 'Dutch' },
-  { value: 'ru', label: 'Russian' },
-  { value: 'zh', label: 'Chinese' },
-];
+const languages = GLOBAL_LANGUAGES;
 
 
 export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, backgroundColor, setBackgroundColor, textColor, setTextColor, toast, onLogoUpload, isUploading }: InvoiceFormProps) {
@@ -503,7 +495,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   };
 
 
-  const currencySymbol = currencies.find(c => c.value === invoice?.currency)?.label.split(' ')[1] || '$';
+  const currencySymbol = getCurrencySymbol(invoice?.currency);
 
   if (!invoice) {
     return null;
@@ -845,6 +837,13 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 </div>
               </div>
               <div className="space-y-2">
+                <Label htmlFor="clientTaxId" className="text-xs">Client Tax ID / VAT / TRN / GSTIN (Optional)</Label>
+                <div className="relative flex items-center">
+                  <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="clientTaxId" name="taxId" value={invoice.client.taxId || ''} onChange={(e) => handleNestedChange('client', e)} className="pl-9 text-xs h-9" placeholder="e.g. VAT-123456, TRN, EIN, NTN" />
+                </div>
+              </div>
+              <div className="space-y-2">
                 <Label htmlFor="clientAddress" className="text-xs">Billing Address</Label>
                 <Textarea id="clientAddress" name="address" value={invoice.client.address} onChange={(e) => handleNestedChange('client', e)} className="text-xs min-h-[60px]" />
               </div>
@@ -897,17 +896,8 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 <DatePicker date={invoice.dueDate} setDate={(date) => setInvoice(p => p ? ({ ...p, dueDate: date! }) : null)} className="h-9 text-xs" />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="currency" className="text-xs">Currency</Label>
-                <Select value={invoice.currency} onValueChange={handleCurrencyChange}>
-                  <SelectTrigger id="currency" className="h-9 text-xs">
-                    <SelectValue placeholder="Select currency" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {currencies.map(c => (
-                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="currency" className="text-xs">Currency (100+ ISO)</Label>
+                <CurrencyCombobox id="currency" value={invoice.currency} onChange={handleCurrencyChange} className="h-9 text-xs" />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="language" className="text-xs">Invoice Language</Label>
@@ -1172,28 +1162,18 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
           </CollapsibleTrigger>
           <CollapsibleContent>
             <CardContent className="space-y-3">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div className="space-y-2">
-                  <Label htmlFor="tax" className="text-xs">Tax (%)</Label>
-                  <Input id="tax" name="summary.taxPercentage" type="number" value={invoice.summary.taxPercentage} onChange={handleNumberChange} className="h-9 text-xs" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="discount" className="text-xs">Discount (Fixed Amount)</Label>
-                  <Input id="discount" name="summary.discount" type="number" value={invoice.summary.discount} onChange={handleNumberChange} className="h-9 text-xs" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="shippingCost" className="text-xs">Shipping Cost</Label>
-                  <div className="relative flex items-center">
-                    <Truck className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                    <Input id="shippingCost" name="summary.shippingCost" type="number" value={invoice.summary.shippingCost} onChange={handleNumberChange} className="pl-9 h-9 text-xs" />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="amountPaid" className="text-xs">Amount Paid</Label>
-                  <div className="relative flex items-center">
-                    <Wallet className="absolute left-3 h-4 w-4 text-muted-foreground" />
-                    <Input id="amountPaid" name="amountPaid" type="number" value={invoice.amountPaid || 0} onChange={(e) => setInvoice(p => p ? ({ ...p, amountPaid: parseFloat(e.target.value) || 0 }) : null)} className="pl-9 h-9 text-xs" />
-                  </div>
+              <GlobalTaxDiscountPanel
+                summary={invoice.summary}
+                currencySymbol={currencySymbol}
+                onChange={(nextSummary) =>
+                  setInvoice((prev) => (prev ? { ...prev, summary: nextSummary } : null))
+                }
+              />
+              <div className="space-y-2">
+                <Label htmlFor="amountPaid" className="text-xs">Amount Paid</Label>
+                <div className="relative flex items-center">
+                  <Wallet className="absolute left-3 h-4 w-4 text-muted-foreground" />
+                  <Input id="amountPaid" name="amountPaid" type="number" value={invoice.amountPaid || 0} onChange={(e) => setInvoice(p => p ? ({ ...p, amountPaid: parseFloat(e.target.value) || 0 }) : null)} className="pl-9 h-9 text-xs" />
                 </div>
               </div>
               <div className="space-y-2">

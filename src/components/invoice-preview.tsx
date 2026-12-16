@@ -7,6 +7,8 @@ import type { Invoice, LineItem } from '@/lib/types';
 import { Card, CardContent } from '@/components/ui/card';
 import locales from '@/lib/locales';
 import { toDateSafe, toNumberSafe } from '@/lib/utils';
+import { getCurrencySymbol, isRtlLanguage } from '@/lib/currencies';
+import { calculateDocumentSummary } from '@/lib/document-pricing';
 import { CategorySpecificDetails } from './invoice-templates/category-specific-details';
 import { ConstructionTemplate1, ConstructionTemplate2, ConstructionTemplate3, ConstructionTemplate4, ConstructionTemplate5, ConstructionTemplate6 } from './invoice-templates/construction-templates';
 import { PlumbingTemplate1, PlumbingTemplate2, PlumbingTemplate3, PlumbingTemplate4, PlumbingTemplate5 } from './invoice-templates/plumbing-templates';
@@ -163,15 +165,14 @@ const InvoicePreviewInternal: FC<InvoicePreviewProps> = ({ invoice, accentColor,
   const t = locales[invoice.language as keyof locales] || locales.en;
 
   const lineItems = invoice.lineItems || [];
-  const summary = invoice.summary || { discount: 0, taxPercentage: 0, shippingCost: 0, grandTotal: 0, subtotal: 0, taxAmount: 0 };
-
-  const subtotal = lineItems.reduce((acc, item) => acc + item.quantity * (toNumberSafe((item as any).unitPrice) || 0), 0);
-  const discountAmount = summary.discount || 0;
-  const subtotalAfterDiscount = subtotal - discountAmount;
-  const taxAmount = (subtotalAfterDiscount * (summary.taxPercentage || 0)) / 100;
-  const total = subtotalAfterDiscount + taxAmount + (summary.shippingCost || 0);
-  const balanceDue = total - (invoice.amountPaid || 0);
-  const currencySymbol = locales[invoice.language as keyof locales]?.currencySymbol || '$';
+  const computedSummary = calculateDocumentSummary(lineItems, invoice.summary, invoice.currency);
+  const subtotal = computedSummary.subtotal;
+  const discountAmount = computedSummary.discount;
+  const taxAmount = computedSummary.taxAmount;
+  const total = computedSummary.grandTotal;
+  const balanceDue = Math.max(0, total - (invoice.amountPaid || 0));
+  const currencySymbol = getCurrencySymbol(invoice.currency);
+  const dir = isRtlLanguage(invoice.language) ? 'rtl' : 'ltr';
 
   const commonProps: Omit<PageProps, 'pageItems' | 'pageIndex' | 'totalPages'> = useMemo(() => ({
     invoice,
@@ -294,7 +295,7 @@ const InvoicePreviewInternal: FC<InvoicePreviewProps> = ({ invoice, accentColor,
     const itemsToRender = needsRemeasure ? [invoice.lineItems] : (paginatedItems.length > 0 ? paginatedItems : [[]]);
 
     return (
-      <div id={id}>
+      <div id={id} dir={dir}>
         {itemsToRender.map((pageItems, pageIndex) => (
           <div key={pageIndex} data-element="page-container" className={pageIndex < itemsToRender.length - 1 ? "page-break-after" : ""}>
             <TemplateComponent
@@ -311,7 +312,7 @@ const InvoicePreviewInternal: FC<InvoicePreviewProps> = ({ invoice, accentColor,
 
   // Default live preview (single page)
   return (
-    <Card id={id} className="w-full shadow-lg rounded-xl overflow-hidden print-hide hover:shadow-primary/20 transition-shadow" style={{ backgroundColor: backgroundColor }}>
+    <Card id={id} dir={dir} className="w-full shadow-lg rounded-xl overflow-hidden print-hide hover:shadow-primary/20 transition-shadow" style={{ backgroundColor: backgroundColor }}>
       <CardContent className="p-0" style={{ color: textColor }}>
         <div data-element="page-container">
           <TemplateComponent

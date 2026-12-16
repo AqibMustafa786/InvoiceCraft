@@ -241,7 +241,7 @@ export default function CreateQuotePage() {
   const { data: prefillClient, isLoading: isClientLoading } = useDoc<Client>(clientRef);
 
   const computeSummary = useCallback((est: Estimate | Quote): Quote => {
-    const computed = calculateDocumentSummary(est.lineItems, est.summary);
+    const computed = calculateDocumentSummary(est.lineItems, est.summary, est.currency);
 
     return {
       ...est,

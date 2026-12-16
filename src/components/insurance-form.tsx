@@ -23,6 +23,7 @@ import { Checkbox } from './ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from './ui/dialog';
 import { SignaturePad } from './signature-pad';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
+import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
 
 interface InsuranceFormProps {
   document: InsuranceDocument;
@@ -55,18 +56,7 @@ const currencies = [
   { value: 'PKR', label: 'PKR (₨)' },
 ];
 
-const languages = [
-  { value: 'en', label: 'English' },
-  { value: 'ur', label: 'Urdu' },
-  { value: 'es', label: 'Spanish' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'it', label: 'Italian' },
-  { value: 'pt', label: 'Portuguese' },
-  { value: 'nl', label: 'Dutch' },
-  { value: 'ru', label: 'Russian' },
-  { value: 'zh', label: 'Chinese' },
-];
+const languages = GLOBAL_LANGUAGES;
 
 const fonts = [
   { value: 'Inter', label: 'Inter' },
@@ -260,7 +250,7 @@ export function InsuranceForm({ document: doc, setDocument: setDoc, accentColor,
     setDoc(prev => ({ ...prev, logoUrl: '' }));
   }
 
-  const currencySymbol = currencies.find(c => c.value === doc.currency)?.label.split(' ')[1] || '$';
+  const currencySymbol = getCurrencySymbol(doc.currency);
 
   return (
     <div className="space-y-6">

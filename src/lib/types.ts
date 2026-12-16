@@ -109,6 +109,7 @@ export interface ClientInfo {
   address: string;
   phone: string;
   email: string;
+  taxId?: string; // Client VAT / TRN / GSTIN / EIN / NTN
   projectLocation?: string;
   shippingAddress?: string;
 }
@@ -132,11 +133,32 @@ export interface Client {
 }
 
 
+export interface TaxRule {
+  id: string;
+  name: string; // e.g. 'VAT', 'GST', 'CGST', 'SGST', 'Sales Tax'
+  rate: number; // percentage e.g. 5, 8.25, 18
+  compound?: boolean; // if true, calculated on (taxableBase + previous taxes)
+}
+
+export interface TaxBreakdownItem {
+  id: string;
+  name: string;
+  rate: number;
+  amount: number;
+  compound?: boolean;
+}
+
 export interface EstimateSummary {
   subtotal: number;
   taxPercentage: number;
   taxAmount: number;
-  discount: number; // For simplicity, we'll use a fixed amount as discussed in implementation
+  taxLabel?: string; // e.g. 'Tax', 'VAT', 'GST', 'HST', 'Sales Tax'
+  taxMode?: 'exclusive' | 'inclusive'; // default 'exclusive'
+  taxes?: TaxRule[]; // optional multi/compound taxes
+  taxBreakdown?: TaxBreakdownItem[]; // computed breakdown
+  discount: number; // always holds computed monetary discount amount (backward-compatible)
+  discountType?: 'fixed' | 'percentage'; // default 'fixed'
+  discountValue?: number; // raw user input (fixed amount or 0-100 percentage)
   grandTotal: number;
   shippingCost: number;
 }

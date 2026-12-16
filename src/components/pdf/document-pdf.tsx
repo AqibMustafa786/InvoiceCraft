@@ -6,6 +6,7 @@ import { type Estimate, type Quote, type Invoice } from '@/lib/types';
 import { format, isValid } from 'date-fns';
 import { dictionaries, type Language } from '@/lib/i18n/dictionaries';
 import { toDateSafe } from '@/lib/utils';
+import { formatCurrencyAmount, isRtlLanguage } from '@/lib/currencies';
 
 // Register Fonts
 // Font.register({
@@ -48,10 +49,13 @@ const getFontForLanguage = (lang: Language): string => {
 };
 
 // Define styles creator
-const createStyles = (language: Language, colors: { accent?: string; background?: string; text?: string }, customFont?: string) => {
+const createStyles = (language: Language, colors: { accent?: string; background?: string; text?: string }, customFont?: string, rtl = false) => {
   const accent = colors.accent || '#3F51B5';
   const background = colors.background || '#FFFFFF';
   const text = colors.text || '#374151';
+  const rowDir = rtl ? 'row-reverse' as const : 'row' as const;
+  const startAlign = rtl ? 'right' as const : 'left' as const;
+  const endAlign = rtl ? 'left' as const : 'right' as const;
 
   return StyleSheet.create({
     page: {
@@ -60,9 +64,10 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       fontSize: 10,
       color: text,
       backgroundColor: background,
+      textAlign: startAlign,
     },
     header: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       justifyContent: 'space-between',
       marginBottom: 30,
       alignItems: 'flex-start',
@@ -91,7 +96,7 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       marginTop: 2,
     },
     headerRight: {
-      textAlign: 'right',
+      textAlign: endAlign,
     },
     documentTitle: {
       fontSize: 28,
@@ -106,7 +111,7 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       fontWeight: 'bold',
     },
     detailsSection: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       justifyContent: 'space-between',
       marginBottom: 20,
       marginTop: 20,
@@ -118,7 +123,7 @@ const createStyles = (language: Language, colors: { accent?: string; background?
     metaColumn: {
       flexDirection: 'column',
       width: '32%',
-      textAlign: 'right',
+      textAlign: endAlign,
     },
     sectionTitle: {
       fontSize: 9,
@@ -143,7 +148,7 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       marginTop: 10,
     },
     tableHeader: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       backgroundColor: '#F9FAFB',
       borderBottomWidth: 1,
       borderBottomColor: accent,
@@ -156,7 +161,7 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       color: accent,
     },
     tableRow: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       borderBottomWidth: 1,
       borderBottomColor: '#F3F4F6',
       alignItems: 'center',
@@ -175,21 +180,21 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       color: '#6B7280',
     },
     totalSection: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       justifyContent: 'flex-end',
       marginTop: 20,
     },
     totalTable: {
-      width: '40%',
+      width: '44%',
     },
     totalRow: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       justifyContent: 'space-between',
       paddingVertical: 3,
       fontSize: 9,
     },
     grandTotalRow: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       justifyContent: 'space-between',
       paddingVertical: 8,
       marginTop: 6,
@@ -200,7 +205,7 @@ const createStyles = (language: Language, colors: { accent?: string; background?
       paddingHorizontal: 8,
     },
     balanceRow: {
-      flexDirection: 'row',
+      flexDirection: rowDir,
       justifyContent: 'space-between',
       paddingVertical: 6,
       marginTop: 4,
@@ -262,7 +267,10 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
     text: (data as any).textColor || '#374151',
   };
 
-  const styles = createStyles(lang, branding, customFont);
+  const rtl = isRtlLanguage(lang);
+  const currencyCode = (data as any).currency || 'USD';
+  const fmt = (val: number) => formatCurrencyAmount(val, currencyCode);
+  const styles = createStyles(lang, branding, customFont, rtl);
   const t = dictionaries[lang]?.pdf || dictionaries.en.pdf;
 
   // Determine document type and fields
@@ -330,6 +338,7 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
             <Text style={styles.infoText}>{s(client.address)}</Text>
             {client.email && <Text style={styles.infoText}>{s(client.email)}</Text>}
             {client.phone && <Text style={styles.infoText}>{s(client.phone)}</Text>}
+            {client.taxId && <Text style={styles.infoText}>{t.taxId}: {s(client.taxId)}</Text>}
             {client.shippingAddress && client.shippingAddress !== client.address && (
               <View style={{ marginTop: 8 }}>
                 <Text style={[styles.sectionTitle, { fontSize: 7, borderBottomWidth: 0 }]}>{t.shippingAddress}</Text>
@@ -379,8 +388,8 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
                 {item.description && <Text style={styles.itemDescription}>{s(item.description)}</Text>}
               </View>
               <Text style={[styles.tableCell, { flex: 1, textAlign: 'center' }]}>{s(item.quantity)}</Text>
-              <Text style={[styles.tableCell, { flex: 1.5, textAlign: 'right' }]}>{s(item.unitPrice.toFixed(2))}</Text>
-              <Text style={[styles.tableCell, { flex: 1.5, textAlign: 'right' }]}>{s((item.quantity * (item.unitPrice || item.rate || 0)).toFixed(2))}</Text>
+              <Text style={[styles.tableCell, { flex: 1.5, textAlign: rtl ? 'left' : 'right' }]}>{fmt(item.unitPrice || item.rate || 0)}</Text>
+              <Text style={[styles.tableCell, { flex: 1.5, textAlign: rtl ? 'left' : 'right' }]}>{fmt(item.quantity * (item.unitPrice || item.rate || 0))}</Text>
             </View>
           ))}
         </View>
@@ -388,13 +397,38 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
         {/* Totals Section */}
         <View style={styles.totalSection} wrap={false}>
           <View style={styles.totalTable}>
-            <View style={styles.totalRow}><Text>{t.subtotal}</Text><Text>{s(summary.subtotal.toFixed(2))}</Text></View>
-            {summary.taxAmount > 0 && <View style={styles.totalRow}><Text>{t.tax} ({s(summary.taxPercentage)}%)</Text><Text>{s(summary.taxAmount.toFixed(2))}</Text></View>}
-            {summary.discount > 0 && <View style={styles.totalRow}><Text>{t.discount}</Text><Text>-{s(summary.discount.toFixed(2))}</Text></View>}
-            {summary.shippingCost > 0 && <View style={styles.totalRow}><Text>{t.shipping}</Text><Text>{s(summary.shippingCost.toFixed(2))}</Text></View>}
-            <View style={styles.grandTotalRow}><Text>{t.grandTotal}</Text><Text>{s(summary.grandTotal.toFixed(2))}</Text></View>
-            {isInvoice && amountPaid > 0 && <View style={styles.totalRow}><Text>{t.amountPaid}</Text><Text>{s(amountPaid.toFixed(2))}</Text></View>}
-            {isInvoice && <View style={styles.balanceRow}><Text>{t.balanceDue}</Text><Text>{s(balanceDue.toFixed(2))}</Text></View>}
+            <View style={styles.totalRow}><Text>{t.subtotal}</Text><Text>{fmt(summary.subtotal || 0)}</Text></View>
+            {Array.isArray((summary as any).taxBreakdown) && (summary as any).taxBreakdown.length > 0 ? (
+              (summary as any).taxBreakdown.map((tb: any) => (
+                <View key={tb.id || tb.name} style={styles.totalRow}>
+                  <Text>
+                    {s(tb.name)} ({s(tb.rate)}%){(summary as any).taxMode === 'inclusive' ? ' Incl.' : ''}
+                  </Text>
+                  <Text>{fmt(tb.amount || 0)}</Text>
+                </View>
+              ))
+            ) : (
+              summary.taxAmount > 0 && (
+                <View style={styles.totalRow}>
+                  <Text>
+                    {s((summary as any).taxLabel || t.tax)} ({s(summary.taxPercentage)}%){(summary as any).taxMode === 'inclusive' ? ' Incl.' : ''}
+                  </Text>
+                  <Text>{fmt(summary.taxAmount || 0)}</Text>
+                </View>
+              )
+            )}
+            {summary.discount > 0 && (
+              <View style={styles.totalRow}>
+                <Text>
+                  {t.discount}{(summary as any).discountType === 'percentage' ? ` (${s((summary as any).discountValue || 0)}%)` : ''}
+                </Text>
+                <Text>-{fmt(summary.discount || 0)}</Text>
+              </View>
+            )}
+            {summary.shippingCost > 0 && <View style={styles.totalRow}><Text>{t.shipping}</Text><Text>{fmt(summary.shippingCost || 0)}</Text></View>}
+            <View style={styles.grandTotalRow}><Text>{t.grandTotal}</Text><Text>{fmt(summary.grandTotal || 0)}</Text></View>
+            {isInvoice && amountPaid > 0 && <View style={styles.totalRow}><Text>{t.amountPaid}</Text><Text>{fmt(amountPaid)}</Text></View>}
+            {isInvoice && <View style={styles.balanceRow}><Text>{t.balanceDue}</Text><Text>{fmt(balanceDue)}</Text></View>}
           </View>
         </View>
 

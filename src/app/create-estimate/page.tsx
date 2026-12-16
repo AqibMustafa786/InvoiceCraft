@@ -330,7 +330,7 @@ export default function CreateEstimatePage() {
 
   const processedDocument = useMemo(() => {
     if (!document) return null;
-    const computedSummary = calculateDocumentSummary(document.lineItems, document.summary);
+    const computedSummary = calculateDocumentSummary(document.lineItems, document.summary, document.currency);
     return {
       ...document,
       summary: { ...document.summary, ...computedSummary }
