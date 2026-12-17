@@ -184,6 +184,7 @@ export function buildInvoiceFromSourceDocument(
     sourceDocumentId: source.id,
     sourceDocumentType: sourceType,
     sourceDocumentNumber: source.estimateNumber,
+    ...(source.localization ? { localization: { ...source.localization } } : {}),
     ...(convertedSchedule ? { paymentSchedule: convertedSchedule } : {}),
     createdAt: now,
     updatedAt: now,

@@ -19,6 +19,8 @@ import { getPdfTranslationBundle } from '@/lib/localization/translation-service'
 //   ],
 // });
 
+Font.registerHyphenationCallback((word) => [word]);
+
 Font.register({
   family: 'Noto Sans Arabic',
   src: 'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf',
@@ -490,17 +492,17 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
               Payment Schedule ({s(paymentSchedule.scheduleType || 'milestones').toUpperCase()})
             </Text>
             <View style={styles.tableHeader}>
-              <Text style={[styles.tableHeaderCell, { flex: 3 }]}>Milestone</Text>
-              <Text style={[styles.tableHeaderCell, { flex: 1.5 }]}>Due Date</Text>
-              <Text style={[styles.tableHeaderCell, { flex: 1.3, textAlign: rtl ? 'left' : 'right' }]}>Amount</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 3 }]}>{t.item}</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 1.5 }]}>{t.dueDate}</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 1.3, textAlign: rtl ? 'left' : 'right' }]}>{t.total}</Text>
               <Text style={[styles.tableHeaderCell, { flex: 1.2, textAlign: rtl ? 'left' : 'right' }]}>Status</Text>
             </View>
             {paymentSchedule.milestones.map((ms: any) => (
               <View key={ms.milestoneId || ms.title} style={styles.tableRow}>
                 <Text style={[styles.tableCell, { flex: 3, fontWeight: 'bold' }]}>
-                  {s(ms.title)}{ms.percentage !== undefined ? ` (${s(ms.percentage)}%)` : ''}
+                  {s(ms.title)}{ms.percentage !== undefined ? ` (${iso(ms.percentage)}%)` : ''}
                 </Text>
-                <Text style={[styles.tableCell, { flex: 1.5 }]}>{s(ms.dueDate) || '—'}</Text>
+                <Text style={[styles.tableCell, { flex: 1.5 }]}>{iso(ms.dueDate || '—')}</Text>
                 <Text style={[styles.tableCell, { flex: 1.3, textAlign: rtl ? 'left' : 'right' }]}>
                   {fmt(Number(ms.amount) || 0)}
                 </Text>
@@ -510,8 +512,8 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
               </View>
             ))}
             <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', justifyContent: 'space-between', marginTop: 6, fontSize: 8.5, color: '#4B5563' }}>
-              <Text>Total Scheduled: {fmt(Number(paymentSchedule.scheduledAmount) || 0)}</Text>
-              <Text>Remaining Balance: {fmt(Number(paymentSchedule.remainingAmount) || 0)}</Text>
+              <Text>{t.subtotal}: {fmt(Number(paymentSchedule.scheduledAmount) || 0)}</Text>
+              <Text>{t.balanceDue}: {fmt(Number(paymentSchedule.remainingAmount) || 0)}</Text>
             </View>
           </View>
         )}
