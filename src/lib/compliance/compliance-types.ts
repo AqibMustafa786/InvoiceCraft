@@ -107,8 +107,10 @@ export interface ComplianceValidationResult {
 export interface EvaluatedRuleMetadata {
   ruleId: string;
   ruleVersion: string;
+  title: string;
   classification: ComplianceRuleClassification;
   severity: ComplianceSeverity;
+  sourceReference: string;
 }
 
 export interface ComplianceSnapshot {

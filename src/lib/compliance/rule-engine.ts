@@ -20,12 +20,17 @@ export function isRuleOverridable(rule: Pick<ComplianceRule, 'classification' | 
   return Boolean(rule.overridable);
 }
 
+/**
+ * Resolves the authoritative issuance/effective date for compliance profile selection.
+ * Distinguishes actual issuance/evaluation timestamp (`issuedAt` / `createdAt`) from
+ * potentially future-dated commercial dates (`invoiceDate` / `estimateDate`).
+ */
 export function resolveDocumentEffectiveDate(document: Record<string, any>): string {
   const candidate =
-    document?.invoiceDate ||
-    document?.estimateDate ||
     document?.issuedAt ||
-    document?.createdAt;
+    document?.createdAt ||
+    document?.invoiceDate ||
+    document?.estimateDate;
   if (candidate) {
     const parsed = candidate?.toDate ? candidate.toDate() : new Date(candidate);
     if (!Number.isNaN(parsed.getTime())) {
@@ -35,8 +40,26 @@ export function resolveDocumentEffectiveDate(document: Record<string, any>): str
   return new Date().toISOString();
 }
 
+function canonicalizeValue(val: unknown): unknown {
+  if (val === null || val === undefined) return null;
+  if (val instanceof Date) return val.toISOString();
+  if (typeof (val as any)?.toDate === 'function') {
+    return (val as any).toDate().toISOString();
+  }
+  if (Array.isArray(val)) return val.map(canonicalizeValue);
+  if (typeof val === 'object') {
+    const sorted: Record<string, unknown> = {};
+    for (const k of Object.keys(val as Record<string, unknown>).sort()) {
+      const v = (val as Record<string, unknown>)[k];
+      if (v !== undefined) sorted[k] = canonicalizeValue(v);
+    }
+    return sorted;
+  }
+  return val;
+}
+
 export function computeComplianceContentHash(document: Record<string, any>): string {
-  const canonical = {
+  const canonical = canonicalizeValue({
     documentType: document.documentType || null,
     invoiceNumber: document.invoiceNumber || null,
     estimateNumber: document.estimateNumber || null,
@@ -54,7 +77,7 @@ export function computeComplianceContentHash(document: Record<string, any>): str
     },
     summary: document.summary || null,
     localization: document.localization || null,
-  };
+  });
   return crypto.createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
 
@@ -148,8 +171,10 @@ export function evaluateDocumentCompliance(params: {
     evaluatedRules: applicableRules.map((r) => ({
       ruleId: r.ruleId,
       ruleVersion: r.ruleVersion || '1.0.0',
+      title: r.title,
       classification: r.classification,
       severity: r.severity,
+      sourceReference: r.sourceReference,
     })),
     issues,
     summary: {

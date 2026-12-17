@@ -23,6 +23,7 @@ import {
   prepareComplianceSnapshotInTx,
   commitComplianceSnapshotInTx,
 } from '@/lib/compliance/compliance-service';
+import { validateLifecycleTransition } from '@/lib/lifecycle/document-state-machine';
 import type { ApprovalRequestRecord, Estimate, Quote, SignatureRecord, RevisionRequestRecord } from '@/lib/types';
 
 const SignaturePayloadSchema = z.object({
@@ -234,6 +235,25 @@ export async function POST(
           status: httpStatus,
           code: validation.code,
           error: validation.message || 'Approval validation failed.',
+        };
+      }
+
+      const lifecycleCheck = validateLifecycleTransition(
+        {
+          documentType: approval.documentType,
+          status: docData?.status || 'sent',
+          amountPaid: Number((docData as any)?.amountPaid || 0),
+        },
+        nextDocStatus,
+        action === 'reject' ? (cleanComment || 'Rejected by client via approval link') : cleanComment || undefined,
+        { source: 'approval_service' }
+      );
+      if (!lifecycleCheck.allowed) {
+        return {
+          ok: false as const,
+          status: lifecycleCheck.code === 'REASON_REQUIRED' ? 400 : 409,
+          code: lifecycleCheck.code,
+          error: lifecycleCheck.reason,
         };
       }
 
