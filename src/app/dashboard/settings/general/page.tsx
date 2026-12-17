@@ -27,6 +27,7 @@ import { GLOBAL_LANGUAGES } from '@/lib/currencies';
 import {
   getCountryProfile,
   getDefaultBusinessLocalization,
+  stripUndefinedFields,
 } from '@/lib/localization/country-profile-service';
 import type { BusinessLocalizationSettings, Company } from '@/lib/types';
 import { Loader2, Globe, Save } from 'lucide-react';
@@ -72,17 +73,24 @@ export default function GeneralSettingsPage() {
   const handleCountryChange = (nextCountryCode: string) => {
     const profile = getCountryProfile(nextCountryCode);
     // Keep currency, language, and saved tax registration independent (never silently overwrite!)
-    setLocalization((prev) => ({
-      ...prev,
-      countryCode: profile.countryCode,
-      pageSize: profile.document.pageSize,
-      profileVersion: profile.profileVersion,
-      bilingualMode: prev.bilingualMode && profile.document.bilingualSupported,
-      secondaryLanguage: profile.document.secondaryLanguage,
-      enabledModules: prev.enabledModules?.length
-        ? prev.enabledModules
-        : [...profile.complianceModules],
-    }));
+    setLocalization((prev) => {
+      const next = {
+        ...prev,
+        countryCode: profile.countryCode,
+        pageSize: profile.document.pageSize,
+        profileVersion: profile.profileVersion,
+        bilingualMode: prev.bilingualMode && profile.document.bilingualSupported,
+        enabledModules: prev.enabledModules?.length
+          ? prev.enabledModules
+          : [...profile.complianceModules],
+      };
+      if (profile.document.secondaryLanguage) {
+        next.secondaryLanguage = profile.document.secondaryLanguage;
+      } else {
+        delete next.secondaryLanguage;
+      }
+      return next;
+    });
   };
 
   const handleSave = async () => {
@@ -93,10 +101,10 @@ export default function GeneralSettingsPage() {
         doc(firestore, 'companies', companyId),
         {
           name: companyName.trim() || 'My Company',
-          localization: {
+          localization: stripUndefinedFields({
             ...localization,
             profileVersion: activeProfile.profileVersion,
-          },
+          }),
           updatedAt: serverTimestamp(),
         },
         { merge: true }

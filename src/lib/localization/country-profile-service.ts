@@ -20,21 +20,33 @@ export function getAllCountryProfiles(): CountryProfile[] {
   return Object.values(COUNTRY_PRESETS);
 }
 
+export function stripUndefinedFields<T extends Record<string, any>>(obj: T): T {
+  const cleaned: Record<string, any> = {};
+  for (const [key, val] of Object.entries(obj)) {
+    if (val !== undefined) {
+      cleaned[key] = val;
+    }
+  }
+  return cleaned as T;
+}
+
 export function getDefaultBusinessLocalization(
   countryCode = 'US'
 ): BusinessLocalizationSettings {
   const profile = getCountryProfile(countryCode);
-  return {
+  return stripUndefinedFields({
     countryCode: profile.countryCode,
     defaultCurrency: profile.defaultCurrency,
     preferredLanguage: profile.defaultLanguage,
-    secondaryLanguage: profile.document.secondaryLanguage,
+    ...(profile.document.secondaryLanguage
+      ? { secondaryLanguage: profile.document.secondaryLanguage }
+      : {}),
     bilingualMode: false,
-    layoutDirection: 'auto',
+    layoutDirection: 'auto' as const,
     pageSize: profile.document.pageSize,
     profileVersion: profile.profileVersion,
     enabledModules: [...profile.complianceModules],
-  };
+  });
 }
 
 /**
@@ -67,20 +79,22 @@ export function buildDocumentLocalizationSnapshot(params: {
     ? params.secondaryLanguage || profile.document.secondaryLanguage || (primaryLanguage === 'en' ? 'ar' : 'en')
     : undefined;
 
-  return {
+  return stripUndefinedFields({
     countryCode: profile.countryCode,
-    regionCode: params.regionCode || undefined,
+    ...(params.regionCode ? { regionCode: params.regionCode } : {}),
     currency: params.currency || profile.defaultCurrency,
     locale: profile.defaultLocale,
     primaryLanguage,
-    secondaryLanguage,
+    ...(secondaryLanguage ? { secondaryLanguage } : {}),
     direction,
     bilingual,
     pageSize: params.pageSize || profile.document.pageSize,
     profileVersion: profile.profileVersion || COUNTRY_PROFILES_VERSION,
-    complianceProfileVersion: params.complianceProfileVersion,
+    ...(params.complianceProfileVersion
+      ? { complianceProfileVersion: params.complianceProfileVersion }
+      : {}),
     generatedAt: new Date().toISOString(),
-  };
+  });
 }
 
 /**
