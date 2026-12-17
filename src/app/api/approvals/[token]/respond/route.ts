@@ -151,10 +151,14 @@ export async function POST(
         );
       }
 
-      if (preDoc?.clientSignature?.signatureId) {
+      if (
+        preDoc?.clientSignature?.signatureId &&
+        (!preDoc.clientSignature.documentVersion ||
+          Number(preDoc.clientSignature.documentVersion) === preApproval.documentVersion)
+      ) {
         return NextResponse.json(
           {
-            error: 'This document has already been electronically signed and cannot be re-signed.',
+            error: 'This document version has already been electronically signed and cannot be re-signed.',
             code: 'ALREADY_SIGNED',
           },
           { status: 409 }
@@ -229,12 +233,17 @@ export async function POST(
         };
       }
 
-      if (action === 'approve' && docData?.clientSignature?.signatureId) {
+      if (
+        action === 'approve' &&
+        docData?.clientSignature?.signatureId &&
+        (!docData.clientSignature.documentVersion ||
+          Number(docData.clientSignature.documentVersion) === approval.documentVersion)
+      ) {
         return {
           ok: false as const,
           status: 409,
           code: 'ALREADY_SIGNED',
-          error: 'This document has already been electronically signed.',
+          error: 'This document version has already been electronically signed.',
         };
       }
 

@@ -246,15 +246,18 @@ export async function convertSourceDocumentToInvoice(params: {
 
   return await runTransaction(firestore, async (tx) => {
     const latestSnap = await tx.get(sourceRef);
-    if (latestSnap.exists()) {
-      const latestData = latestSnap.data() as Partial<Estimate>;
-      if (latestData?.convertedInvoiceId) {
-        return {
-          alreadyConverted: true,
-          invoiceId: latestData.convertedInvoiceId,
-          invoiceNumber: latestData.convertedInvoiceNumber || '',
-        };
-      }
+    const latestData = latestSnap.exists() ? (latestSnap.data() as Partial<Estimate>) : undefined;
+    if (latestData?.convertedInvoiceId) {
+      return {
+        alreadyConverted: true,
+        invoiceId: latestData.convertedInvoiceId,
+        invoiceNumber: latestData.convertedInvoiceNumber || '',
+      };
+    }
+
+    const effectiveStatus = latestData?.status || source.status;
+    if (effectiveStatus === 'rejected' || effectiveStatus === 'expired') {
+      throw new Error(`Cannot convert a ${effectiveStatus} document into an invoice.`);
     }
 
     // Build brand-new Invoice preserving exact monetary/tax/client/business data
@@ -309,6 +312,7 @@ export async function convertSourceDocumentToInvoice(params: {
       sourceRef,
       stripUndefined({
         status: 'converted',
+        preConversionStatus: effectiveStatus,
         convertedInvoiceId: newInvoice.id,
         convertedInvoiceNumber: newInvoice.invoiceNumber,
         convertedAt: nowTs,

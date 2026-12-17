@@ -68,24 +68,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Server database unavailable.' }, { status: 503 });
     }
 
-    // Idempotency deduplication check
-    if (idempotencyKey) {
-      const existingSnap = await db
-        .collection('payment_transactions')
-        .where('companyId', '==', actor.companyId)
-        .where('idempotencyKey', '==', idempotencyKey)
-        .limit(1)
-        .get();
-      if (!existingSnap.empty) {
-        const existing = existingSnap.docs[0].data();
-        return NextResponse.json({
-          success: true,
-          deduplicated: true,
-          paymentId: existing.paymentId,
-        });
-      }
-    }
-
     const colName =
       documentType === 'invoice'
         ? 'invoices'
@@ -98,8 +80,57 @@ export async function POST(req: NextRequest) {
       .collection(colName)
       .doc(documentId);
 
+    const decimalsForHash = getCurrencyDecimals(currency);
+    const requestPayloadHash = crypto
+      .createHash('sha256')
+      .update(
+        JSON.stringify({
+          documentType,
+          documentId,
+          milestoneId: milestoneId || null,
+          amount: roundCurrency(amount, decimalsForHash),
+          currency: currency.toUpperCase(),
+        })
+      )
+      .digest('hex');
+
+    const idempotencyRef = idempotencyKey
+      ? db
+          .collection('payment_idempotency')
+          .doc(
+            `${actor.companyId}_${crypto
+              .createHash('sha256')
+              .update(idempotencyKey)
+              .digest('hex')}`
+          )
+      : null;
+
     const txResult = await db.runTransaction(async (tx) => {
-      const docSnap = await tx.get(docRef);
+      // Read ALL required documents before any writes (Firestore transaction requirement)
+      const [docSnap, idemSnap] = await Promise.all([
+        tx.get(docRef),
+        idempotencyRef ? tx.get(idempotencyRef) : Promise.resolve(null),
+      ]);
+
+      if (idemSnap && idemSnap.exists) {
+        const idemData = idemSnap.data()!;
+        if (idemData.payloadHash !== requestPayloadHash) {
+          return {
+            ok: false as const,
+            status: 409,
+            code: 'IDEMPOTENCY_CONFLICT',
+            error: 'Idempotency key was already used with different payment parameters.',
+          };
+        }
+        return {
+          ok: true as const,
+          deduplicated: true,
+          paymentId: idemData.paymentId as string,
+          amountPaid: idemData.amountPaid as number,
+          paymentSchedule: idemData.paymentSchedule || null,
+        };
+      }
+
       if (!docSnap.exists) {
         return { ok: false as const, status: 404, error: 'Document not found in workspace.' };
       }
@@ -239,8 +270,20 @@ export async function POST(req: NextRequest) {
 
       tx.set(docRef, docPatch, { merge: true });
 
+      if (idempotencyRef) {
+        tx.set(idempotencyRef, {
+          companyId: actor.companyId,
+          payloadHash: requestPayloadHash,
+          paymentId,
+          amountPaid: nextAmountPaid,
+          paymentSchedule: docPatch.paymentSchedule || null,
+          createdAt: nowTs,
+        });
+      }
+
       return {
         ok: true as const,
+        deduplicated: false,
         paymentId,
         amountPaid: nextAmountPaid,
         paymentSchedule: docPatch.paymentSchedule || null,
@@ -256,6 +299,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      deduplicated: Boolean((txResult as any).deduplicated),
       paymentId: txResult.paymentId,
       amountPaid: txResult.amountPaid,
       paymentSchedule: txResult.paymentSchedule,

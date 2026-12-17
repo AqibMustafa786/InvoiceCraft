@@ -172,8 +172,12 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // --- Immutable Payment Transaction Records (Server / Admin SDK only) ---
+    // --- Immutable Payment Transaction & Idempotency Records (Server / Admin SDK only) ---
     match /payment_transactions/{paymentId} {
+      allow read, write: if false;
+    }
+
+    match /payment_idempotency/{lockId} {
       allow read, write: if false;
     }
   }

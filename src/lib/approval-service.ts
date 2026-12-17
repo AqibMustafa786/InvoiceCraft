@@ -269,8 +269,12 @@ export function sanitizePublicApprovalDocument(
   const issueDate = toDateSafe(docData.estimateDate);
   const validUntil = toDateSafe(docData.validUntilDate);
 
+  const currentVersion = getDocumentVersion(docData);
   const rawSig = docData.clientSignature;
-  const sanitizedSignature = rawSig
+  const sigMatchesCurrentVersion =
+    rawSig &&
+    (!rawSig.documentVersion || Number(rawSig.documentVersion) === currentVersion);
+  const sanitizedSignature = sigMatchesCurrentVersion
     ? {
         signatureId: rawSig.signatureId,
         method: rawSig.method || (rawSig.typedText ? ('typed' as const) : ('drawn' as const)),
@@ -281,6 +285,34 @@ export function sanitizePublicApprovalDocument(
         signedAtUtc: rawSig.signedAtUtc || toDateSafe(rawSig.signedAt)?.toISOString() || undefined,
         documentVersion: rawSig.documentVersion,
         consentVersion: rawSig.consentVersion,
+      }
+    : null;
+
+  const rawSched = docData.paymentSchedule;
+  const sanitizedSchedule = rawSched
+    ? {
+        scheduleId: rawSched.scheduleId,
+        documentType: rawSched.documentType,
+        currency: rawSched.currency,
+        scheduleType: rawSched.scheduleType,
+        documentTotalSnapshot: rawSched.documentTotalSnapshot,
+        scheduledAmount: rawSched.scheduledAmount,
+        paidAmount: rawSched.paidAmount,
+        remainingAmount: rawSched.remainingAmount,
+        scheduleVersion: rawSched.scheduleVersion,
+        status: rawSched.status,
+        milestones: (rawSched.milestones || []).map((m) => ({
+          milestoneId: m.milestoneId,
+          title: m.title,
+          description: m.description,
+          paymentType: m.paymentType,
+          percentage: m.percentage,
+          amount: m.amount,
+          dueDate: m.dueDate,
+          paidAmount: m.paidAmount,
+          status: m.status,
+          paymentReferences: [], // Never expose internal payment reference IDs publicly
+        })),
       }
     : null;
 
@@ -328,7 +360,7 @@ export function sanitizePublicApprovalDocument(
     })),
     summary: computedSummary,
     clientSignature: sanitizedSignature,
-    paymentSchedule: docData.paymentSchedule || null,
+    paymentSchedule: sanitizedSchedule,
   };
 }
 
