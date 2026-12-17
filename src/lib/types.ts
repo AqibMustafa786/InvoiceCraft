@@ -167,6 +167,37 @@ export interface PortalSettings {
   fontColor?: string;    // Custom font color
 }
 
+export interface BusinessLocalizationSettings {
+  countryCode: string;
+  regionCode?: string;
+  defaultCurrency: string;
+  preferredLanguage: string;
+  secondaryLanguage?: string;
+  bilingualMode: boolean;
+  layoutDirection: 'ltr' | 'rtl' | 'auto';
+  pageSize: 'A4' | 'LETTER';
+  profileVersion?: string;
+  complianceProfileId?: string;
+  taxRegistrationType?: string;
+  taxRegistrationNumber?: string;
+  enabledModules: string[];
+}
+
+export interface DocumentLocalizationSnapshot {
+  countryCode: string;
+  regionCode?: string;
+  currency: string;
+  locale: string;
+  primaryLanguage: string;
+  secondaryLanguage?: string;
+  direction: 'ltr' | 'rtl';
+  bilingual: boolean;
+  pageSize: 'A4' | 'LETTER';
+  profileVersion: string;
+  complianceProfileVersion?: string;
+  generatedAt: string;
+}
+
 export interface Company {
   id: string;
   name: string;
@@ -178,6 +209,7 @@ export interface Company {
   createdAt: any;
   updatedAt: any;
   portalSettings?: PortalSettings;
+  localization?: BusinessLocalizationSettings;
 }
 
 export interface ClientInfo {
@@ -400,6 +432,8 @@ export interface Invoice {
   sourceDocumentId?: string;
   sourceDocumentType?: 'estimate' | 'quote';
   sourceDocumentNumber?: string;
+  // Immutable localization & compliance profile snapshot
+  localization?: DocumentLocalizationSnapshot;
 
   // Category specific data
   construction?: ConstructionInfo;
@@ -575,6 +609,8 @@ export interface Estimate {
   revisionCount?: number;
   latestRevisionSummary?: string;
   latestRevisionAt?: any;
+  // Immutable localization & compliance profile snapshot
+  localization?: DocumentLocalizationSnapshot;
 
   fontFamily?: string;
   fontSize?: number;

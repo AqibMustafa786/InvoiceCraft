@@ -42,9 +42,11 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { collection, query } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { CurrencyCombobox } from '@/components/ui/currency-combobox';
+import { CountrySelector } from '@/components/localization/country-selector';
 import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
 import { SmartClientSelector } from '@/components/smart-client-selector';
 import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
+import { buildCountryProfilePatch } from '@/lib/localization/country-profile-service';
 
 interface InvoiceFormProps {
   invoice: Invoice;
@@ -877,6 +879,34 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
               <div className="space-y-2">
                 <Label className="text-xs">Due Date</Label>
                 <DatePicker date={invoice.dueDate} setDate={(date) => setInvoice(p => p ? ({ ...p, dueDate: date! }) : null)} className="h-9 text-xs" />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="countryProfile" className="text-xs">Country Profile</Label>
+                <CountrySelector
+                  id="countryProfile"
+                  value={invoice.localization?.countryCode || 'US'}
+                  onChange={(nextCountryCode) => {
+                    const { localization, suggestedTaxLabel } = buildCountryProfilePatch({
+                      nextCountryCode,
+                      currentCurrency: invoice.currency,
+                      currentLanguage: invoice.language,
+                      currentTaxLabel: invoice.summary.taxLabel,
+                      currentBilingual: invoice.localization?.bilingual,
+                    });
+                    setInvoice((prev) =>
+                      prev
+                        ? {
+                            ...prev,
+                            localization,
+                            summary: suggestedTaxLabel
+                              ? { ...prev.summary, taxLabel: suggestedTaxLabel }
+                              : prev.summary,
+                          }
+                        : null
+                    );
+                  }}
+                  className="h-9 text-xs"
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="currency" className="text-xs">Currency (100+ ISO)</Label>

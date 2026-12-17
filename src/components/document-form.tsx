@@ -57,9 +57,11 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { PlusCircle, Wallet, Settings2 } from 'lucide-react';
 import { CurrencyCombobox } from '@/components/ui/currency-combobox';
+import { CountrySelector } from '@/components/localization/country-selector';
 import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
 import { SmartClientSelector } from '@/components/smart-client-selector';
 import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
+import { buildCountryProfilePatch } from '@/lib/localization/country-profile-service';
 
 interface DocumentFormProps {
   document: Estimate | Quote;
@@ -879,6 +881,30 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
                     <Hash className="absolute left-3 h-4 w-4 text-muted-foreground" />
                     <Input id="referenceNumber" name="referenceNumber" value={document.referenceNumber} onChange={handleInputChange} className="pl-9 text-xs h-9" />
                   </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="countryProfile" className="text-xs">Country Profile</Label>
+                  <CountrySelector
+                    id="countryProfile"
+                    value={document.localization?.countryCode || 'INTL'}
+                    onChange={(nextCountryCode) => {
+                      const { localization, suggestedTaxLabel } = buildCountryProfilePatch({
+                        nextCountryCode,
+                        currentCurrency: document.currency,
+                        currentLanguage: document.language,
+                        currentTaxLabel: document.summary.taxLabel,
+                        currentBilingual: document.localization?.bilingual,
+                      });
+                      setDocument((prev) => ({
+                        ...prev,
+                        localization,
+                        summary: suggestedTaxLabel
+                          ? { ...prev.summary, taxLabel: suggestedTaxLabel }
+                          : prev.summary,
+                      }));
+                    }}
+                    className="h-9 text-xs"
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="currency" className="text-xs">Currency (100+ ISO)</Label>

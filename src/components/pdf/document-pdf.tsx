@@ -296,9 +296,11 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
   const clientSignature = (data as any).clientSignature;
   const customFields = (data as any).customFields as any[] || [];
 
+  const pageSize = (data as any).localization?.pageSize === 'LETTER' ? 'LETTER' : 'A4';
+
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
+      <Page size={pageSize} style={styles.page}>
         {/* Header Section */}
         <View style={styles.header}>
           <View style={styles.headerLeft}>
