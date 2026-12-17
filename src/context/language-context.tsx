@@ -2,11 +2,14 @@
 
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 import { dictionaries, Language, Dictionary, languages } from '@/lib/i18n/dictionaries';
+import { translateKey } from '@/lib/localization/translation-service';
+import { getEffectiveDirection } from '@/lib/localization/bidi-utils';
 
 interface LanguageContextType {
     language: Language;
+    direction: 'ltr' | 'rtl';
     setLanguage: (lang: Language) => void;
-    t: (key: string) => string;
+    t: (key: string, vars?: Record<string, string | number>) => string;
     languages: { code: Language; name: string }[];
 }
 
@@ -30,34 +33,15 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('app-language', lang);
     };
 
-    // Translation function: t('sidebar.dashboard')
-    const t = (key: string): string => {
-        const keys = key.split('.');
-        let current: any = dictionaries[language];
-        let fallback: any = dictionaries['en'];
+    const direction = getEffectiveDirection(language);
 
-        for (const k of keys) {
-            if (current && current[k] !== undefined) {
-                current = current[k];
-            } else {
-                current = undefined;
-            }
-
-            if (fallback && fallback[k] !== undefined) {
-                fallback = fallback[k];
-            } else {
-                fallback = undefined;
-            }
-        }
-
-        return current || fallback || key;
+    // Translation function: t('sidebar.dashboard') or t('builder.billTo')
+    const t = (key: string, vars?: Record<string, string | number>): string => {
+        return translateKey(language, key, vars);
     };
 
-    // Avoid hydration mismatch by rendering children only after loading preference (optional, or use default)
-    // For dashboard, immediate rendering is fine, we can default to 'en' then switch.
-
     return (
-        <LanguageContext.Provider value={{ language, setLanguage, t, languages }}>
+        <LanguageContext.Provider value={{ language, direction, setLanguage, t, languages }}>
             {children}
         </LanguageContext.Provider>
     );

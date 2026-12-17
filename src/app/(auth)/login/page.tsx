@@ -19,6 +19,7 @@ import { bootstrapUser } from '@/firebase/auth-helpers';
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { motion, AnimatePresence } from "framer-motion";
 import { logAuditAction } from '@/services/audit-service';
+import { useLanguage } from '@/context/language-context';
 
 const loginSchema = z.object({
     email: z.string().email({ message: "Invalid email address." }),
@@ -41,6 +42,7 @@ function LoginContent() {
     const { auth } = useFirebase();
     const router = useRouter();
     const { toast } = useToast();
+    const { t } = useLanguage();
 
     // Custom validation logic is handled in onSubmit/onError
     const form = useForm<LoginFormValues>({
@@ -310,14 +312,14 @@ function LoginContent() {
 
             <div className="mt-4 text-center space-y-1.5 text-xs text-muted-foreground">
                 <p>
-                    Don&apos;t have an account?{' '}
+                    {t('auth.noAccount')}{' '}
                     <Link href="/signup" className="font-bold text-foreground dark:text-primary underline decoration-primary decoration-2 underline-offset-4 hover:opacity-80">
-                        Sign Up
+                        {t('auth.signUp')}
                     </Link>
                 </p>
                 <p>
                     <Link href="/forgot-password" className="font-semibold text-foreground/80 dark:text-primary/90 hover:text-foreground hover:underline underline-offset-4">
-                        Forgot Password?
+                        {t('auth.forgotPassword')}
                     </Link>
                 </p>
             </div>
@@ -341,7 +343,7 @@ function LoginContent() {
                 disabled={isLoading}
             >
                 <svg className="h-4 w-4" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35,11.1H12.18V13.83H18.69C18.36,17.64 15.19,19.27 12.19,19.27C8.36,19.27 5,16.25 5,12C5,7.75 8.36,4.73 12.19,4.73C15.28,4.73 17.04,6.84 17.04,6.84L19,4.88C19,4.88 16.7,3 12.19,3C6.42,3 2,7.42 2,12C2,16.58 6.42,21 12.19,21C18.1,21 22,16.25 22,11.53C22,11.31 21.68,11.1 21.35,11.1V11.1Z" /></svg>
-                <span>Continue with Google</span>
+                <span>{t('auth.continueWithGoogle')}</span>
             </Button>
         </AuthSplitCard>
     );

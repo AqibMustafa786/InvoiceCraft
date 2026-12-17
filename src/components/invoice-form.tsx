@@ -37,6 +37,7 @@ import { CategorySpecificFormFields } from './invoice-templates/category-specifi
 import { Popover, PopoverContent, PopoverTrigger } from './ui/popover';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from './ui/command';
 import { useUserAuth } from '@/context/auth-provider';
+import { useLanguage } from '@/context/language-context';
 import { useFirebase, useMemoFirebase } from '@/firebase';
 import { useCollection } from '@/firebase/firestore/use-collection';
 import { collection, query } from 'firebase/firestore';
@@ -127,6 +128,7 @@ const languages = GLOBAL_LANGUAGES;
 
 
 export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, backgroundColor, setBackgroundColor, textColor, setTextColor, toast, onLogoUpload, isUploading }: InvoiceFormProps) {
+  const { t, direction } = useLanguage();
   const [bulkAddCount, setBulkAddCount] = useState(10);
   const [accentColorInput, setAccentColorInput] = useState(accentColor);
   const [bgColorInput, setBgColorInput] = useState(backgroundColor);
@@ -506,12 +508,12 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
   }
 
   return (
-    <div className="space-y-6">
+    <div dir={direction} className="space-y-6">
       <Collapsible defaultOpen>
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Branding &amp; Customization</CardTitle>
+              <CardTitle className="text-base">{t('builder.brandingCustomization')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>
@@ -641,7 +643,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Bill From</CardTitle>
+              <CardTitle className="text-base">{t('builder.billFrom')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>
@@ -704,7 +706,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Bill To</CardTitle>
+              <CardTitle className="text-base">{t('builder.billTo')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>
@@ -846,7 +848,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Invoice Details</CardTitle>
+              <CardTitle className="text-base">{t('builder.invoiceDetails')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>
@@ -949,7 +951,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Advanced Fields</CardTitle>
+              <CardTitle className="text-base">{t('builder.advancedFields')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>
@@ -1032,7 +1034,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Items</CardTitle>
+              <CardTitle className="text-base">{t('builder.items')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>
@@ -1227,7 +1229,7 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
         <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300">
           <CollapsibleTrigger asChild>
             <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-              <CardTitle className="text-base">Totals &amp; Notes</CardTitle>
+              <CardTitle className="text-base">{t('builder.totalsNotes')}</CardTitle>
               <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </CardHeader>
           </CollapsibleTrigger>

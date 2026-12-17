@@ -8,6 +8,10 @@ import type { Invoice, Estimate, Quote } from '@/lib/types';
 
 import { useLanguage } from '@/context/language-context';
 import { useUserAuth } from '@/context/auth-provider';
+import {
+    printDocumentAsHtml,
+    shouldUseBrowserRtlPdfRenderer,
+} from '@/lib/pdf/html-document-renderer';
 
 interface PDFDownloadButtonProps {
     document: Invoice | Estimate | Quote;
@@ -16,7 +20,8 @@ interface PDFDownloadButtonProps {
 
 export function PDFDownloadButton({ document, fileName }: PDFDownloadButtonProps) {
     const [isMounted, setIsMounted] = useState(false);
-    const { language } = useLanguage();
+    const [isPrinting, setIsPrinting] = useState(false);
+    const { language, t } = useLanguage();
     const { userProfile } = useUserAuth();
 
     useEffect(() => {
@@ -32,9 +37,33 @@ export function PDFDownloadButton({ document, fileName }: PDFDownloadButtonProps
         );
     }
 
+    const plan = userProfile?.plan || 'free';
+    if (shouldUseBrowserRtlPdfRenderer(document, language)) {
+        const handleRtlPrint = async () => {
+            setIsPrinting(true);
+            try {
+                await printDocumentAsHtml(document, language, plan);
+            } finally {
+                setIsPrinting(false);
+            }
+        };
+
+        return (
+            <button
+                type="button"
+                onClick={handleRtlPrint}
+                disabled={isPrinting}
+                className="flex items-center w-full text-left"
+            >
+                {isPrinting ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <Download className="mr-2 h-3.5 w-3.5" />}
+                <span className="text-xs">{isPrinting ? 'Preparing...' : (t('pdf.downloadPdf') !== 'pdf.downloadPdf' ? t('pdf.downloadPdf') : 'Download PDF')}</span>
+            </button>
+        );
+    }
+
     return (
         <PDFDownloadLink
-            document={<PDFDocument data={document} language={language} plan={userProfile?.plan || 'free'} />}
+            document={<PDFDocument data={document} language={language} plan={plan} />}
             fileName={fileName}
             className="flex items-center w-full"
         >

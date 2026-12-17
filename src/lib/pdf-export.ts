@@ -2,6 +2,10 @@
 
 import React from 'react';
 import type { Invoice, Estimate, Quote } from '@/lib/types';
+import {
+  printDocumentAsHtml,
+  shouldUseBrowserRtlPdfRenderer,
+} from '@/lib/pdf/html-document-renderer';
 
 export async function downloadDocumentPDF(
   documentData: Invoice | Estimate | Quote,
@@ -9,6 +13,10 @@ export async function downloadDocumentPDF(
   language: string = 'en',
   plan: string = 'free'
 ): Promise<boolean> {
+  if (shouldUseBrowserRtlPdfRenderer(documentData, language)) {
+    return printDocumentAsHtml(documentData, language, plan);
+  }
+
   try {
     const [{ pdf }, { PDFDocument }] = await Promise.all([
       import('@react-pdf/renderer'),
@@ -34,8 +42,8 @@ export async function downloadDocumentPDF(
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     return true;
   } catch (error) {
-    console.error('Direct PDF generation failed, falling back to print:', error);
-    return false;
+    console.error('Direct PDF generation failed, falling back to browser HTML-to-PDF print:', error);
+    return printDocumentAsHtml(documentData, language, plan);
   }
 }
 

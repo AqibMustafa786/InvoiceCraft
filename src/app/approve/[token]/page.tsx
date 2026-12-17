@@ -21,7 +21,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { formatCurrencyAmount } from '@/lib/currencies';
 import { getEffectiveDirection } from '@/lib/localization/bidi-utils';
-import { getPdfTranslationBundle } from '@/lib/localization/translation-service';
+import { getPdfTranslationBundle, translateKey } from '@/lib/localization/translation-service';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 import {
   ApprovalSignaturePad,
@@ -200,8 +200,10 @@ export default function PublicApprovalPage({
   });
   const docLabel = doc.documentType === 'quote' ? t.quote : t.estimate;
 
+  const tUi = (key: string) => translateKey(doc.language, key);
+
   return (
-    <div className="min-h-screen bg-muted/30 py-8 px-4">
+    <div dir={direction} className="min-h-screen bg-muted/30 py-8 px-4">
       <div className="max-w-4xl mx-auto space-y-5">
         {/* Top Security & Status Action Bar */}
         <div className="rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -570,7 +572,7 @@ export default function PublicApprovalPage({
                 className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white"
               >
                 <CheckCircle2 className="h-4 w-4 mr-1.5" />
-                Approve &amp; Sign {docLabel}
+                {tUi('approval.approveAndSign')}
               </Button>
 
               <Button
@@ -585,7 +587,7 @@ export default function PublicApprovalPage({
                 className="rounded-full"
               >
                 <MessageSquareWarning className="h-4 w-4 mr-1.5" />
-                Request Changes
+                {tUi('approval.requestChanges')}
               </Button>
 
               <Button
@@ -598,7 +600,7 @@ export default function PublicApprovalPage({
                 className="rounded-full text-destructive border-destructive/30 hover:bg-destructive/10"
               >
                 <XCircle className="h-4 w-4 mr-1.5" />
-                Reject {docLabel}
+                {tUi('approval.rejectDocument')}
               </Button>
             </div>
 

@@ -16,6 +16,7 @@ import { useState, useEffect, Suspense } from 'react';
 import { Eye, EyeOff, User, Mail, Lock } from 'lucide-react';
 import { AuthSplitCard } from '@/components/auth/auth-split-card';
 import { bootstrapUser } from '@/firebase/auth-helpers';
+import { useLanguage } from '@/context/language-context';
 
 const signupSchema = z.object({
     name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -33,6 +34,7 @@ export default function SignupPage() {
 }
 
 function SignupContent() {
+    const { t } = useLanguage();
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const { auth, firestore } = useFirebase();
@@ -162,7 +164,7 @@ function SignupContent() {
             welcomeSide="left"
             welcomeTitle="HELLO, FRIEND!"
             welcomeSubtitle="Enter your personal details to start your journey with us."
-            formTitle="Sign Up"
+            formTitle={t('auth.signUp')}
         >
             <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -271,7 +273,7 @@ function SignupContent() {
                 disabled={isLoading}
             >
                 <svg className="h-4 w-4" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35,11.1H12.18V13.83H18.69C18.36,17.64 15.19,19.27 12.19,19.27C8.36,19.27 5,16.25 5,12C5,7.75 8.36,4.73 12.19,4.73C15.28,4.73 17.04,6.84 17.04,6.84L19,4.88C19,4.88 16.7,3 12.19,3C6.42,3 2,7.42 2,12C2,16.58 6.42,21 12.19,21C18.1,21 22,16.25 22,11.53C22,11.31 21.68,11.1 21.35,11.1V11.1Z" /></svg>
-                <span>Continue with Google</span>
+                <span>{t('auth.continueWithGoogle')}</span>
             </Button>
         </AuthSplitCard>
     );

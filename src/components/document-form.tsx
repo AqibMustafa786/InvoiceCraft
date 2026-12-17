@@ -47,6 +47,7 @@ import {
   DialogFooter
 } from "@/components/ui/dialog";
 import { serverTimestamp } from 'firebase/firestore';
+import { useLanguage } from '@/context/language-context';
 import { RadioGroup, RadioGroupItem } from './ui/radio-group';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
 import { useUserAuth } from '@/context/auth-provider';
@@ -127,6 +128,7 @@ const categories: EstimateCategory[] = [
 
 
 export function DocumentForm({ document, setDocument, accentColor, setAccentColor, backgroundColor, setBackgroundColor, textColor, setTextColor, toast, documentType }: DocumentFormProps) {
+  const { t, direction } = useLanguage();
   const [bulkAddCount, setBulkAddCount] = useState(5);
   const [accentColorInput, setAccentColorInput] = useState(accentColor);
   const [bgColorInput, setBgColorInput] = useState(backgroundColor);
@@ -494,12 +496,12 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
 
   return (
     <>
-      <fieldset disabled={isSigned} className="space-y-6 group">
+      <fieldset dir={direction} disabled={isSigned} className="space-y-6 group">
         <Collapsible defaultOpen>
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Branding &amp; Customization</CardTitle>
+                <CardTitle className="text-base">{t('builder.brandingCustomization')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -640,7 +642,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Business Information</CardTitle>
+                <CardTitle className="text-base">{t('builder.businessInfo')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -703,7 +705,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Client Information</CardTitle>
+                <CardTitle className="text-base">{t('builder.clientInfo')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -834,7 +836,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">{docName} Details</CardTitle>
+                <CardTitle className="text-base">{docName} {t('builder.documentDetails')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -920,7 +922,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Custom Fields</CardTitle>
+                <CardTitle className="text-base">{t('builder.customFields')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -964,7 +966,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Items</CardTitle>
+                <CardTitle className="text-base">{t('builder.items')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -1159,7 +1161,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Advanced Fields</CardTitle>
+                <CardTitle className="text-base">{t('builder.advancedFields')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>
@@ -1214,7 +1216,7 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
           <Card className="bg-card/50 backdrop-blur-sm shadow-lg hover:shadow-primary/20 transition-shadow duration-300 group-disabled:opacity-70">
             <CollapsibleTrigger asChild>
               <CardHeader className="flex flex-row items-center justify-between cursor-pointer">
-                <CardTitle className="text-base">Totals &amp; Signature</CardTitle>
+                <CardTitle className="text-base">{t('builder.totalsSignature')}</CardTitle>
                 <ChevronDown className="h-4 w-4 shrink-0 transition-transform duration-200 group-data-[state=open]:rotate-180" />
               </CardHeader>
             </CollapsibleTrigger>

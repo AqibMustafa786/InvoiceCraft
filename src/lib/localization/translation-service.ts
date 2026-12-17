@@ -1,4 +1,5 @@
 import { dictionaries, type Dictionary, type Language } from '@/lib/i18n/dictionaries';
+import { uiTranslations } from '@/lib/localization/ui-translations';
 
 export type PdfLabels = Dictionary['pdf'];
 
@@ -11,8 +12,8 @@ export function normalizeLanguageCode(lang?: string | null): Language {
 }
 
 /**
- * Resolves a dot-path translation key (e.g. 'pdf.grandTotal') with guaranteed English fallback
- * and optional `{variable}` interpolation.
+ * Resolves a dot-path translation key (e.g. 'pdf.grandTotal' or 'builder.billTo')
+ * with guaranteed English fallback and optional `{variable}` interpolation.
  */
 export function translateKey(
   language: string | null | undefined,
@@ -34,7 +35,13 @@ export function translateKey(
     return typeof cur === 'string' ? cur : undefined;
   };
 
-  let result = resolveFrom(dictionaries[lang]) ?? resolveFrom(dictionaries.en) ?? keyPath;
+  const langUi = (uiTranslations as Record<string, any>)[lang];
+  let result =
+    resolveFrom(dictionaries[lang]) ??
+    resolveFrom(langUi) ??
+    resolveFrom(dictionaries.en) ??
+    resolveFrom(uiTranslations.en) ??
+    keyPath;
 
   if (vars) {
     for (const [k, v] of Object.entries(vars)) {
