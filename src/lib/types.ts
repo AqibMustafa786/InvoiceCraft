@@ -29,7 +29,26 @@ export interface UserProfile {
   [key: string]: any;
 }
 
-export type DocumentStatus = 'draft' | 'sent' | 'viewed' | 'paid' | 'overdue' | 'accepted' | 'rejected' | 'revision_requested' | 'expired' | 'active' | 'cancelled' | 'unpaid' | 'partially-paid' | 'converted';
+export type DocumentStatus =
+  | 'draft'
+  | 'sent'
+  | 'viewed'
+  | 'pending_approval'
+  | 'approved'
+  | 'paid'
+  | 'overdue'
+  | 'accepted'
+  | 'rejected'
+  | 'revision_requested'
+  | 'expired'
+  | 'active'
+  | 'cancelled'
+  | 'void'
+  | 'archived'
+  | 'unpaid'
+  | 'partially-paid'
+  | 'partially_paid'
+  | 'converted';
 
 export type ApprovalStatus =
   | 'pending'

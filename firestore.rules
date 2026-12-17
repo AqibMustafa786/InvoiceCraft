@@ -180,5 +180,14 @@ service cloud.firestore {
     match /payment_idempotency/{lockId} {
       allow read, write: if false;
     }
+
+    // --- Immutable Document Lifecycle Events & Idempotency Locks (Server / Admin SDK only) ---
+    match /document_lifecycle_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /lifecycle_idempotency/{lockId} {
+      allow read, write: if false;
+    }
   }
 }
