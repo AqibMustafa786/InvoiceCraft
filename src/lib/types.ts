@@ -70,6 +70,62 @@ export interface ApprovalRequestRecord {
   responseComment?: string | null;
 }
 
+export type PaymentScheduleType = 'deposit' | 'milestones' | 'installments';
+export type MilestonePaymentType = 'percentage' | 'fixed';
+export type MilestoneStatus = 'pending' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled';
+
+export interface PaymentMilestone {
+  milestoneId: string;
+  title: string;
+  description?: string;
+  paymentType: MilestonePaymentType;
+  percentage?: number;
+  amount: number;
+  dueDate?: string | null; // ISO date string YYYY-MM-DD
+  paidAmount: number;
+  status: MilestoneStatus;
+  paymentReferences: string[];
+}
+
+export interface PaymentSchedule {
+  scheduleId: string;
+  documentType: 'invoice' | 'estimate' | 'quote';
+  documentId?: string;
+  companyId?: string;
+  currency: string;
+  scheduleType: PaymentScheduleType;
+  documentTotalSnapshot: number;
+  scheduledAmount: number;
+  paidAmount: number;
+  remainingAmount: number;
+  milestones: PaymentMilestone[];
+  createdAt?: any;
+  updatedAt?: any;
+  createdBy?: string;
+  scheduleVersion: number;
+  status: 'draft' | 'active' | 'partially_paid' | 'paid' | 'cancelled';
+}
+
+export interface PaymentTransactionRecord {
+  paymentId: string;
+  idempotencyKey?: string | null;
+  companyId: string;
+  documentType: 'invoice' | 'estimate' | 'quote';
+  documentId: string;
+  documentNumber: string;
+  scheduleId?: string | null;
+  milestoneId?: string | null;
+  amount: number;
+  currency: string;
+  paymentDate: string;
+  paymentMethod: 'Bank Transfer' | 'Card' | 'Cash' | 'Check' | 'Stripe' | 'Other';
+  reference?: string | null;
+  recordedBy: { uid: string; name?: string | null; email?: string | null };
+  verificationStatus: 'manual_recorded' | 'gateway_verified';
+  createdAt: any;
+  createdAtUtc: string;
+}
+
 export interface PublicApprovalDocument {
   id: string;
   documentType: 'estimate' | 'quote';
@@ -107,6 +163,7 @@ export interface PublicApprovalDocument {
   lineItems: LineItem[];
   summary: EstimateSummary;
   clientSignature?: SignatureInfo | null;
+  paymentSchedule?: PaymentSchedule | null;
 }
 
 export type InvoiceCategory =
@@ -434,6 +491,8 @@ export interface Invoice {
   sourceDocumentNumber?: string;
   // Immutable localization & compliance profile snapshot
   localization?: DocumentLocalizationSnapshot;
+  // Optional Deposits, Installments & Project Milestones schedule
+  paymentSchedule?: PaymentSchedule | null;
 
   // Category specific data
   construction?: ConstructionInfo;
@@ -611,6 +670,8 @@ export interface Estimate {
   latestRevisionAt?: any;
   // Immutable localization & compliance profile snapshot
   localization?: DocumentLocalizationSnapshot;
+  // Optional Deposits, Installments & Project Milestones schedule
+  paymentSchedule?: PaymentSchedule | null;
 
   fontFamily?: string;
   fontSize?: number;

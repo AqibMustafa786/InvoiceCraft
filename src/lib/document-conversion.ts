@@ -1,7 +1,8 @@
 import { addDays, isValid } from 'date-fns';
 import { doc, runTransaction, Timestamp, type Firestore } from 'firebase/firestore';
-import type { Estimate, Quote, Invoice, AuditLogEntry, InvoiceCategory } from '@/lib/types';
+import type { Estimate, Quote, Invoice, AuditLogEntry, InvoiceCategory, PaymentSchedule } from '@/lib/types';
 import { calculateDocumentSummary } from '@/lib/document-pricing';
+import { reconcilePaymentSchedule } from '@/lib/payment-schedule-service';
 import { toDateSafe } from '@/lib/utils';
 
 export interface ConversionActor {
@@ -100,6 +101,37 @@ export function buildInvoiceFromSourceDocument(
   const mappedCategory: InvoiceCategory =
     CATEGORY_MAP[source.category] || 'General Services';
 
+  // Preserve Payment Schedule structure & amounts without transferring unverified payments
+  let convertedSchedule: PaymentSchedule | undefined;
+  if (source.paymentSchedule && Array.isArray(source.paymentSchedule.milestones) && source.paymentSchedule.milestones.length > 0) {
+    const resetMilestones = source.paymentSchedule.milestones.map((m) => ({
+      ...m,
+      paidAmount: 0,
+      status: m.status === 'cancelled' ? ('cancelled' as const) : ('pending' as const),
+      paymentReferences: [],
+    }));
+    const reconciled = reconcilePaymentSchedule({
+      schedule: {
+        ...source.paymentSchedule,
+        scheduleId: `sched-${invoiceId}`,
+        documentType: 'invoice',
+        documentId: invoiceId,
+        companyId: options.companyId,
+        milestones: resetMilestones,
+        scheduleVersion: 1,
+        createdAt: now,
+        updatedAt: now,
+        createdBy: options.actor.uid,
+      },
+      documentTotal: exactSummary.grandTotal,
+      currency: source.currency || 'USD',
+      documentType: 'invoice',
+      documentId: invoiceId,
+      companyId: options.companyId,
+    });
+    convertedSchedule = reconciled.schedule;
+  }
+
   const initialAuditEntry: AuditLogEntry = {
     id: crypto.randomUUID(),
     action: 'created',
@@ -152,6 +184,7 @@ export function buildInvoiceFromSourceDocument(
     sourceDocumentId: source.id,
     sourceDocumentType: sourceType,
     sourceDocumentNumber: source.estimateNumber,
+    ...(convertedSchedule ? { paymentSchedule: convertedSchedule } : {}),
     createdAt: now,
     updatedAt: now,
   };

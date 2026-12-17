@@ -171,5 +171,10 @@ service cloud.firestore {
     match /document_revisions/{revisionId} {
       allow read, write: if false;
     }
+
+    // --- Immutable Payment Transaction Records (Server / Admin SDK only) ---
+    match /payment_transactions/{paymentId} {
+      allow read, write: if false;
+    }
   }
 }

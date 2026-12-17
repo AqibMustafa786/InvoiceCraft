@@ -452,6 +452,43 @@ export default function PublicApprovalPage({
             </div>
           </div>
 
+          {/* Payment Schedule (Deposits & Milestones) */}
+          {doc.paymentSchedule && doc.paymentSchedule.milestones?.length > 0 && (
+            <div className="px-6 sm:px-8 pb-6 sm:pb-8">
+              <div className="rounded-xl border border-border bg-muted/20 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                    Payment Schedule ({doc.paymentSchedule.scheduleType})
+                  </p>
+                  <span className="text-xs font-semibold tabular-nums">
+                    Scheduled: {fmt(doc.paymentSchedule.scheduledAmount)} · Remaining: {fmt(doc.paymentSchedule.remainingAmount)}
+                  </span>
+                </div>
+                <div className="divide-y divide-border/60 text-xs">
+                  {doc.paymentSchedule.milestones.map((ms) => (
+                    <div key={ms.milestoneId} className="py-2 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-semibold">
+                          {ms.title}
+                          {ms.percentage !== undefined ? ` (${ms.percentage}%)` : ''}
+                        </p>
+                        {ms.dueDate && (
+                          <p className="text-[11px] text-muted-foreground">Due: {ms.dueDate}</p>
+                        )}
+                      </div>
+                      <div className="text-end shrink-0">
+                        <p className="font-semibold tabular-nums">{fmt(ms.amount)}</p>
+                        <p className="text-[10px] uppercase text-muted-foreground">
+                          {ms.status.replace('_', ' ')}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Terms & Conditions */}
           {doc.termsAndConditions && (
             <div className="px-6 sm:px-8 pb-6 sm:pb-8">

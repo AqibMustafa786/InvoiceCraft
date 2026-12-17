@@ -59,6 +59,7 @@ import { PlusCircle, Wallet, Settings2 } from 'lucide-react';
 import { CurrencyCombobox } from '@/components/ui/currency-combobox';
 import { CountrySelector } from '@/components/localization/country-selector';
 import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
+import { PaymentSchedulePanel } from '@/components/payment-schedule-panel';
 import { SmartClientSelector } from '@/components/smart-client-selector';
 import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
 import { buildCountryProfilePatch } from '@/lib/localization/country-profile-service';
@@ -1267,6 +1268,17 @@ export function DocumentForm({ document, setDocument, accentColor, setAccentColo
             </CollapsibleContent>
           </Card>
         </Collapsible>
+
+        <PaymentSchedulePanel
+          documentType={documentType === 'quote' ? 'quote' : 'estimate'}
+          documentId={document.id}
+          currency={document.currency}
+          documentTotal={document.summary?.grandTotal || 0}
+          schedule={document.paymentSchedule}
+          onChange={(nextSchedule) =>
+            setDocument((prev) => ({ ...prev, paymentSchedule: nextSchedule }))
+          }
+        />
 
       </fieldset>
     </>

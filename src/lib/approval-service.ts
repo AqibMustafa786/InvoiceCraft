@@ -136,6 +136,20 @@ export function computeDocumentContentHash(docData: Partial<Estimate | Quote>): 
       shippingCost: summary.shippingCost,
       grandTotal: summary.grandTotal,
     },
+    paymentSchedule: docData.paymentSchedule
+      ? {
+          scheduleType: docData.paymentSchedule.scheduleType,
+          currency: docData.paymentSchedule.currency,
+          scheduledAmount: docData.paymentSchedule.scheduledAmount,
+          milestones: (docData.paymentSchedule.milestones || []).map((m) => ({
+            title: m.title,
+            paymentType: m.paymentType,
+            percentage: m.percentage ?? null,
+            amount: m.amount,
+            dueDate: m.dueDate ?? null,
+          })),
+        }
+      : null,
   };
 
   return crypto
@@ -314,6 +328,7 @@ export function sanitizePublicApprovalDocument(
     })),
     summary: computedSummary,
     clientSignature: sanitizedSignature,
+    paymentSchedule: docData.paymentSchedule || null,
   };
 }
 

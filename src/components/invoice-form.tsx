@@ -44,6 +44,7 @@ import { cn } from '@/lib/utils';
 import { CurrencyCombobox } from '@/components/ui/currency-combobox';
 import { CountrySelector } from '@/components/localization/country-selector';
 import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
+import { PaymentSchedulePanel } from '@/components/payment-schedule-panel';
 import { SmartClientSelector } from '@/components/smart-client-selector';
 import { GLOBAL_LANGUAGES, getCurrencySymbol } from '@/lib/currencies';
 import { buildCountryProfilePatch } from '@/lib/localization/country-profile-service';
@@ -1287,6 +1288,17 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
           </CollapsibleContent>
         </Card>
       </Collapsible>
+
+      <PaymentSchedulePanel
+        documentType="invoice"
+        documentId={invoice.id}
+        currency={invoice.currency}
+        documentTotal={invoice.summary?.grandTotal || 0}
+        schedule={invoice.paymentSchedule}
+        onChange={(nextSchedule) =>
+          setInvoice((prev) => (prev ? { ...prev, paymentSchedule: nextSchedule } : null))
+        }
+      />
     </div>
   );
 }

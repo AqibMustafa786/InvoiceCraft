@@ -291,9 +291,10 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
   const paymentInstructions = (data as any).paymentInstructions;
   const notes = (data as any).notes;
 
-  // Signatures
+  // Signatures & Payment Schedule
   const ownerSignature = business.ownerSignature;
   const clientSignature = (data as any).clientSignature;
+  const paymentSchedule = (data as any).paymentSchedule;
   const customFields = (data as any).customFields as any[] || [];
 
   const pageSize = (data as any).localization?.pageSize === 'LETTER' ? 'LETTER' : 'A4';
@@ -457,6 +458,39 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
             </View>
           )}
         </View>
+
+        {/* Payment Schedule / Deposits & Milestones Section */}
+        {paymentSchedule && Array.isArray(paymentSchedule.milestones) && paymentSchedule.milestones.length > 0 && (
+          <View style={{ marginTop: 18 }} wrap={false}>
+            <Text style={styles.sectionTitle}>
+              Payment Schedule ({s(paymentSchedule.scheduleType || 'milestones').toUpperCase()})
+            </Text>
+            <View style={styles.tableHeader}>
+              <Text style={[styles.tableHeaderCell, { flex: 3 }]}>Milestone</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 1.5 }]}>Due Date</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 1.3, textAlign: rtl ? 'left' : 'right' }]}>Amount</Text>
+              <Text style={[styles.tableHeaderCell, { flex: 1.2, textAlign: rtl ? 'left' : 'right' }]}>Status</Text>
+            </View>
+            {paymentSchedule.milestones.map((ms: any) => (
+              <View key={ms.milestoneId || ms.title} style={styles.tableRow}>
+                <Text style={[styles.tableCell, { flex: 3, fontWeight: 'bold' }]}>
+                  {s(ms.title)}{ms.percentage !== undefined ? ` (${s(ms.percentage)}%)` : ''}
+                </Text>
+                <Text style={[styles.tableCell, { flex: 1.5 }]}>{s(ms.dueDate) || '—'}</Text>
+                <Text style={[styles.tableCell, { flex: 1.3, textAlign: rtl ? 'left' : 'right' }]}>
+                  {fmt(Number(ms.amount) || 0)}
+                </Text>
+                <Text style={[styles.tableCell, { flex: 1.2, textAlign: rtl ? 'left' : 'right', textTransform: 'capitalize' }]}>
+                  {s(ms.status || 'pending').replace('_', ' ')}
+                </Text>
+              </View>
+            ))}
+            <View style={{ flexDirection: rtl ? 'row-reverse' : 'row', justifyContent: 'space-between', marginTop: 6, fontSize: 8.5, color: '#4B5563' }}>
+              <Text>Total Scheduled: {fmt(Number(paymentSchedule.scheduledAmount) || 0)}</Text>
+              <Text>Remaining Balance: {fmt(Number(paymentSchedule.remainingAmount) || 0)}</Text>
+            </View>
+          </View>
+        )}
 
         {/* Signature Section */}
         {(ownerSignature || clientSignature) && (
