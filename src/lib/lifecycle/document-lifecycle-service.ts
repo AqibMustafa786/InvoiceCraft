@@ -7,6 +7,19 @@ import {
   validateLifecycleTransition,
   type LifecycleDocumentType,
 } from '@/lib/lifecycle/document-state-machine';
+import {
+  prepareComplianceSnapshotInTx,
+  commitComplianceSnapshotInTx,
+} from '@/lib/compliance/compliance-service';
+import type { ComplianceSnapshotTrigger } from '@/lib/compliance/compliance-types';
+
+const TRIGGER_BY_TARGET_STATUS: Partial<Record<DocumentStatus, ComplianceSnapshotTrigger>> = {
+  sent: 'sent',
+  active: 'issued',
+  accepted: 'approved',
+  approved: 'approved',
+  converted: 'converted',
+};
 
 const COLLECTION_BY_TYPE: Record<LifecycleDocumentType, string> = {
   invoice: 'invoices',
@@ -178,11 +191,26 @@ export async function transitionDocumentLifecycle(
       const eventId = crypto.randomUUID();
       const eventRef = db.collection('document_lifecycle_events').doc(eventId);
 
+      // Prepare compliance snapshot BEFORE writes if transitioning into a compliance-sensitive state
+      const triggerEvent = TRIGGER_BY_TARGET_STATUS[input.targetStatus];
+      const preparedCompliance = triggerEvent
+        ? await prepareComplianceSnapshotInTx(tx, db, {
+            documentType: input.documentType,
+            documentId: input.documentId,
+            companyId,
+            documentData: { ...data, status: input.targetStatus },
+            actorUid: input.actor.uid,
+            triggerEvent,
+            documentVersion: nextVersion,
+          })
+        : null;
+
       // Preserve all historical payments, signatures, and localization; only update lifecycle fields
       const updatePatch: Record<string, any> = {
         status: input.targetStatus,
         lifecycleVersion: nextVersion,
         updatedAt: nowIso,
+        ...(preparedCompliance ? { complianceSnapshotId: preparedCompliance.snapshot.snapshotId } : {}),
       };
 
       if (input.targetStatus === 'archived') {
@@ -203,6 +231,10 @@ export async function transitionDocumentLifecycle(
       }
 
       tx.update(docRef, updatePatch);
+
+      if (preparedCompliance) {
+        commitComplianceSnapshotInTx(tx, db, preparedCompliance);
+      }
 
       tx.set(eventRef, {
         eventId,

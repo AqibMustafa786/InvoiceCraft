@@ -19,6 +19,10 @@ import { validateRevisionPayload } from '@/lib/revision-service';
 import { formatCurrencyAmount } from '@/lib/currencies';
 import { buildApprovalResponseNotificationHtml } from '@/lib/email-templates';
 import { sendEmail } from '@/ai/flows/send-email-flow';
+import {
+  prepareComplianceSnapshotInTx,
+  commitComplianceSnapshotInTx,
+} from '@/lib/compliance/compliance-service';
 import type { ApprovalRequestRecord, Estimate, Quote, SignatureRecord, RevisionRequestRecord } from '@/lib/types';
 
 const SignaturePayloadSchema = z.object({
@@ -368,6 +372,20 @@ export async function POST(
         };
       }
 
+      let preparedCompliance = null;
+      if (action === 'approve' && docData) {
+        preparedCompliance = await prepareComplianceSnapshotInTx(tx, db, {
+          documentType: approval.documentType,
+          documentId: approval.documentId,
+          companyId: approval.companyId,
+          documentData: { ...docData, status: nextDocStatus },
+          actorUid: approval.clientEmail || `client:${responderName}`,
+          triggerEvent: 'approved',
+          documentVersion: approval.documentVersion,
+        });
+        docPatch.complianceSnapshotId = preparedCompliance.snapshot.snapshotId;
+      }
+
       tx.update(approvalRef, approvalUpdate);
 
       const actionLabel =
@@ -390,6 +408,10 @@ export async function POST(
       ];
 
       tx.set(docRef, docPatch, { merge: true });
+
+      if (preparedCompliance) {
+        commitComplianceSnapshotInTx(tx, db, preparedCompliance);
+      }
 
       const auditRef = db.collection('approval_audit_logs').doc();
       tx.set(auditRef, {

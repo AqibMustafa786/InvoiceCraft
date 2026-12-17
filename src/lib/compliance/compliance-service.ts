@@ -1,10 +1,11 @@
 import crypto from 'node:crypto';
-import { Timestamp } from 'firebase-admin/firestore';
+import { Timestamp, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { initializeAdminApp } from '@/firebase/server';
 import type { VerifiedWorkspaceActor } from '@/lib/server-auth';
 import {
   computeComplianceContentHash,
   evaluateDocumentCompliance,
+  isRuleOverridable,
 } from '@/lib/compliance/rule-engine';
 import { resolveComplianceProfile } from '@/lib/compliance/compliance-registry';
 import type {
@@ -22,6 +23,127 @@ const COLLECTION_BY_TYPE: Record<ComplianceDocumentType, string> = {
   quote: 'quotes',
   insurance: 'insurance',
 };
+
+export interface PreparedComplianceSnapshot {
+  replayed: boolean;
+  validation: ComplianceValidationResult;
+  snapshot: ComplianceSnapshot;
+  auditEvent?: ComplianceAuditEvent & { createdAtTs: Timestamp };
+}
+
+export async function prepareComplianceSnapshotInTx(
+  tx: Transaction,
+  db: Firestore,
+  params: {
+    documentType: ComplianceDocumentType;
+    documentId: string;
+    companyId: string;
+    documentData: Record<string, any>;
+    actorUid: string;
+    triggerEvent: ComplianceSnapshotTrigger;
+    countryCode?: string | null;
+    documentVersion?: number;
+  }
+): Promise<PreparedComplianceSnapshot> {
+  const overridesSnap = await tx.get(
+    db
+      .collection('compliance_overrides')
+      .where('companyId', '==', params.companyId)
+      .where('documentType', '==', params.documentType)
+      .where('documentId', '==', params.documentId)
+  );
+  const activeOverrides = overridesSnap.docs.map((d) => d.data() as ComplianceOverride);
+
+  const validation = evaluateDocumentCompliance({
+    documentType: params.documentType,
+    document: params.documentData,
+    countryCode: params.countryCode || params.documentData.localization?.countryCode,
+    activeOverrides,
+  });
+
+  const docVersion =
+    params.documentVersion ??
+    Number(params.documentData.lifecycleVersion ?? params.documentData.version ?? 1);
+  const contentHash = computeComplianceContentHash(params.documentData);
+
+  const snapshotId = crypto
+    .createHash('sha256')
+    .update(
+      `${params.companyId}:${params.documentType}:${params.documentId}:${params.triggerEvent}:${docVersion}:${contentHash}`
+    )
+    .digest('hex');
+
+  const snapshotRef = db.collection('compliance_snapshots').doc(snapshotId);
+  const existingSnap = await tx.get(snapshotRef);
+  if (existingSnap.exists) {
+    return {
+      replayed: true,
+      validation,
+      snapshot: existingSnap.data() as ComplianceSnapshot,
+    };
+  }
+
+  const nowIso = new Date().toISOString();
+  const nowTs = Timestamp.now();
+  const snapshot: ComplianceSnapshot = {
+    snapshotId,
+    documentType: params.documentType,
+    documentId: params.documentId,
+    companyId: params.companyId,
+    profileId: validation.profileId,
+    profileVersion: validation.profileVersion,
+    effectiveDateUsed: validation.effectiveDateUsed,
+    countryCode: validation.countryCode,
+    jurisdiction: validation.jurisdiction,
+    documentVersion: docVersion,
+    contentHash,
+    triggerEvent: params.triggerEvent,
+    evaluatedRuleIds: validation.evaluatedRuleIds,
+    evaluatedRules: validation.evaluatedRules,
+    issues: validation.issues,
+    valid: validation.valid,
+    legalCertificationClaimed: false,
+    capturedAt: nowIso,
+    capturedByUid: params.actorUid,
+  };
+
+  const auditId = crypto.randomUUID();
+  return {
+    replayed: false,
+    validation,
+    snapshot,
+    auditEvent: {
+      eventId: auditId,
+      eventType: 'snapshot_captured',
+      companyId: params.companyId,
+      documentType: params.documentType,
+      documentId: params.documentId,
+      profileId: validation.profileId,
+      profileVersion: validation.profileVersion,
+      actorUid: params.actorUid,
+      createdAt: nowIso,
+      createdAtTs: nowTs,
+    },
+  };
+}
+
+export function commitComplianceSnapshotInTx(
+  tx: Transaction,
+  db: Firestore,
+  prepared: PreparedComplianceSnapshot
+): void {
+  if (prepared.replayed) return;
+  tx.set(db.collection('compliance_snapshots').doc(prepared.snapshot.snapshotId), {
+    ...prepared.snapshot,
+    capturedAtTs: Timestamp.now(),
+  });
+  if (prepared.auditEvent) {
+    tx.set(
+      db.collection('compliance_audit_events').doc(prepared.auditEvent.eventId),
+      prepared.auditEvent
+    );
+  }
+}
 
 export async function validateAndMaybeCaptureSnapshot(params: {
   documentType: ComplianceDocumentType;
@@ -119,12 +241,14 @@ export async function validateAndMaybeCaptureSnapshot(params: {
         companyId,
         profileId: validation.profileId,
         profileVersion: validation.profileVersion,
+        effectiveDateUsed: validation.effectiveDateUsed,
         countryCode: validation.countryCode,
         jurisdiction: validation.jurisdiction,
         documentVersion: docVersion,
         contentHash,
         triggerEvent: params.triggerEvent,
         evaluatedRuleIds: validation.evaluatedRuleIds,
+        evaluatedRules: validation.evaluatedRules,
         issues: validation.issues,
         valid: validation.valid,
         legalCertificationClaimed: false,
@@ -249,7 +373,7 @@ export async function recordComplianceOverrideServer(params: {
       const nowIso = new Date().toISOString();
       const nowTs = Timestamp.now();
 
-      if (!rule.overridable || rule.severity === 'error' || rule.classification === 'verified_legal') {
+      if (!isRuleOverridable(rule)) {
         const auditId = crypto.randomUUID();
         tx.set(db.collection('compliance_audit_events').doc(auditId), {
           eventId: auditId,

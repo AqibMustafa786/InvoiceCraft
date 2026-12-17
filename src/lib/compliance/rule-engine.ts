@@ -3,10 +3,37 @@ import type {
   ComplianceDocumentType,
   ComplianceOverride,
   ComplianceProfile,
+  ComplianceRule,
   ComplianceValidationIssue,
   ComplianceValidationResult,
+  EvaluatedRuleMetadata,
 } from '@/lib/compliance/compliance-types';
 import { resolveComplianceProfile } from '@/lib/compliance/compliance-registry';
+
+/**
+ * Separates legal classification, severity, and override policy:
+ * - `verified_legal` rules can NEVER be bypassed via ordinary override regardless of severity.
+ * - Non-legal rules (`business_best_practice`, `user_configured`) may be overridden only if explicitly marked `overridable: true`.
+ */
+export function isRuleOverridable(rule: Pick<ComplianceRule, 'classification' | 'overridable'>): boolean {
+  if (rule.classification === 'verified_legal') return false;
+  return Boolean(rule.overridable);
+}
+
+export function resolveDocumentEffectiveDate(document: Record<string, any>): string {
+  const candidate =
+    document?.invoiceDate ||
+    document?.estimateDate ||
+    document?.issuedAt ||
+    document?.createdAt;
+  if (candidate) {
+    const parsed = candidate?.toDate ? candidate.toDate() : new Date(candidate);
+    if (!Number.isNaN(parsed.getTime())) {
+      return parsed.toISOString();
+    }
+  }
+  return new Date().toISOString();
+}
 
 export function computeComplianceContentHash(document: Record<string, any>): string {
   const canonical = {
@@ -39,15 +66,22 @@ export function evaluateDocumentCompliance(params: {
   profileVersion?: string | null;
   activeOverrides?: Pick<ComplianceOverride, 'ruleId'>[];
   customProfiles?: ComplianceProfile[];
-}): ComplianceValidationResult {
+}): ComplianceValidationResult & {
+  effectiveDateUsed: string;
+  evaluatedRules: EvaluatedRuleMetadata[];
+} {
   const countryCode =
     params.countryCode ||
     params.document?.localization?.countryCode ||
     'INTL';
 
+  const effectiveDateUsed = params.asOfDate
+    ? new Date(params.asOfDate).toISOString()
+    : resolveDocumentEffectiveDate(params.document);
+
   const profile = resolveComplianceProfile({
     countryCode,
-    asOfDate: params.asOfDate,
+    asOfDate: effectiveDateUsed,
     profileVersion: params.profileVersion,
     customProfiles: params.customProfiles,
   });
@@ -77,11 +111,7 @@ export function evaluateDocumentCompliance(params: {
 
     if (outcome.passed) continue;
 
-    // Verified legal rules or non-overridable rules can NEVER be bypassed by an ordinary override
-    const canOverride =
-      rule.overridable &&
-      rule.severity === 'warning' &&
-      rule.classification !== 'verified_legal';
+    const canOverride = isRuleOverridable(rule);
     const isOverridden = canOverride && overriddenRuleIds.has(rule.ruleId);
 
     if (rule.severity === 'error') errors += 1;
@@ -109,11 +139,18 @@ export function evaluateDocumentCompliance(params: {
     legalCertificationClaimed: false,
     profileId: profile.profileId,
     profileVersion: profile.profileVersion,
+    effectiveDateUsed,
     countryCode: profile.countryCode,
     jurisdiction: profile.jurisdiction,
     documentType: params.documentType,
     evaluatedAt: new Date().toISOString(),
     evaluatedRuleIds: applicableRules.map((r) => r.ruleId),
+    evaluatedRules: applicableRules.map((r) => ({
+      ruleId: r.ruleId,
+      ruleVersion: r.ruleVersion || '1.0.0',
+      classification: r.classification,
+      severity: r.severity,
+    })),
     issues,
     summary: {
       errors,

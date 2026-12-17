@@ -43,6 +43,7 @@ export interface ComplianceRuleOutcome {
 
 export interface ComplianceRule {
   ruleId: string;
+  ruleVersion?: string;
   title: string;
   description: string;
   category: ComplianceRuleCategory;
@@ -103,6 +104,13 @@ export interface ComplianceValidationResult {
   };
 }
 
+export interface EvaluatedRuleMetadata {
+  ruleId: string;
+  ruleVersion: string;
+  classification: ComplianceRuleClassification;
+  severity: ComplianceSeverity;
+}
+
 export interface ComplianceSnapshot {
   snapshotId: string;
   documentType: ComplianceDocumentType;
@@ -110,12 +118,14 @@ export interface ComplianceSnapshot {
   companyId: string;
   profileId: string;
   profileVersion: string;
+  effectiveDateUsed: string;
   countryCode: string;
   jurisdiction: string;
   documentVersion: number;
   contentHash: string;
   triggerEvent: ComplianceSnapshotTrigger;
   evaluatedRuleIds: string[];
+  evaluatedRules: EvaluatedRuleMetadata[];
   issues: ComplianceValidationIssue[];
   valid: boolean;
   legalCertificationClaimed: false;
