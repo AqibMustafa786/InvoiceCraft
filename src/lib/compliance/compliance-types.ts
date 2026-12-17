@@ -18,13 +18,29 @@ export type ComplianceRuleCategory =
 
 export type ComplianceProfileStatus = 'active' | 'deprecated';
 
-export type ComplianceSnapshotTrigger = 'issued' | 'sent' | 'approved' | 'converted';
+export type ComplianceSnapshotTrigger =
+  | 'issued'
+  | 'sent'
+  | 'approved'
+  | 'converted'
+  | 'version_committed'
+  | 'version_restored';
+
+export type EffectiveDateSource =
+  | 'explicit_asOfDate'
+  | 'approvedAt'
+  | 'convertedAt'
+  | 'sentAt'
+  | 'issuedAt'
+  | 'fallback_now';
 
 export const COMPLIANCE_SNAPSHOT_TRIGGERS: readonly ComplianceSnapshotTrigger[] = [
   'issued',
   'sent',
   'approved',
   'converted',
+  'version_committed',
+  'version_restored',
 ] as const;
 
 export interface ComplianceEvaluationContext {
@@ -90,6 +106,8 @@ export interface ComplianceValidationResult {
   legalCertificationClaimed: false;
   profileId: string;
   profileVersion: string;
+  effectiveDateUsed: string;
+  effectiveDateSource: EffectiveDateSource;
   countryCode: string;
   jurisdiction: string;
   documentType: ComplianceDocumentType;
@@ -121,6 +139,7 @@ export interface ComplianceSnapshot {
   profileId: string;
   profileVersion: string;
   effectiveDateUsed: string;
+  effectiveDateSource: EffectiveDateSource;
   countryCode: string;
   jurisdiction: string;
   documentVersion: number;

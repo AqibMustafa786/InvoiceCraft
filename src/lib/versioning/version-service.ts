@@ -8,7 +8,10 @@ import {
   diffDocumentVersions,
   extractInlineBase64Assets,
 } from '@/lib/versioning/version-diff';
-import { evaluateDocumentCompliance } from '@/lib/compliance/rule-engine';
+import {
+  prepareComplianceSnapshotInTx,
+  commitComplianceSnapshotInTx,
+} from '@/lib/compliance/compliance-service';
 import type {
   DocumentVersionAuditEvent,
   DocumentVersionDiff,
@@ -147,6 +150,21 @@ export async function commitDocumentVersionServer(params: {
         inlineAssets.map((a) => tx.get(db.collection('document_version_assets').doc(a.assetId)))
       );
 
+      const nextVersion = currentVersion + 1;
+
+      const preparedCompliance =
+        prevSnapData && prevSnapData.contentHash === contentHash
+          ? null
+          : await prepareComplianceSnapshotInTx(tx, db, {
+              documentType: params.documentType,
+              documentId: params.documentId,
+              companyId,
+              documentData: docData,
+              actorUid: params.actor.uid,
+              triggerEvent: 'version_committed',
+              documentVersion: nextVersion,
+            });
+
       // No-op check
       if (prevSnapData && prevSnapData.contentHash === contentHash) {
         const auditId = crypto.randomUUID();
@@ -174,7 +192,6 @@ export async function commitDocumentVersionServer(params: {
         };
       }
 
-      const nextVersion = currentVersion + 1;
       const versionId = makeVersionDocId(companyId, params.documentType, params.documentId, nextVersion);
       const nowIso = new Date().toISOString();
       const nowTs = Timestamp.now();
@@ -184,11 +201,8 @@ export async function commitDocumentVersionServer(params: {
           Number(docData.clientSignature.documentVersion) === nextVersion
       );
 
-      const complianceEval = evaluateDocumentCompliance({
-        documentType: params.documentType,
-        document: docData,
-        countryCode: docData.localization?.countryCode,
-      });
+      const complianceEval = preparedCompliance!.validation;
+      const complianceSnap = preparedCompliance!.snapshot;
 
       const assetRefs: NonNullable<DocumentVersionSnapshot['assetRefs']> = {};
       inlineAssets.forEach((asset, idx) => {
@@ -219,7 +233,11 @@ export async function commitDocumentVersionServer(params: {
         changeReason: reason,
         restoredFromVersion: null,
         lifecycleState: docData.status || 'draft',
-        complianceSnapshotId: docData.complianceSnapshotId || null,
+        complianceSnapshotId: complianceSnap.snapshotId,
+        complianceProfileId: complianceSnap.profileId,
+        complianceProfileVersion: complianceSnap.profileVersion,
+        effectiveDateUsed: complianceSnap.effectiveDateUsed,
+        effectiveDateSource: complianceSnap.effectiveDateSource,
         localizationSnapshot: docData.localization || null,
         signedAtVersion: signedOnThisVersion,
         ...(Object.keys(assetRefs).length > 0 ? { assetRefs } : {}),
@@ -243,6 +261,7 @@ export async function commitDocumentVersionServer(params: {
       const docUpdate: Record<string, any> = {
         documentVersion: nextVersion,
         latestVersionHash: contentHash,
+        complianceSnapshotId: complianceSnap.snapshotId,
         updatedAt: nowIso,
       };
 
@@ -254,6 +273,7 @@ export async function commitDocumentVersionServer(params: {
       }
 
       tx.update(docRef, docUpdate);
+      commitComplianceSnapshotInTx(tx, db, preparedCompliance!);
 
       const auditId = crypto.randomUUID();
       tx.set(db.collection('document_version_audit_events').doc(auditId), {
@@ -417,11 +437,19 @@ export async function restoreDocumentVersionAsNewServer(params: {
       const nowIso = new Date().toISOString();
       const nowTs = Timestamp.now();
 
-      const complianceEval = evaluateDocumentCompliance({
+      const preparedCompliance = await prepareComplianceSnapshotInTx(tx, db, {
         documentType: params.documentType,
-        document: { ...currentDoc, ...restoredCanonical },
+        documentId: params.documentId,
+        companyId,
+        documentData: { ...currentDoc, ...restoredCanonical },
+        actorUid: params.actor.uid,
+        triggerEvent: 'version_restored',
         countryCode: restoredCanonical.localization?.countryCode || currentDoc.localization?.countryCode,
+        documentVersion: nextVersion,
       });
+
+      const complianceEval = preparedCompliance.validation;
+      const complianceSnap = preparedCompliance.snapshot;
 
       const newSnapshot: DocumentVersionSnapshot = {
         versionId: newVersionId,
@@ -437,7 +465,11 @@ export async function restoreDocumentVersionAsNewServer(params: {
         changeReason: restoreReason,
         restoredFromVersion: params.targetVersionNumber,
         lifecycleState: currentDoc.status || 'draft',
-        complianceSnapshotId: targetVersion.complianceSnapshotId || null,
+        complianceSnapshotId: complianceSnap.snapshotId,
+        complianceProfileId: complianceSnap.profileId,
+        complianceProfileVersion: complianceSnap.profileVersion,
+        effectiveDateUsed: complianceSnap.effectiveDateUsed,
+        effectiveDateSource: complianceSnap.effectiveDateSource,
         localizationSnapshot: targetVersion.localizationSnapshot || null,
         signedAtVersion: false,
         ...(targetVersion.assetRefs ? { assetRefs: targetVersion.assetRefs } : {}),
@@ -471,6 +503,7 @@ export async function restoreDocumentVersionAsNewServer(params: {
         ...(restoredCanonical.localization ? { localization: restoredCanonical.localization } : {}),
         documentVersion: nextVersion,
         latestVersionHash: restoredHash,
+        complianceSnapshotId: complianceSnap.snapshotId,
         updatedAt: nowIso,
         ...(currentDoc.clientSignature?.signatureId
           ? { clientSignatureStaleForVersion: Number(currentDoc.clientSignature.documentVersion || 1) }
@@ -478,6 +511,7 @@ export async function restoreDocumentVersionAsNewServer(params: {
       };
 
       tx.update(docRef, docUpdate);
+      commitComplianceSnapshotInTx(tx, db, preparedCompliance);
 
       const auditId = crypto.randomUUID();
       tx.set(db.collection('document_version_audit_events').doc(auditId), {

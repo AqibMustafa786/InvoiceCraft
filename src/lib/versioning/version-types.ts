@@ -17,6 +17,10 @@ export interface DocumentVersionMetadata {
   restoredFromVersion?: number | null;
   lifecycleState: DocumentStatus | string;
   complianceSnapshotId?: string | null;
+  complianceProfileId?: string | null;
+  complianceProfileVersion?: string | null;
+  effectiveDateUsed?: string | null;
+  effectiveDateSource?: string | null;
   localizationSnapshot?: Record<string, any> | null;
   signedAtVersion?: boolean;
   assetRefs?: {

@@ -6,6 +6,7 @@ import type {
   ComplianceRule,
   ComplianceValidationIssue,
   ComplianceValidationResult,
+  EffectiveDateSource,
   EvaluatedRuleMetadata,
 } from '@/lib/compliance/compliance-types';
 import { resolveComplianceProfile } from '@/lib/compliance/compliance-registry';
@@ -28,28 +29,41 @@ export function isRuleOverridable(rule: Pick<ComplianceRule, 'classification' | 
 export function resolveDocumentEffectiveDate(
   document: Record<string, any>,
   triggerEvent?: string
-): string {
-  let candidate: unknown;
-  if (triggerEvent === 'approved') {
-    candidate = document?.approvedAt || document?.sentAt || document?.issuedAt;
-  } else if (triggerEvent === 'converted') {
-    candidate = document?.convertedAt || document?.approvedAt || document?.issuedAt;
-  } else if (triggerEvent === 'issued' || triggerEvent === 'sent') {
-    candidate = document?.sentAt || document?.issuedAt;
-  } else {
-    // Draft/ad-hoc validation uses actual issuance timestamp only if already issued; otherwise current date
-    candidate = document?.issuedAt || document?.sentAt;
-  }
+): { effectiveDateUsed: string; effectiveDateSource: EffectiveDateSource } {
+  const candidates: Array<{ source: EffectiveDateSource; value: unknown }> =
+    triggerEvent === 'approved'
+      ? [
+          { source: 'approvedAt', value: document?.approvedAt },
+          { source: 'sentAt', value: document?.sentAt },
+          { source: 'issuedAt', value: document?.issuedAt },
+        ]
+      : triggerEvent === 'converted'
+      ? [
+          { source: 'convertedAt', value: document?.convertedAt },
+          { source: 'approvedAt', value: document?.approvedAt },
+          { source: 'issuedAt', value: document?.issuedAt },
+        ]
+      : triggerEvent === 'issued' || triggerEvent === 'sent'
+      ? [
+          { source: 'sentAt', value: document?.sentAt },
+          { source: 'issuedAt', value: document?.issuedAt },
+        ]
+      : [
+          { source: 'issuedAt', value: document?.issuedAt },
+          { source: 'sentAt', value: document?.sentAt },
+        ];
 
-  if (candidate) {
-    const parsed = candidate && typeof (candidate as any)?.toDate === 'function'
-      ? (candidate as any).toDate()
-      : new Date(candidate as any);
+  for (const c of candidates) {
+    if (!c.value) continue;
+    const parsed =
+      c.value && typeof (c.value as any)?.toDate === 'function'
+        ? (c.value as any).toDate()
+        : new Date(c.value as any);
     if (!Number.isNaN(parsed.getTime())) {
-      return parsed.toISOString();
+      return { effectiveDateUsed: parsed.toISOString(), effectiveDateSource: c.source };
     }
   }
-  return new Date().toISOString();
+  return { effectiveDateUsed: new Date().toISOString(), effectiveDateSource: 'fallback_now' };
 }
 
 function canonicalizeValue(val: unknown): unknown {
@@ -104,6 +118,7 @@ export function evaluateDocumentCompliance(params: {
   customProfiles?: ComplianceProfile[];
 }): ComplianceValidationResult & {
   effectiveDateUsed: string;
+  effectiveDateSource: EffectiveDateSource;
   evaluatedRules: EvaluatedRuleMetadata[];
 } {
   const countryCode =
@@ -111,9 +126,13 @@ export function evaluateDocumentCompliance(params: {
     params.document?.localization?.countryCode ||
     'INTL';
 
-  const effectiveDateUsed = params.asOfDate
-    ? new Date(params.asOfDate).toISOString()
+  const resolvedDate = params.asOfDate
+    ? {
+        effectiveDateUsed: new Date(params.asOfDate).toISOString(),
+        effectiveDateSource: 'explicit_asOfDate' as const,
+      }
     : resolveDocumentEffectiveDate(params.document, params.triggerEvent);
+  const { effectiveDateUsed, effectiveDateSource } = resolvedDate;
 
   const profile = resolveComplianceProfile({
     countryCode,
@@ -176,6 +195,7 @@ export function evaluateDocumentCompliance(params: {
     profileId: profile.profileId,
     profileVersion: profile.profileVersion,
     effectiveDateUsed,
+    effectiveDateSource,
     countryCode: profile.countryCode,
     jurisdiction: profile.jurisdiction,
     documentType: params.documentType,
