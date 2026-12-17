@@ -194,3 +194,14 @@
   padding: 0.75rem;
   box-shadow: 0 10px 30px -12px rgba(15, 23, 42, 0.12);
 }
+
+/* Hide floating Radix portals (dropdowns, popovers, dialogs, toasts) during print */
+@media print {
+  [data-radix-popper-content-wrapper],
+  [role="menu"],
+  [role="dialog"],
+  [data-sonner-toaster] {
+    display: none !important;
+    visibility: hidden !important;
+  }
+}
