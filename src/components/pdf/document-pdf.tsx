@@ -4,9 +4,11 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
 import { type Estimate, type Quote, type Invoice } from '@/lib/types';
 import { format, isValid } from 'date-fns';
-import { dictionaries, type Language } from '@/lib/i18n/dictionaries';
+import { type Language } from '@/lib/i18n/dictionaries';
 import { toDateSafe } from '@/lib/utils';
-import { formatCurrencyAmount, isRtlLanguage } from '@/lib/currencies';
+import { formatCurrencyAmount } from '@/lib/currencies';
+import { getEffectiveDirection, isolateLtrText } from '@/lib/localization/bidi-utils';
+import { getPdfTranslationBundle } from '@/lib/localization/translation-service';
 
 // Register Fonts
 // Font.register({
@@ -16,6 +18,16 @@ import { formatCurrencyAmount, isRtlLanguage } from '@/lib/currencies';
 //     { src: 'https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.ttf', fontWeight: 'bold' },
 //   ],
 // });
+
+Font.register({
+  family: 'Noto Sans Arabic',
+  src: 'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSansArabic/NotoSansArabic-Regular.ttf',
+});
+
+Font.register({
+  family: 'Noto Sans Hebrew',
+  src: 'https://cdn.jsdelivr.net/gh/googlefonts/noto-fonts@main/hinted/ttf/NotoSansHebrew/NotoSansHebrew-Regular.ttf',
+});
 
 Font.register({
   family: 'Noto Sans SC',
@@ -43,6 +55,8 @@ const s = (val: any): string => {
 
 // Helper to get correct font for language
 const getFontForLanguage = (lang: Language): string => {
+  if (lang === 'ar' || lang === 'ur') return 'Noto Sans Arabic';
+  if (lang === 'he') return 'Noto Sans Hebrew';
   if (lang === 'zh') return 'Noto Sans SC';
   if (lang === 'hi') return 'Noto Sans Devanagari';
   return 'Helvetica';
@@ -267,11 +281,21 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
     text: (data as any).textColor || '#374151',
   };
 
-  const rtl = isRtlLanguage(lang);
+  const locSnapshot = (data as any).localization;
+  const direction = getEffectiveDirection(lang, locSnapshot?.direction);
+  const rtl = direction === 'rtl';
   const currencyCode = (data as any).currency || 'USD';
-  const fmt = (val: number) => formatCurrencyAmount(val, currencyCode);
-  const styles = createStyles(lang, branding, customFont, rtl);
-  const t = dictionaries[lang]?.pdf || dictionaries.en.pdf;
+  const fmt = (val: number) => {
+    const formatted = formatCurrencyAmount(val, currencyCode);
+    return rtl ? isolateLtrText(formatted) : formatted;
+  };
+  const iso = (val: any) => (rtl ? isolateLtrText(s(val)) : s(val));
+  const styles = createStyles(lang, branding, rtl ? undefined : customFont, rtl);
+  const t = getPdfTranslationBundle({
+    primaryLanguage: lang,
+    secondaryLanguage: locSnapshot?.secondaryLanguage,
+    bilingual: Boolean(locSnapshot?.bilingual),
+  });
 
   // Determine document type and fields
   const isInvoice = data.documentType === 'invoice';
@@ -311,15 +335,15 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
               <Text style={styles.companyName}>{s(business.name)}</Text>
             )}
             <Text style={styles.companyDetails}>{s(business.address)}</Text>
-            {business.phone && <Text style={styles.companyDetails}>{t.phone}: {s(business.phone)}</Text>}
-            {business.email && <Text style={styles.companyDetails}>{t.email}: {s(business.email)}</Text>}
-            {business.website && <Text style={styles.companyDetails}>{t.website}: {s(business.website)}</Text>}
-            {business.licenseNumber && <Text style={styles.companyDetails}>{t.licenseNumber}: {s(business.licenseNumber)}</Text>}
-            {business.taxId && <Text style={styles.companyDetails}>{t.taxId}: {s(business.taxId)}</Text>}
+            {business.phone && <Text style={styles.companyDetails}>{t.phone}: {iso(business.phone)}</Text>}
+            {business.email && <Text style={styles.companyDetails}>{t.email}: {iso(business.email)}</Text>}
+            {business.website && <Text style={styles.companyDetails}>{t.website}: {iso(business.website)}</Text>}
+            {business.licenseNumber && <Text style={styles.companyDetails}>{t.licenseNumber}: {iso(business.licenseNumber)}</Text>}
+            {business.taxId && <Text style={styles.companyDetails}>{t.taxId}: {iso(business.taxId)}</Text>}
           </View>
           <View style={styles.headerRight}>
             <Text style={styles.documentTitle}>{s(docTitle)}</Text>
-            <Text style={styles.documentNumber}>#{s(docNumber)}</Text>
+            <Text style={styles.documentNumber}>#{iso(docNumber)}</Text>
             {category && <Text style={[styles.companyDetails, { marginTop: 4 }]}>{t.category}: {s(category)}</Text>}
           </View>
         </View>
@@ -339,9 +363,9 @@ export const PDFDocument = ({ data, language, plan }: { data: Estimate | Quote |
             <Text style={styles.boldText}>{s(client.name)}</Text>
             {client.companyName && <Text style={styles.infoText}>{s(client.companyName)}</Text>}
             <Text style={styles.infoText}>{s(client.address)}</Text>
-            {client.email && <Text style={styles.infoText}>{s(client.email)}</Text>}
-            {client.phone && <Text style={styles.infoText}>{s(client.phone)}</Text>}
-            {client.taxId && <Text style={styles.infoText}>{t.taxId}: {s(client.taxId)}</Text>}
+            {client.email && <Text style={styles.infoText}>{iso(client.email)}</Text>}
+            {client.phone && <Text style={styles.infoText}>{iso(client.phone)}</Text>}
+            {client.taxId && <Text style={styles.infoText}>{t.taxId}: {iso(client.taxId)}</Text>}
             {client.shippingAddress && client.shippingAddress !== client.address && (
               <View style={{ marginTop: 8 }}>
                 <Text style={[styles.sectionTitle, { fontSize: 7, borderBottomWidth: 0 }]}>{t.shippingAddress}</Text>

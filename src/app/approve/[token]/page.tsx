@@ -19,7 +19,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
-import { formatCurrencyAmount, isRtlLanguage } from '@/lib/currencies';
+import { formatCurrencyAmount } from '@/lib/currencies';
+import { getEffectiveDirection } from '@/lib/localization/bidi-utils';
+import { getPdfTranslationBundle } from '@/lib/localization/translation-service';
 import { downloadDocumentPDF, buildPdfFileName } from '@/lib/pdf-export';
 import {
   ApprovalSignaturePad,
@@ -189,9 +191,14 @@ export default function PublicApprovalPage({
     );
   }
 
-  const rtl = isRtlLanguage(doc.language);
+  const direction = getEffectiveDirection(doc.language);
+  const rtl = direction === 'rtl';
   const fmt = (val: number) => formatCurrencyAmount(val, doc.currency);
-  const docLabel = doc.documentType === 'quote' ? 'Quote' : 'Estimate';
+  const t = getPdfTranslationBundle({
+    primaryLanguage: doc.language,
+    bilingual: false,
+  });
+  const docLabel = doc.documentType === 'quote' ? t.quote : t.estimate;
 
   return (
     <div className="min-h-screen bg-muted/30 py-8 px-4">
@@ -275,7 +282,8 @@ export default function PublicApprovalPage({
 
         {/* Sanitized Client-Facing Document Card */}
         <div
-          dir={rtl ? 'rtl' : 'ltr'}
+          dir={direction}
+          lang={doc.language || 'en'}
           className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden"
         >
           {/* Header */}
@@ -298,31 +306,31 @@ export default function PublicApprovalPage({
                 {doc.business.address}
               </p>
               {doc.business.email && (
-                <p className="text-xs text-muted-foreground">{doc.business.email}</p>
+                <p className="text-xs text-muted-foreground"><bdi dir="ltr">{doc.business.email}</bdi></p>
               )}
               {doc.business.phone && (
-                <p className="text-xs text-muted-foreground">{doc.business.phone}</p>
+                <p className="text-xs text-muted-foreground"><bdi dir="ltr">{doc.business.phone}</bdi></p>
               )}
               {doc.business.taxId && (
                 <p className="text-xs font-medium text-muted-foreground">
-                  Tax ID: {doc.business.taxId}
+                  {t.taxId}: <bdi dir="ltr">{doc.business.taxId}</bdi>
                 </p>
               )}
             </div>
 
-            <div className={rtl ? 'sm:text-left space-y-1' : 'sm:text-right space-y-1'}>
+            <div className={rtl ? 'sm:text-start space-y-1' : 'sm:text-end space-y-1'}>
               <p className="text-2xl font-extrabold uppercase tracking-tight text-primary">
                 {docLabel}
               </p>
-              <p className="text-sm font-mono font-semibold">#{doc.estimateNumber}</p>
+              <p className="text-sm font-mono font-semibold"><bdi dir="ltr">#{doc.estimateNumber}</bdi></p>
               {doc.estimateDate && (
                 <p className="text-xs text-muted-foreground">
-                  Issued: {format(new Date(doc.estimateDate), 'MMM d, yyyy')}
+                  {t.issuedDate}: <bdi dir="ltr">{format(new Date(doc.estimateDate), 'MMM d, yyyy')}</bdi>
                 </p>
               )}
               {doc.validUntilDate && (
                 <p className="text-xs text-muted-foreground">
-                  Valid Until: {format(new Date(doc.validUntilDate), 'MMM d, yyyy')}
+                  {t.validUntil}: <bdi dir="ltr">{format(new Date(doc.validUntilDate), 'MMM d, yyyy')}</bdi>
                 </p>
               )}
             </div>
@@ -332,7 +340,7 @@ export default function PublicApprovalPage({
           <div className="p-6 sm:p-8 border-b border-border/70 grid grid-cols-1 sm:grid-cols-2 gap-6 bg-muted/20">
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Prepared For
+                {t.billTo}
               </p>
               <p className="text-sm font-semibold">{doc.client.name}</p>
               {doc.client.companyName && (
@@ -342,24 +350,24 @@ export default function PublicApprovalPage({
                 {doc.client.address}
               </p>
               {doc.client.email && (
-                <p className="text-xs text-muted-foreground">{doc.client.email}</p>
+                <p className="text-xs text-muted-foreground"><bdi dir="ltr">{doc.client.email}</bdi></p>
               )}
               {doc.client.taxId && (
                 <p className="text-xs font-medium text-muted-foreground">
-                  Tax ID: {doc.client.taxId}
+                  {t.taxId}: <bdi dir="ltr">{doc.client.taxId}</bdi>
                 </p>
               )}
             </div>
 
             <div className="space-y-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
-                Project &amp; Reference
+                {t.project}
               </p>
               <p className="text-sm font-semibold">{doc.projectTitle || '—'}</p>
               {doc.referenceNumber && (
-                <p className="text-xs text-muted-foreground">Ref: {doc.referenceNumber}</p>
+                <p className="text-xs text-muted-foreground">{t.poNumber}: <bdi dir="ltr">{doc.referenceNumber}</bdi></p>
               )}
-              <p className="text-xs text-muted-foreground">Currency: {doc.currency}</p>
+              <p className="text-xs text-muted-foreground"><bdi dir="ltr">{doc.currency}</bdi></p>
             </div>
           </div>
 
@@ -368,10 +376,10 @@ export default function PublicApprovalPage({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border text-xs uppercase text-muted-foreground">
-                  <th className="py-2.5 text-start font-semibold">Item</th>
-                  <th className="py-2.5 text-center font-semibold w-20">Qty</th>
-                  <th className="py-2.5 text-end font-semibold w-32">Unit Price</th>
-                  <th className="py-2.5 text-end font-semibold w-32">Total</th>
+                  <th className="py-2.5 text-start font-semibold">{t.item}</th>
+                  <th className="py-2.5 text-center font-semibold w-20">{t.qty}</th>
+                  <th className="py-2.5 text-end font-semibold w-32">{t.price}</th>
+                  <th className="py-2.5 text-end font-semibold w-32">{t.total}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
@@ -385,10 +393,10 @@ export default function PublicApprovalPage({
                         </p>
                       )}
                     </td>
-                    <td className="py-3.5 text-center tabular-nums">{item.quantity}</td>
-                    <td className="py-3.5 text-end tabular-nums">{fmt(item.unitPrice)}</td>
+                    <td className="py-3.5 text-center tabular-nums"><bdi dir="ltr">{item.quantity}</bdi></td>
+                    <td className="py-3.5 text-end tabular-nums"><bdi dir="ltr">{fmt(item.unitPrice)}</bdi></td>
                     <td className="py-3.5 text-end font-medium tabular-nums">
-                      {fmt(item.quantity * item.unitPrice)}
+                      <bdi dir="ltr">{fmt(item.quantity * item.unitPrice)}</bdi>
                     </td>
                   </tr>
                 ))}
@@ -399,53 +407,53 @@ export default function PublicApprovalPage({
             <div className="mt-6 flex justify-end">
               <div className="w-full sm:w-80 space-y-2 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span>
-                  <span className="tabular-nums">{fmt(doc.summary.subtotal)}</span>
+                  <span>{t.subtotal}</span>
+                  <span className="tabular-nums"><bdi dir="ltr">{fmt(doc.summary.subtotal)}</bdi></span>
                 </div>
 
                 {doc.summary.taxBreakdown && doc.summary.taxBreakdown.length > 0 ? (
                   doc.summary.taxBreakdown.map((tb) => (
                     <div key={tb.id} className="flex justify-between text-muted-foreground">
                       <span>
-                        {tb.name} ({tb.rate}%)
+                        {tb.name} (<bdi dir="ltr">{tb.rate}%</bdi>)
                         {doc.summary.taxMode === 'inclusive' ? ' Incl.' : ''}
                       </span>
-                      <span className="tabular-nums">{fmt(tb.amount)}</span>
+                      <span className="tabular-nums"><bdi dir="ltr">{fmt(tb.amount)}</bdi></span>
                     </div>
                   ))
                 ) : doc.summary.taxAmount > 0 ? (
                   <div className="flex justify-between text-muted-foreground">
                     <span>
-                      {doc.summary.taxLabel || 'Tax'} ({doc.summary.taxPercentage}%)
+                      {doc.summary.taxLabel || t.tax} (<bdi dir="ltr">{doc.summary.taxPercentage}%</bdi>)
                       {doc.summary.taxMode === 'inclusive' ? ' Incl.' : ''}
                     </span>
-                    <span className="tabular-nums">{fmt(doc.summary.taxAmount)}</span>
+                    <span className="tabular-nums"><bdi dir="ltr">{fmt(doc.summary.taxAmount)}</bdi></span>
                   </div>
                 ) : null}
 
                 {doc.summary.discount > 0 && (
                   <div className="flex justify-between text-muted-foreground">
                     <span>
-                      Discount
+                      {t.discount}
                       {doc.summary.discountType === 'percentage'
                         ? ` (${doc.summary.discountValue}%)`
                         : ''}
                     </span>
-                    <span className="tabular-nums">-{fmt(doc.summary.discount)}</span>
+                    <span className="tabular-nums"><bdi dir="ltr">-{fmt(doc.summary.discount)}</bdi></span>
                   </div>
                 )}
 
                 {doc.summary.shippingCost > 0 && (
                   <div className="flex justify-between text-muted-foreground">
-                    <span>Shipping</span>
-                    <span className="tabular-nums">{fmt(doc.summary.shippingCost)}</span>
+                    <span>{t.shipping}</span>
+                    <span className="tabular-nums"><bdi dir="ltr">{fmt(doc.summary.shippingCost)}</bdi></span>
                   </div>
                 )}
 
                 <div className="flex justify-between pt-3 border-t border-border text-base font-bold">
-                  <span>Grand Total</span>
+                  <span>{t.grandTotal}</span>
                   <span className="tabular-nums text-primary">
-                    {fmt(doc.summary.grandTotal)}
+                    <bdi dir="ltr">{fmt(doc.summary.grandTotal)}</bdi>
                   </span>
                 </div>
               </div>
