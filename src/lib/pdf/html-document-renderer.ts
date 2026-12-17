@@ -23,6 +23,21 @@ const safeDate = (date: unknown, fmtStr: string): string => {
 
 const bdi = (val: unknown): string => `<bdi dir="ltr">${escapeHtml(val)}</bdi>`;
 
+const sanitizeImageUrl = (url: unknown): string | null => {
+  if (typeof url !== 'string') return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://') ||
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('/')
+  ) {
+    return trimmed;
+  }
+  return null;
+};
+
 export function shouldUseBrowserRtlPdfRenderer(
   data: Invoice | Estimate | Quote,
   language: string = 'en'
@@ -147,14 +162,18 @@ export function renderDocumentToPrintableHtml(
       </section>`
       : '';
 
+  const safeLogoUrl = sanitizeImageUrl(business.logoUrl);
+  const safeOwnerSigUrl = sanitizeImageUrl(ownerSignature?.image);
+  const safeClientSigUrl = sanitizeImageUrl(clientSignature?.image);
+
   const signaturesBlock =
-    ownerSignature?.image || clientSignature?.image || clientSignature?.typedName
+    safeOwnerSigUrl || safeClientSigUrl || clientSignature?.typedName
       ? `
       <section class="signatures-grid avoid-break">
         <div class="signature-box">
           ${
-            ownerSignature?.image
-              ? `<img src="${escapeHtml(ownerSignature.image)}" alt="Authorized Signature" class="sig-img" />`
+            safeOwnerSigUrl
+              ? `<img src="${escapeHtml(safeOwnerSigUrl)}" alt="Authorized Signature" class="sig-img" />`
               : ''
           }
           <div class="sig-line">
@@ -164,8 +183,8 @@ export function renderDocumentToPrintableHtml(
         </div>
         <div class="signature-box">
           ${
-            clientSignature?.image
-              ? `<img src="${escapeHtml(clientSignature.image)}" alt="Client Signature" class="sig-img" />`
+            safeClientSigUrl
+              ? `<img src="${escapeHtml(safeClientSigUrl)}" alt="Client Signature" class="sig-img" />`
               : clientSignature?.typedName
               ? `<div class="typed-sig">${escapeHtml(clientSignature.typedName)}</div>`
               : ''
@@ -415,7 +434,7 @@ export function renderDocumentToPrintableHtml(
   <main class="doc-shell">
     <header class="header">
       <div>
-        ${business.logoUrl ? `<img src="${escapeHtml(business.logoUrl)}" alt="Logo" class="logo" />` : ''}
+        ${safeLogoUrl ? `<img src="${escapeHtml(safeLogoUrl)}" alt="Logo" class="logo" />` : ''}
         <div class="company-name">${escapeHtml(business.name || 'Company Name')}</div>
         ${business.address ? `<div class="meta-muted">${escapeHtml(business.address)}</div>` : ''}
         ${business.phone ? `<div class="meta-muted">${escapeHtml(t.phone)}: ${bdi(business.phone)}</div>` : ''}
@@ -425,7 +444,7 @@ export function renderDocumentToPrintableHtml(
       </div>
       <div class="doc-title-wrap">
         <div class="doc-title">${escapeHtml(docTitle)}</div>
-        <div class="doc-number">#${bdi(docNumber || '0000')}</div>
+        <div class="doc-number">${bdi(`#${docNumber || '0000'}`)}</div>
       </div>
     </header>
 
@@ -554,17 +573,19 @@ export async function printDocumentAsHtml(
   const html = renderDocumentToPrintableHtml(data, language, plan);
   const iframe = document.createElement('iframe');
   iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
+  iframe.style.left = '-9999px';
+  iframe.style.top = '0';
+  iframe.style.width = '210mm';
+  iframe.style.height = '297mm';
+  iframe.style.opacity = '0';
+  iframe.style.pointerEvents = 'none';
   iframe.style.border = '0';
   iframe.setAttribute('aria-hidden', 'true');
   document.body.appendChild(iframe);
 
   const doc = iframe.contentDocument || iframe.contentWindow?.document;
   if (!doc || !iframe.contentWindow) {
-    document.body.removeChild(iframe);
+    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
     return false;
   }
 
@@ -572,22 +593,38 @@ export async function printDocumentAsHtml(
   doc.write(html);
   doc.close();
 
-  await new Promise<void>((resolve) => {
+  return await new Promise<boolean>((resolve) => {
     const win = iframe.contentWindow!;
     const finish = async () => {
       try {
         if ((doc as any).fonts?.ready) {
-          await Promise.race([(doc as any).fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+          await Promise.race([(doc as any).fonts.ready, new Promise((r) => setTimeout(r, 3500))]);
         }
-      } catch {
-        // ignore font wait errors
-      }
-      win.focus();
-      win.print();
-      setTimeout(() => {
+        const imgs = Array.from(doc.images || []);
+        await Promise.race([
+          Promise.all(
+            imgs.map((img) =>
+              img.complete
+                ? Promise.resolve()
+                : new Promise<void>((r) => {
+                    img.addEventListener('load', () => r(), { once: true });
+                    img.addEventListener('error', () => r(), { once: true });
+                  })
+            )
+          ),
+          new Promise((r) => setTimeout(r, 2500)),
+        ]);
+        win.focus();
+        win.print();
+        setTimeout(() => {
+          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+          resolve(true);
+        }, 500);
+      } catch (err) {
+        console.error('Browser HTML print failed or was blocked:', err);
         if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        resolve();
-      }, 500);
+        resolve(false);
+      }
     };
     if (doc.readyState === 'complete') {
       void finish();
@@ -595,6 +632,4 @@ export async function printDocumentAsHtml(
       win.addEventListener('load', () => void finish(), { once: true });
     }
   });
-
-  return true;
 }
