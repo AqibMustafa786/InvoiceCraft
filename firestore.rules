@@ -84,13 +84,29 @@ service cloud.firestore {
 
       // Invoices, Estimates, Quotes, Insurance
       // Strict isolation: only workspace members can list/create/edit drafts;
-      // protected lifecycle/payment transitions & amountPaid/lifecycleVersion are enforced server-side.
+      // protected lifecycle/payment transitions & financial/signature/compliance fields are enforced server-side.
       function isSafeClientDocUpdate() {
-        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['amountPaid', 'lifecycleVersion'])
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'amountPaid',
+            'lifecycleVersion',
+            'preArchiveStatus',
+            'convertedInvoiceId',
+            'clientSignature',
+            'complianceSnapshotId',
+            'sourceComplianceSnapshotId'
+          ])
           && (
             request.resource.data.status == resource.data.status ||
             (resource.data.status == 'draft' && request.resource.data.status in ['draft', 'sent', 'active'])
           );
+      }
+
+      function canDeleteWorkspaceDoc() {
+        return !(resource.data.status in ['paid', 'partially_paid', 'partially-paid', 'converted', 'accepted', 'approved'])
+          && !('amountPaid' in resource.data && resource.data.amountPaid > 0)
+          && !('clientSignature' in resource.data && resource.data.clientSignature != null)
+          && !('convertedInvoiceId' in resource.data && resource.data.convertedInvoiceId != null)
+          && !('revisionCount' in resource.data && resource.data.revisionCount > 0);
       }
 
       match /invoices/{docId} {
@@ -98,7 +114,7 @@ service cloud.firestore {
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent'];
         allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
-        allow delete: if isCompanyMember(companyId) && resource.data.status != 'paid' && resource.data.status != 'converted';
+        allow delete: if isCompanyMember(companyId) && canDeleteWorkspaceDoc();
       }
 
       match /estimates/{docId} {
@@ -106,7 +122,7 @@ service cloud.firestore {
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent'];
         allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
-        allow delete: if isCompanyMember(companyId) && resource.data.status != 'converted';
+        allow delete: if isCompanyMember(companyId) && canDeleteWorkspaceDoc();
       }
 
       match /quotes/{docId} {
@@ -114,7 +130,7 @@ service cloud.firestore {
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent'];
         allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
-        allow delete: if isCompanyMember(companyId) && resource.data.status != 'converted';
+        allow delete: if isCompanyMember(companyId) && canDeleteWorkspaceDoc();
       }
 
       match /insurance/{docId} {
@@ -122,7 +138,7 @@ service cloud.firestore {
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
         allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent', 'active'];
         allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
-        allow delete: if isCompanyMember(companyId) && resource.data.status != 'paid';
+        allow delete: if isCompanyMember(companyId) && canDeleteWorkspaceDoc();
       }
     }
 

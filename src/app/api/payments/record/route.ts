@@ -11,6 +11,7 @@ import {
   getCurrencyDecimals,
 } from '@/lib/payment-schedule-service';
 import { roundCurrency } from '@/lib/document-pricing';
+import { validateLifecycleTransition } from '@/lib/lifecycle/document-state-machine';
 import type { Invoice, PaymentTransactionRecord } from '@/lib/types';
 
 const RecordPaymentSchema = z.object({
@@ -206,10 +207,27 @@ export async function POST(req: NextRequest) {
       };
 
       if (documentType === 'invoice') {
-        if (nextAmountPaid >= computed.grandTotal && computed.grandTotal > 0) {
-          docPatch.status = 'paid';
-        } else if (nextAmountPaid > 0) {
-          docPatch.status = 'partially-paid';
+        const nextStatus =
+          nextAmountPaid >= computed.grandTotal && computed.grandTotal > 0
+            ? 'paid'
+            : nextAmountPaid > 0
+              ? 'partially_paid'
+              : null;
+        if (nextStatus && nextStatus !== docData.status) {
+          const lcCheck = validateLifecycleTransition(
+            {
+              documentType: 'invoice',
+              status: docData.status,
+              amountPaid: nextAmountPaid,
+              grandTotal: computed.grandTotal,
+            },
+            nextStatus,
+            undefined,
+            { source: 'payment_ledger' }
+          );
+          if (lcCheck.allowed) {
+            docPatch.status = nextStatus;
+          }
         }
       }
 

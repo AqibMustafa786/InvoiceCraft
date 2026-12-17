@@ -35,6 +35,7 @@ import { useCollection } from '@/firebase/firestore/use-collection';
 import { useUserAuth } from '@/context/auth-provider';
 import { collection, doc, setDoc, getDoc, query, Timestamp, where } from 'firebase/firestore';
 import { deleteDocumentNonBlocking, updateDocumentNonBlocking } from '@/firebase';
+import { convertSourceDocumentToInvoice } from '@/lib/document-conversion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { motion } from 'framer-motion';
@@ -662,6 +663,33 @@ function DashboardPageContent() {
     const handleDelete = () => {
         if (!deleteCandidate || !firestore || !companyId) return;
         const { id, collection: collectionName } = deleteCandidate;
+        const targetDoc: any =
+            collectionName === 'invoices'
+                ? invoices?.find((d) => d.id === id)
+                : collectionName === 'estimates'
+                    ? estimates?.find((d) => d.id === id)
+                    : collectionName === 'quotes'
+                        ? quotes?.find((d) => d.id === id)
+                        : insuranceDocs?.find((d) => d.id === id);
+
+        const protectedStatus = new Set(['paid', 'partially_paid', 'partially-paid', 'converted', 'accepted', 'approved']);
+        if (
+            targetDoc &&
+            (protectedStatus.has(targetDoc.status) ||
+                Number(targetDoc.amountPaid || 0) > 0 ||
+                Boolean(targetDoc.clientSignature) ||
+                Boolean(targetDoc.convertedInvoiceId) ||
+                Number(targetDoc.revisionCount || 0) > 0)
+        ) {
+            setDeleteCandidate(null);
+            toast({
+                title: "Deletion Blocked",
+                description: "Documents with payments, signatures, approvals, revisions, or conversions cannot be permanently deleted. Use Archive or Void instead.",
+                variant: "destructive",
+            });
+            return;
+        }
+
         const docRef = doc(firestore, 'companies', companyId, collectionName, id);
         deleteDocumentNonBlocking(docRef);
         setDeleteCandidate(null);
@@ -723,58 +751,31 @@ function DashboardPageContent() {
     const handleConvertToInvoice = async (estimate: Estimate | Quote) => {
         if (!firestore || !user || !companyId) return;
 
-        const { business, client, lineItems, summary, projectTitle, currency, language, estimateNumber, auditLog } = estimate;
-
-        const newAuditLogEntry: AuditLogEntry = {
-            id: crypto.randomUUID(),
-            action: 'created',
-            timestamp: Timestamp.now(),
-            user: { name: user.displayName, email: user.email },
-            version: 1,
-        };
-
-        const newInvoiceData: Omit<Invoice, 'id' | 'createdAt' | 'updatedAt'> = {
-            userId: user.uid,
-            companyId: companyId,
-            business: business,
-            client: { ...client, shippingAddress: client.address },
-            invoiceNumber: `INV-${estimateNumber.replace('EST-', '').replace('QTE-', '')}`,
-            invoiceDate: new Date(),
-            dueDate: new Date(new Date().setDate(new Date().getDate() + 30)),
-            lineItems: lineItems,
-            summary: summary,
-            status: 'draft',
-            documentType: 'invoice',
-            category: 'General Services', // Default category for converted invoice
-            currency: currency,
-            language: language,
-            template: 'default',
-            amountPaid: 0,
-            paymentInstructions: 'Thank you for your business. Please make payment to the details provided below.',
-            auditLog: [newAuditLogEntry],
-        };
-
         try {
-            const newDocRef = doc(collection(firestore, 'companies', companyId, INVOICES_COLLECTION));
-
-            await setDoc(doc(firestore, "companies", companyId, "invoices", newDocRef.id), {
-                ...newInvoiceData,
-                id: newDocRef.id,
-                createdAt: Timestamp.now(),
-                updatedAt: Timestamp.now(),
+            const result = await convertSourceDocumentToInvoice({
+                firestore,
+                source: estimate,
+                companyId,
+                actor: {
+                    uid: user.uid,
+                    name: user.displayName || user.email || 'Workspace User',
+                    email: user.email || null,
+                },
             });
 
             toast({
-                title: 'Invoice Created',
-                description: `Document ${estimateNumber} has been successfully converted to an invoice.`
+                title: result.alreadyConverted ? 'Already Converted' : 'Invoice Created',
+                description: result.alreadyConverted
+                    ? `Document ${estimate.estimateNumber} was already converted to ${result.invoiceNumber || 'an invoice'}.`
+                    : `Document ${estimate.estimateNumber} has been atomically converted to ${result.invoiceNumber}.`,
             });
-            router.push(`/create-invoice?draftId=${newDocRef.id}`);
-        } catch (error) {
+            router.push(`/create-invoice?draftId=${result.invoiceId}`);
+        } catch (error: any) {
             console.error("Error converting document to invoice:", error);
             toast({
                 title: 'Conversion Failed',
-                description: 'Could not convert the document to an invoice. Please try again.',
-                variant: 'destructive'
+                description: error?.message || 'Could not convert the document to an invoice. Please try again.',
+                variant: 'destructive',
             });
         }
     };
