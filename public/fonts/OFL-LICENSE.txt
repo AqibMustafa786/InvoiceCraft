@@ -1,0 +1,9 @@
+SIL Open Font License (OFL) Version 1.1 Notice
+
+The font files bundled in this directory are licensed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org/):
+- Inter (Inter-Regular.woff2, Inter-Bold.woff2) — Copyright 2020 The Inter Project Authors
+- Noto Sans Arabic (NotoSansArabic-Regular.ttf, NotoSansArabic-Bold.ttf) — Copyright 2015-2024 The Noto Project Authors
+- Noto Nastaliq Urdu (NotoNastaliqUrdu-Regular.ttf) — Copyright 2015-2024 The Noto Project Authors
+- Noto Sans Hebrew (NotoSansHebrew-Regular.ttf) — Copyright 2015-2024 The Noto Project Authors
+
+These fonts are free to use, study, modify, and redistribute with InvoiceCraft under the terms of the SIL OFL 1.1.

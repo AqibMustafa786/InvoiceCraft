@@ -56,7 +56,8 @@ export function shouldUseBrowserRtlPdfRenderer(
 export function renderDocumentToPrintableHtml(
   data: Invoice | Estimate | Quote,
   language: string = 'en',
-  plan: string = 'free'
+  plan: string = 'free',
+  options?: { fontBaseUrl?: string }
 ): string {
   const locSnapshot = (data as any).localization;
   const lang = ((data as any).language || locSnapshot?.language || language || 'en') as Language;
@@ -203,16 +204,62 @@ export function renderDocumentToPrintableHtml(
       </section>`
       : '';
 
+  const fontRoot =
+    options?.fontBaseUrl !== undefined
+      ? options.fontBaseUrl.replace(/\/$/, '')
+      : typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : '';
+
   return `<!DOCTYPE html>
 <html lang="${escapeHtml(lang)}" dir="${direction}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(docTitle)} ${escapeHtml(docNumber || '')}</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&family=Noto+Sans+Arabic:wght@400;600;700&family=Noto+Sans+Hebrew:wght@400;600;700&display=swap" rel="stylesheet" />
   <style>
+    @font-face {
+      font-family: 'Inter';
+      src: url('${fontRoot}/fonts/Inter-Regular.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Inter';
+      src: url('${fontRoot}/fonts/Inter-Bold.woff2') format('woff2');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Noto Sans Arabic';
+      src: url('${fontRoot}/fonts/NotoSansArabic-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Noto Sans Arabic';
+      src: url('${fontRoot}/fonts/NotoSansArabic-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Noto Nastaliq Urdu';
+      src: url('${fontRoot}/fonts/NotoNastaliqUrdu-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Noto Sans Hebrew';
+      src: url('${fontRoot}/fonts/NotoSansHebrew-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
     @page {
       size: ${pageSize};
       margin: 14mm;
