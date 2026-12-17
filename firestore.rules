@@ -83,29 +83,46 @@ service cloud.firestore {
       }
 
       // Invoices, Estimates, Quotes, Insurance
-      // Strict isolation: only workspace members can list/write; public share link can only get a non-draft by exact ID
+      // Strict isolation: only workspace members can list/create/edit drafts;
+      // protected lifecycle/payment transitions & amountPaid/lifecycleVersion are enforced server-side.
+      function isSafeClientDocUpdate() {
+        return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['amountPaid', 'lifecycleVersion'])
+          && (
+            request.resource.data.status == resource.data.status ||
+            (resource.data.status == 'draft' && request.resource.data.status in ['draft', 'sent', 'active'])
+          );
+      }
+
       match /invoices/{docId} {
         allow list: if isCompanyMember(companyId);
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
-        allow write: if isCompanyMember(companyId);
+        allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent'];
+        allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
+        allow delete: if isCompanyMember(companyId) && resource.data.status != 'paid' && resource.data.status != 'converted';
       }
 
       match /estimates/{docId} {
         allow list: if isCompanyMember(companyId);
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
-        allow write: if isCompanyMember(companyId);
+        allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent'];
+        allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
+        allow delete: if isCompanyMember(companyId) && resource.data.status != 'converted';
       }
 
       match /quotes/{docId} {
         allow list: if isCompanyMember(companyId);
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
-        allow write: if isCompanyMember(companyId);
+        allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent'];
+        allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
+        allow delete: if isCompanyMember(companyId) && resource.data.status != 'converted';
       }
 
       match /insurance/{docId} {
         allow list: if isCompanyMember(companyId);
         allow get: if isCompanyMember(companyId) || resource.data.status != 'draft';
-        allow write: if isCompanyMember(companyId);
+        allow create: if isCompanyMember(companyId) && request.resource.data.status in ['draft', 'sent', 'active'];
+        allow update: if isCompanyMember(companyId) && isSafeClientDocUpdate();
+        allow delete: if isCompanyMember(companyId) && resource.data.status != 'paid';
       }
     }
 

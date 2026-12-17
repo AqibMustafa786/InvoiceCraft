@@ -546,12 +546,42 @@ export default function CreateInsurancePage() {
     });
   };
 
-  const handleStatusChange = (status: 'active' | 'cancelled') => {
-    if (!document || !firestore || !companyId) return;
-    const docRef = doc(firestore, 'companies', companyId, INSURANCE_COLLECTION, document.id);
-    updateDocumentNonBlocking(docRef, { status: status });
-    setDocument(prev => prev ? ({ ...prev, status }) : null);
-    toast({ title: "Status Updated", description: `Document status changed to "${status}".` });
+  const handleStatusChange = async (status: 'active' | 'cancelled') => {
+    if (!document || !user || !companyId) return;
+    try {
+      const token = await user.getIdToken();
+      const res = await fetch('/api/documents/transition', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          documentType: 'insurance',
+          documentId: document.id,
+          companyId,
+          targetStatus: status,
+          ...(status === 'cancelled' ? { reason: 'Cancelled by workspace user' } : {}),
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok || !payload.ok) {
+        toast({
+          title: "Transition Blocked",
+          description: payload?.error || `Cannot change status to "${status}".`,
+          variant: "destructive",
+        });
+        return;
+      }
+      setDocument(prev => prev ? ({ ...prev, status }) : null);
+      toast({ title: "Status Updated", description: `Document status changed to "${status}".` });
+    } catch (err: any) {
+      toast({
+        title: "Update Failed",
+        description: err?.message || "Failed to update status.",
+        variant: "destructive",
+      });
+    }
   };
 
 

@@ -671,14 +671,53 @@ function DashboardPageContent() {
         });
     };
 
-    const handleStatusChange = (id: string, collectionName: string, newStatus: DocumentStatus) => {
-        if (!firestore || !companyId) return;
-        const docRef = doc(firestore, 'companies', companyId, collectionName, id);
-        updateDocumentNonBlocking(docRef, { status: newStatus });
-        toast({
-            title: "Status Updated",
-            description: `Document status changed to "${newStatus}".`,
-        });
+    const handleStatusChange = async (id: string, collectionName: string, newStatus: DocumentStatus) => {
+        if (!user || !companyId) return;
+        const docTypeMap: Record<string, 'invoice' | 'estimate' | 'quote' | 'insurance'> = {
+            invoices: 'invoice',
+            estimates: 'estimate',
+            quotes: 'quote',
+            insurance: 'insurance',
+        };
+        const documentType = docTypeMap[collectionName];
+        if (!documentType) return;
+
+        try {
+            const token = await user.getIdToken();
+            const res = await fetch('/api/documents/transition', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    documentType,
+                    documentId: id,
+                    companyId,
+                    targetStatus: newStatus,
+                    idempotencyKey: `dash-${id}-${newStatus}-${Date.now()}`,
+                }),
+            });
+            const payload = await res.json();
+            if (!res.ok || !payload.ok) {
+                toast({
+                    title: "Transition Blocked",
+                    description: payload?.error || `Cannot change status to "${newStatus}".`,
+                    variant: "destructive",
+                });
+                return;
+            }
+            toast({
+                title: "Status Updated",
+                description: `Document status changed to "${newStatus}".`,
+            });
+        } catch (err: any) {
+            toast({
+                title: "Update Failed",
+                description: err?.message || "Failed to update document status.",
+                variant: "destructive",
+            });
+        }
     };
 
     const handleConvertToInvoice = async (estimate: Estimate | Quote) => {

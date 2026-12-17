@@ -3,6 +3,7 @@ import { doc, runTransaction, Timestamp, type Firestore } from 'firebase/firesto
 import type { Estimate, Quote, Invoice, AuditLogEntry, InvoiceCategory, PaymentSchedule } from '@/lib/types';
 import { calculateDocumentSummary } from '@/lib/document-pricing';
 import { reconcilePaymentSchedule } from '@/lib/payment-schedule-service';
+import { validateLifecycleTransition } from '@/lib/lifecycle/document-state-machine';
 import { toDateSafe } from '@/lib/utils';
 
 export interface ConversionActor {
@@ -259,6 +260,18 @@ export async function convertSourceDocumentToInvoice(params: {
     const effectiveStatus = latestData?.status || source.status;
     if (effectiveStatus === 'rejected' || effectiveStatus === 'expired') {
       throw new Error(`Cannot convert a ${effectiveStatus} document into an invoice.`);
+    }
+    const lifecycleCheck = validateLifecycleTransition(
+      {
+        documentType: source.documentType === 'quote' ? 'quote' : 'estimate',
+        status: effectiveStatus,
+      },
+      'converted',
+      undefined,
+      { source: 'conversion_service' }
+    );
+    if (!lifecycleCheck.allowed && effectiveStatus !== 'draft' && effectiveStatus !== 'sent' && effectiveStatus !== 'viewed') {
+      throw new Error(lifecycleCheck.reason);
     }
 
     // Build brand-new Invoice preserving exact monetary/tax/client/business data

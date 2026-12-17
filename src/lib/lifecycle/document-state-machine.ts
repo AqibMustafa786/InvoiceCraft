@@ -23,6 +23,17 @@ export interface DocumentLifecycleSnapshot {
   convertedToInvoiceId?: string | null;
 }
 
+export type TransitionSource =
+  | 'lifecycle_api'
+  | 'payment_ledger'
+  | 'conversion_service'
+  | 'approval_service'
+  | 'revision_service';
+
+export interface TransitionOptions {
+  source?: TransitionSource;
+}
+
 export interface TransitionValidationResult {
   allowed: boolean;
   code:
@@ -31,6 +42,8 @@ export interface TransitionValidationResult {
     | 'FORBIDDEN_TRANSITION'
     | 'PAID_PROTECTED'
     | 'PARTIAL_PAYMENT_PROTECTED'
+    | 'PAYMENT_LEDGER_REQUIRED'
+    | 'ARCHIVE_RESTORE_MISMATCH'
     | 'TERMINAL_CONVERTED'
     | 'REJECTED_OR_EXPIRED_LOCKED'
     | 'REASON_REQUIRED'
@@ -41,17 +54,17 @@ export interface TransitionValidationResult {
 }
 
 const INVOICE_TRANSITIONS: Record<string, DocumentStatus[]> = {
-  draft: ['sent', 'viewed', 'unpaid', 'overdue', 'partially_paid', 'partially-paid', 'paid', 'cancelled', 'void', 'archived'],
-  sent: ['viewed', 'unpaid', 'overdue', 'partially_paid', 'partially-paid', 'paid', 'cancelled', 'void', 'archived'],
-  viewed: ['unpaid', 'overdue', 'partially_paid', 'partially-paid', 'paid', 'cancelled', 'void', 'archived'],
-  unpaid: ['sent', 'viewed', 'overdue', 'partially_paid', 'partially-paid', 'paid', 'cancelled', 'void', 'archived'],
-  overdue: ['sent', 'viewed', 'partially_paid', 'partially-paid', 'paid', 'cancelled', 'void', 'archived'],
-  partially_paid: ['paid', 'overdue', 'archived'],
-  'partially-paid': ['paid', 'overdue', 'archived'],
+  draft: ['sent', 'viewed', 'unpaid', 'overdue', 'cancelled', 'void', 'archived'],
+  sent: ['viewed', 'unpaid', 'overdue', 'cancelled', 'void', 'archived'],
+  viewed: ['unpaid', 'overdue', 'cancelled', 'void', 'archived'],
+  unpaid: ['sent', 'viewed', 'overdue', 'cancelled', 'void', 'archived'],
+  overdue: ['sent', 'viewed', 'cancelled', 'void', 'archived'],
+  partially_paid: ['overdue', 'archived'],
+  'partially-paid': ['overdue', 'archived'],
   paid: ['archived'],
   cancelled: ['archived'],
   void: ['archived'],
-  archived: ['draft', 'sent', 'unpaid', 'paid'],
+  archived: ['draft', 'sent', 'unpaid', 'paid', 'cancelled', 'void'],
 };
 
 const PROPOSAL_TRANSITIONS: Record<string, DocumentStatus[]> = {
@@ -66,20 +79,20 @@ const PROPOSAL_TRANSITIONS: Record<string, DocumentStatus[]> = {
   expired: ['archived'],
   converted: ['archived'],
   cancelled: ['archived'],
-  archived: ['draft', 'sent', 'pending_approval', 'accepted', 'approved'],
+  archived: ['draft', 'sent', 'pending_approval', 'accepted', 'approved', 'rejected', 'expired', 'converted', 'cancelled'],
 };
 
 const INSURANCE_TRANSITIONS: Record<string, DocumentStatus[]> = {
   draft: ['active', 'sent', 'cancelled', 'archived'],
-  sent: ['active', 'partially_paid', 'partially-paid', 'paid', 'overdue', 'expired', 'cancelled', 'archived'],
-  active: ['partially_paid', 'partially-paid', 'paid', 'overdue', 'expired', 'cancelled', 'archived'],
-  overdue: ['active', 'partially_paid', 'partially-paid', 'paid', 'expired', 'cancelled', 'archived'],
-  partially_paid: ['paid', 'overdue', 'expired', 'archived'],
-  'partially-paid': ['paid', 'overdue', 'expired', 'archived'],
+  sent: ['active', 'overdue', 'expired', 'cancelled', 'archived'],
+  active: ['overdue', 'expired', 'cancelled', 'archived'],
+  overdue: ['active', 'expired', 'cancelled', 'archived'],
+  partially_paid: ['overdue', 'expired', 'archived'],
+  'partially-paid': ['overdue', 'expired', 'archived'],
   paid: ['expired', 'archived'],
   expired: ['archived'],
   cancelled: ['archived'],
-  archived: ['draft', 'active'],
+  archived: ['draft', 'active', 'paid', 'expired', 'cancelled'],
 };
 
 const TRANSITION_MATRICES: Record<LifecycleDocumentType, Record<string, DocumentStatus[]>> = {
@@ -115,10 +128,13 @@ export function getAllowedNextStatuses(
   return matrix[normalized] || [];
 }
 
+const LEDGER_DERIVED_STATUSES = new Set<DocumentStatus>(['paid', 'partially_paid', 'partially-paid']);
+
 export function validateLifecycleTransition(
   snapshot: DocumentLifecycleSnapshot,
   targetStatus: DocumentStatus,
-  reason?: string
+  reason?: string,
+  options?: TransitionOptions
 ): TransitionValidationResult {
   const matrix = TRANSITION_MATRICES[snapshot.documentType];
   if (!matrix) {
@@ -139,6 +155,42 @@ export function validateLifecycleTransition(
       reason: `Document is already in '${targetStatus}' status.`,
       reversible: false,
       requiresAudit: false,
+    };
+  }
+
+  // Ledger Integrity: only payment ledger may transition a non-archived document into paid/partially_paid
+  if (
+    current !== 'archived' &&
+    LEDGER_DERIVED_STATUSES.has(targetStatus) &&
+    options?.source !== 'payment_ledger'
+  ) {
+    return {
+      allowed: false,
+      code: 'PAYMENT_LEDGER_REQUIRED',
+      reason: `Status '${targetStatus}' must be derived from recorded payment transactions.`,
+      reversible: false,
+      requiresAudit: false,
+    };
+  }
+
+  // Archive Restore Integrity: restore must recover the recorded preArchiveStatus (never reactivate rejected/expired/converted)
+  if (current === 'archived') {
+    const expectedRestore = (snapshot.preArchiveStatus || 'draft') as DocumentStatus;
+    if (targetStatus !== expectedRestore) {
+      return {
+        allowed: false,
+        code: 'ARCHIVE_RESTORE_MISMATCH',
+        reason: `Archived document must be restored to its prior status '${expectedRestore}', not '${targetStatus}'.`,
+        reversible: false,
+        requiresAudit: false,
+      };
+    }
+    return {
+      allowed: true,
+      code: 'OK',
+      reason: 'Controlled restore to prior status permitted.',
+      reversible: true,
+      requiresAudit: true,
     };
   }
 
@@ -189,6 +241,22 @@ export function validateLifecycleTransition(
       reason: `Documents in '${current}' status cannot be directly approved or converted.`,
       reversible: false,
       requiresAudit: false,
+    };
+  }
+
+  if (
+    LEDGER_DERIVED_STATUSES.has(targetStatus) &&
+    options?.source === 'payment_ledger' &&
+    (snapshot.documentType === 'invoice' || snapshot.documentType === 'insurance') &&
+    current !== 'cancelled' &&
+    current !== 'void'
+  ) {
+    return {
+      allowed: true,
+      code: 'OK',
+      reason: 'Ledger-derived payment status transition permitted.',
+      reversible: false,
+      requiresAudit: true,
     };
   }
 

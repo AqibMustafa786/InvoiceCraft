@@ -159,7 +159,8 @@ export async function transitionDocumentLifecycle(
           convertedToInvoiceId: data.convertedToInvoiceId || null,
         },
         input.targetStatus,
-        input.reason
+        input.reason,
+        { source: 'lifecycle_api' }
       );
 
       if (!validation.allowed) {
