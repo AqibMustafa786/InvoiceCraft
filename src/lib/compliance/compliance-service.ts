@@ -58,6 +58,7 @@ export async function prepareComplianceSnapshotInTx(
     documentType: params.documentType,
     document: params.documentData,
     countryCode: params.countryCode || params.documentData.localization?.countryCode,
+    triggerEvent: params.triggerEvent,
     activeOverrides,
   });
 
@@ -189,6 +190,7 @@ export async function validateAndMaybeCaptureSnapshot(params: {
         documentType: params.documentType,
         document: docData,
         countryCode: params.countryCode || docData.localization?.countryCode,
+        triggerEvent: params.triggerEvent,
         activeOverrides,
       });
 

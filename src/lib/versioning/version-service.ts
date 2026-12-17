@@ -7,6 +7,7 @@ import {
   computeVersionContentHash,
   diffDocumentVersions,
 } from '@/lib/versioning/version-diff';
+import { evaluateDocumentCompliance } from '@/lib/compliance/rule-engine';
 import type {
   DocumentVersionAuditEvent,
   DocumentVersionDiff,
@@ -158,6 +159,13 @@ export async function commitDocumentVersionServer(params: {
           Number(docData.clientSignature.documentVersion) === nextVersion
       );
 
+      // Re-run compliance validation on every meaningful document version change
+      const complianceEval = evaluateDocumentCompliance({
+        documentType: params.documentType,
+        document: docData,
+        countryCode: docData.localization?.countryCode,
+      });
+
       const snapshot: DocumentVersionSnapshot = {
         versionId,
         documentId: params.documentId,
@@ -175,7 +183,16 @@ export async function commitDocumentVersionServer(params: {
         complianceSnapshotId: docData.complianceSnapshotId || null,
         localizationSnapshot: docData.localization || null,
         signedAtVersion: signedOnThisVersion,
-        canonicalContent,
+        canonicalContent: {
+          ...canonicalContent,
+          complianceValidationSummary: {
+            profileId: complianceEval.profileId,
+            profileVersion: complianceEval.profileVersion,
+            valid: complianceEval.valid,
+            errors: complianceEval.summary.errors,
+            warnings: complianceEval.summary.warnings,
+          },
+        },
       };
 
       tx.set(db.collection('document_versions').doc(versionId), {
@@ -304,6 +321,12 @@ export async function restoreDocumentVersionAsNewServer(params: {
       const nowIso = new Date().toISOString();
       const nowTs = Timestamp.now();
 
+      const complianceEval = evaluateDocumentCompliance({
+        documentType: params.documentType,
+        document: { ...currentDoc, ...restoredCanonical },
+        countryCode: restoredCanonical.localization?.countryCode || currentDoc.localization?.countryCode,
+      });
+
       const newSnapshot: DocumentVersionSnapshot = {
         versionId: newVersionId,
         documentId: params.documentId,
@@ -321,7 +344,16 @@ export async function restoreDocumentVersionAsNewServer(params: {
         complianceSnapshotId: targetVersion.complianceSnapshotId || null,
         localizationSnapshot: targetVersion.localizationSnapshot || null,
         signedAtVersion: false,
-        canonicalContent: restoredCanonical,
+        canonicalContent: {
+          ...restoredCanonical,
+          complianceValidationSummary: {
+            profileId: complianceEval.profileId,
+            profileVersion: complianceEval.profileVersion,
+            valid: complianceEval.valid,
+            errors: complianceEval.summary.errors,
+            warnings: complianceEval.summary.warnings,
+          },
+        },
       };
 
       tx.set(db.collection('document_versions').doc(newVersionId), {

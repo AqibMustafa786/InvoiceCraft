@@ -25,14 +25,26 @@ export function isRuleOverridable(rule: Pick<ComplianceRule, 'classification' | 
  * Distinguishes actual issuance/evaluation timestamp (`issuedAt` / `createdAt`) from
  * potentially future-dated commercial dates (`invoiceDate` / `estimateDate`).
  */
-export function resolveDocumentEffectiveDate(document: Record<string, any>): string {
-  const candidate =
-    document?.issuedAt ||
-    document?.createdAt ||
-    document?.invoiceDate ||
-    document?.estimateDate;
+export function resolveDocumentEffectiveDate(
+  document: Record<string, any>,
+  triggerEvent?: string
+): string {
+  let candidate: unknown;
+  if (triggerEvent === 'approved') {
+    candidate = document?.approvedAt || document?.sentAt || document?.issuedAt;
+  } else if (triggerEvent === 'converted') {
+    candidate = document?.convertedAt || document?.approvedAt || document?.issuedAt;
+  } else if (triggerEvent === 'issued' || triggerEvent === 'sent') {
+    candidate = document?.sentAt || document?.issuedAt;
+  } else {
+    // Draft/ad-hoc validation uses actual issuance timestamp only if already issued; otherwise current date
+    candidate = document?.issuedAt || document?.sentAt;
+  }
+
   if (candidate) {
-    const parsed = candidate?.toDate ? candidate.toDate() : new Date(candidate);
+    const parsed = candidate && typeof (candidate as any)?.toDate === 'function'
+      ? (candidate as any).toDate()
+      : new Date(candidate as any);
     if (!Number.isNaN(parsed.getTime())) {
       return parsed.toISOString();
     }
@@ -86,6 +98,7 @@ export function evaluateDocumentCompliance(params: {
   document: Record<string, any>;
   countryCode?: string | null;
   asOfDate?: Date | string | null;
+  triggerEvent?: string;
   profileVersion?: string | null;
   activeOverrides?: Pick<ComplianceOverride, 'ruleId'>[];
   customProfiles?: ComplianceProfile[];
@@ -100,7 +113,7 @@ export function evaluateDocumentCompliance(params: {
 
   const effectiveDateUsed = params.asOfDate
     ? new Date(params.asOfDate).toISOString()
-    : resolveDocumentEffectiveDate(params.document);
+    : resolveDocumentEffectiveDate(params.document, params.triggerEvent);
 
   const profile = resolveComplianceProfile({
     countryCode,
