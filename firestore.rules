@@ -254,5 +254,9 @@ service cloud.firestore {
     match /version_idempotency/{lockId} {
       allow read, write: if false;
     }
+
+    match /document_version_assets/{assetId} {
+      allow read, write: if false;
+    }
   }
 }

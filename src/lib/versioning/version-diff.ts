@@ -29,6 +29,29 @@ function sanitizeAssetRef(val: unknown): unknown {
   return val;
 }
 
+export function extractInlineBase64Assets(
+  companyId: string,
+  doc: Record<string, any>
+): Array<{ assetId: string; sha256: string; dataUri: string; kind: 'logo' | 'ownerSignature' }> {
+  const assets: Array<{ assetId: string; sha256: string; dataUri: string; kind: 'logo' | 'ownerSignature' }> = [];
+  const candidates: Array<{ raw: unknown; kind: 'logo' | 'ownerSignature' }> = [
+    { raw: doc.business?.logoUrl, kind: 'logo' },
+    { raw: doc.business?.ownerSignature?.image, kind: 'ownerSignature' },
+  ];
+  for (const c of candidates) {
+    if (typeof c.raw === 'string' && c.raw.startsWith('data:image/') && c.raw.length > 512) {
+      const sha256 = crypto.createHash('sha256').update(c.raw).digest('hex');
+      assets.push({
+        assetId: `${companyId}_${sha256}`,
+        sha256,
+        dataUri: c.raw,
+        kind: c.kind,
+      });
+    }
+  }
+  return assets;
+}
+
 function canonicalize(val: unknown): unknown {
   if (val === null || val === undefined) return null;
   if (val instanceof Date) return val.toISOString();

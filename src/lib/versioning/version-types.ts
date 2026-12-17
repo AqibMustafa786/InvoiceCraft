@@ -19,6 +19,10 @@ export interface DocumentVersionMetadata {
   complianceSnapshotId?: string | null;
   localizationSnapshot?: Record<string, any> | null;
   signedAtVersion?: boolean;
+  assetRefs?: {
+    logoAssetId?: string | null;
+    ownerSignatureAssetId?: string | null;
+  };
 }
 
 export interface DocumentVersionSnapshot extends DocumentVersionMetadata {

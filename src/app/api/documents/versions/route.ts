@@ -26,6 +26,7 @@ const PostVersionSchema = z.discriminatedUnion('action', [
     documentId: z.string().min(1),
     companyId: z.string().optional(),
     targetVersionNumber: z.number().int().positive(),
+    expectedVersion: z.number().int().positive().optional(),
     reason: z.string().max(500).optional(),
     idempotencyKey: z.string().min(4).max(128).optional(),
   }),
@@ -50,22 +51,31 @@ export async function GET(req: NextRequest) {
   }
 
   if (fromVersion && toVersion) {
+    const fNum = Number(fromVersion);
+    const tNum = Number(toVersion);
+    if (!Number.isInteger(fNum) || fNum <= 0 || !Number.isInteger(tNum) || tNum <= 0) {
+      return NextResponse.json({ ok: false, error: 'Invalid version range parameters.' }, { status: 400 });
+    }
     const diffRes = await compareDocumentVersionsServer({
       companyId: authResult.actor.companyId,
       documentType,
       documentId,
-      fromVersion: Number(fromVersion),
-      toVersion: Number(toVersion),
+      fromVersion: fNum,
+      toVersion: tNum,
     });
     return NextResponse.json(diffRes, { status: diffRes.status });
   }
 
   if (versionParam) {
+    const vNum = Number(versionParam);
+    if (!Number.isInteger(vNum) || vNum <= 0) {
+      return NextResponse.json({ ok: false, error: 'Invalid version parameter.' }, { status: 400 });
+    }
     const histRes = await getHistoricalVersionForPdfServer({
       companyId: authResult.actor.companyId,
       documentType,
       documentId,
-      versionNumber: Number(versionParam),
+      versionNumber: vNum,
     });
     return NextResponse.json(histRes, { status: histRes.status });
   }
@@ -115,6 +125,7 @@ export async function POST(req: NextRequest) {
     documentType: parsed.data.documentType,
     documentId: parsed.data.documentId,
     targetVersionNumber: parsed.data.targetVersionNumber,
+    expectedVersion: parsed.data.expectedVersion,
     actor: authResult.actor,
     reason: parsed.data.reason,
     idempotencyKey: parsed.data.idempotencyKey,

@@ -6,6 +6,7 @@ import {
   buildCanonicalVersionContent,
   computeVersionContentHash,
   diffDocumentVersions,
+  extractInlineBase64Assets,
 } from '@/lib/versioning/version-diff';
 import { evaluateDocumentCompliance } from '@/lib/compliance/rule-engine';
 import type {
@@ -32,6 +33,10 @@ export function makeVersionDocId(
     .createHash('sha256')
     .update(`${companyId}:${documentType}:${documentId}:v${versionNumber}`)
     .digest('hex');
+}
+
+function hashVersionPayload(payload: Record<string, unknown>): string {
+  return crypto.createHash('sha256').update(JSON.stringify(payload)).digest('hex');
 }
 
 export async function commitDocumentVersionServer(params: {
@@ -67,16 +72,42 @@ export async function commitDocumentVersionServer(params: {
         .doc(
           crypto
             .createHash('sha256')
-            .update(`${companyId}:${params.documentType}:${params.documentId}:${cleanKey}`)
+            .update(`commit:${companyId}:${params.documentType}:${params.documentId}:${cleanKey}`)
             .digest('hex')
         )
     : null;
 
   try {
     return await db.runTransaction(async (tx) => {
+      // 1. Reads before writes
       const existingLock = lockRef ? await tx.get(lockRef) : null;
+      const docSnap = await tx.get(docRef);
+      if (!docSnap.exists) {
+        return { ok: false, status: 404, code: 'NOT_FOUND', error: 'Document not found in workspace.' };
+      }
+
+      const docData = docSnap.data() as Record<string, any>;
+      const canonicalContent = buildCanonicalVersionContent(params.documentType, docData);
+      const contentHash = computeVersionContentHash(canonicalContent);
+      const requestPayloadHash = hashVersionPayload({
+        action: 'commit',
+        companyId,
+        documentType: params.documentType,
+        documentId: params.documentId,
+        contentHash,
+        reason,
+      });
+
       if (existingLock?.exists) {
         const lockData = existingLock.data() as any;
+        if (lockData.payloadHash && lockData.payloadHash !== requestPayloadHash) {
+          return {
+            ok: false,
+            status: 409,
+            code: 'IDEMPOTENCY_CONFLICT',
+            error: 'Idempotency key already used with a different document state or reason.',
+          };
+        }
         return {
           ok: true,
           status: 200,
@@ -88,14 +119,7 @@ export async function commitDocumentVersionServer(params: {
         };
       }
 
-      const docSnap = await tx.get(docRef);
-      if (!docSnap.exists) {
-        return { ok: false, status: 404, code: 'NOT_FOUND', error: 'Document not found in workspace.' };
-      }
-
-      const docData = docSnap.data() as Record<string, any>;
       const currentVersion = Number(docData.documentVersion ?? docData.version ?? 0);
-
       if (
         params.expectedVersion !== undefined &&
         currentVersion > 0 &&
@@ -109,10 +133,6 @@ export async function commitDocumentVersionServer(params: {
         };
       }
 
-      const canonicalContent = buildCanonicalVersionContent(params.documentType, docData);
-      const contentHash = computeVersionContentHash(canonicalContent);
-
-      // Read prior version if any
       let prevSnapData: DocumentVersionSnapshot | null = null;
       if (currentVersion > 0) {
         const prevId = makeVersionDocId(companyId, params.documentType, params.documentId, currentVersion);
@@ -122,7 +142,12 @@ export async function commitDocumentVersionServer(params: {
         }
       }
 
-      // Meaningful change detection: skip creating duplicate version when canonical content unchanged
+      const inlineAssets = extractInlineBase64Assets(companyId, docData);
+      const existingAssets = await Promise.all(
+        inlineAssets.map((a) => tx.get(db.collection('document_version_assets').doc(a.assetId)))
+      );
+
+      // No-op check
       if (prevSnapData && prevSnapData.contentHash === contentHash) {
         const auditId = crypto.randomUUID();
         const nowIso = new Date().toISOString();
@@ -159,11 +184,25 @@ export async function commitDocumentVersionServer(params: {
           Number(docData.clientSignature.documentVersion) === nextVersion
       );
 
-      // Re-run compliance validation on every meaningful document version change
       const complianceEval = evaluateDocumentCompliance({
         documentType: params.documentType,
         document: docData,
         countryCode: docData.localization?.countryCode,
+      });
+
+      const assetRefs: NonNullable<DocumentVersionSnapshot['assetRefs']> = {};
+      inlineAssets.forEach((asset, idx) => {
+        if (asset.kind === 'logo') assetRefs.logoAssetId = asset.assetId;
+        if (asset.kind === 'ownerSignature') assetRefs.ownerSignatureAssetId = asset.assetId;
+        if (!existingAssets[idx]?.exists) {
+          tx.set(db.collection('document_version_assets').doc(asset.assetId), {
+            assetId: asset.assetId,
+            companyId,
+            sha256: asset.sha256,
+            dataUri: asset.dataUri,
+            createdAt: nowTs,
+          });
+        }
       });
 
       const snapshot: DocumentVersionSnapshot = {
@@ -183,6 +222,7 @@ export async function commitDocumentVersionServer(params: {
         complianceSnapshotId: docData.complianceSnapshotId || null,
         localizationSnapshot: docData.localization || null,
         signedAtVersion: signedOnThisVersion,
+        ...(Object.keys(assetRefs).length > 0 ? { assetRefs } : {}),
         canonicalContent: {
           ...canonicalContent,
           complianceValidationSummary: {
@@ -206,7 +246,6 @@ export async function commitDocumentVersionServer(params: {
         updatedAt: nowIso,
       };
 
-      // Critical: a new edited version must NOT silently inherit an old client signature as approval of new content
       if (
         docData.clientSignature?.signatureId &&
         Number(docData.clientSignature.documentVersion || 0) !== nextVersion
@@ -232,6 +271,7 @@ export async function commitDocumentVersionServer(params: {
 
       if (lockRef) {
         tx.set(lockRef, {
+          payloadHash: requestPayloadHash,
           created: true,
           noOp: false,
           versionSnapshot: snapshot,
@@ -261,12 +301,14 @@ export async function restoreDocumentVersionAsNewServer(params: {
   targetVersionNumber: number;
   actor: VerifiedWorkspaceActor;
   reason?: string;
+  expectedVersion?: number;
   idempotencyKey?: string;
 }): Promise<{
   ok: boolean;
   status: number;
   code: string;
   error?: string;
+  replayed?: boolean;
   restoredVersion?: DocumentVersionSnapshot;
 }> {
   const { db } = initializeAdminApp();
@@ -285,13 +327,52 @@ export async function restoreDocumentVersionAsNewServer(params: {
   );
   const restoreReason =
     params.reason?.trim() || `Restored content from version v${params.targetVersionNumber}`;
+  const cleanKey = params.idempotencyKey?.trim();
+  const payloadHash = hashVersionPayload({
+    action: 'restore',
+    companyId,
+    documentType: params.documentType,
+    documentId: params.documentId,
+    targetVersionNumber: params.targetVersionNumber,
+    reason: restoreReason,
+  });
+  const lockRef = cleanKey
+    ? db
+        .collection('version_idempotency')
+        .doc(
+          crypto
+            .createHash('sha256')
+            .update(`restore:${companyId}:${params.documentType}:${params.documentId}:${cleanKey}`)
+            .digest('hex')
+        )
+    : null;
 
   try {
     return await db.runTransaction(async (tx) => {
-      const [docSnap, targetSnap] = await Promise.all([
+      const [existingLock, docSnap, targetSnap] = await Promise.all([
+        lockRef ? tx.get(lockRef) : Promise.resolve(null),
         tx.get(docRef),
         tx.get(db.collection('document_versions').doc(targetVersionId)),
       ]);
+
+      if (existingLock?.exists) {
+        const lockData = existingLock.data() as any;
+        if (lockData.payloadHash !== payloadHash) {
+          return {
+            ok: false,
+            status: 409,
+            code: 'IDEMPOTENCY_CONFLICT',
+            error: 'Restore idempotency key already used for a different target version or reason.',
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          code: 'OK',
+          replayed: true,
+          restoredVersion: lockData.restoredVersion as DocumentVersionSnapshot,
+        };
+      }
 
       if (!docSnap.exists) {
         return { ok: false, status: 404, code: 'NOT_FOUND', error: 'Document not found in workspace.' };
@@ -307,9 +388,24 @@ export async function restoreDocumentVersionAsNewServer(params: {
 
       const currentDoc = docSnap.data() as Record<string, any>;
       const targetVersion = targetSnap.data() as DocumentVersionSnapshot;
-      const currentVersionNum = Number(currentDoc.documentVersion ?? currentDoc.version ?? 1);
-      const nextVersion = currentVersionNum + 1;
+      if (targetVersion.companyId !== companyId) {
+        return { ok: false, status: 403, code: 'FORBIDDEN', error: 'Cross-workspace restore forbidden.' };
+      }
 
+      const currentVersionNum = Number(currentDoc.documentVersion ?? currentDoc.version ?? 1);
+      if (
+        params.expectedVersion !== undefined &&
+        params.expectedVersion !== currentVersionNum
+      ) {
+        return {
+          ok: false,
+          status: 409,
+          code: 'VERSION_CONFLICT',
+          error: `Version conflict: expected v${params.expectedVersion}, found v${currentVersionNum}.`,
+        };
+      }
+
+      const nextVersion = currentVersionNum + 1;
       const restoredCanonical = targetVersion.canonicalContent;
       const restoredHash = computeVersionContentHash(restoredCanonical);
       const newVersionId = makeVersionDocId(
@@ -344,6 +440,7 @@ export async function restoreDocumentVersionAsNewServer(params: {
         complianceSnapshotId: targetVersion.complianceSnapshotId || null,
         localizationSnapshot: targetVersion.localizationSnapshot || null,
         signedAtVersion: false,
+        ...(targetVersion.assetRefs ? { assetRefs: targetVersion.assetRefs } : {}),
         canonicalContent: {
           ...restoredCanonical,
           complianceValidationSummary: {
@@ -361,7 +458,7 @@ export async function restoreDocumentVersionAsNewServer(params: {
         createdAtTs: nowTs,
       });
 
-      // Restore commercial fields ONLY — NEVER overwrite amountPaid, paymentSchedule.paidAmount, or historical signatures
+      // Restore commercial fields ONLY — NEVER overwrite amountPaid, paymentSchedule, or reactivate stale signatures
       const docUpdate: Record<string, any> = {
         client: restoredCanonical.client ?? currentDoc.client,
         lineItems: restoredCanonical.lineItems ?? currentDoc.lineItems,
@@ -375,6 +472,9 @@ export async function restoreDocumentVersionAsNewServer(params: {
         documentVersion: nextVersion,
         latestVersionHash: restoredHash,
         updatedAt: nowIso,
+        ...(currentDoc.clientSignature?.signatureId
+          ? { clientSignatureStaleForVersion: Number(currentDoc.clientSignature.documentVersion || 1) }
+          : {}),
       };
 
       tx.update(docRef, docUpdate);
@@ -394,7 +494,15 @@ export async function restoreDocumentVersionAsNewServer(params: {
         createdAt: nowIso,
       } satisfies DocumentVersionAuditEvent);
 
-      return { ok: true, status: 200, code: 'OK', restoredVersion: newSnapshot };
+      if (lockRef) {
+        tx.set(lockRef, {
+          payloadHash,
+          restoredVersion: newSnapshot,
+          createdAt: nowTs,
+        });
+      }
+
+      return { ok: true, status: 200, code: 'OK', replayed: false, restoredVersion: newSnapshot };
     });
   } catch (err: any) {
     console.error('[Versioning] Restore error:', err?.message || err);
@@ -444,6 +552,9 @@ export async function compareDocumentVersionsServer(params: {
 
   const fromData = fromSnap.data() as DocumentVersionSnapshot;
   const toData = toSnap.data() as DocumentVersionSnapshot;
+  if (fromData.companyId !== params.companyId || toData.companyId !== params.companyId) {
+    return { ok: false, status: 403, error: 'Forbidden cross-workspace version access.' };
+  }
 
   return {
     ok: true,
@@ -482,5 +593,26 @@ export async function getHistoricalVersionForPdfServer(params: {
   if (data.companyId !== params.companyId) {
     return { ok: false, status: 403, error: 'Forbidden cross-workspace version access.' };
   }
-  return { ok: true, status: 200, snapshot: data };
+
+  // Rehydrate deduplicated inline base64 assets if present and verify SHA-256 integrity
+  const rehydratedContent = JSON.parse(JSON.stringify(data.canonicalContent));
+  if (data.assetRefs?.logoAssetId) {
+    const assetSnap = await db.collection('document_version_assets').doc(data.assetRefs.logoAssetId).get();
+    if (assetSnap.exists) {
+      const assetData = assetSnap.data() as any;
+      const digest = crypto.createHash('sha256').update(String(assetData.dataUri || '')).digest('hex');
+      if (digest === assetData.sha256 && rehydratedContent.business) {
+        rehydratedContent.business.logoUrl = assetData.dataUri;
+      }
+    }
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    snapshot: {
+      ...data,
+      canonicalContent: rehydratedContent,
+    },
+  };
 }
