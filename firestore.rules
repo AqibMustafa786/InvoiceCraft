@@ -189,5 +189,22 @@ service cloud.firestore {
     match /lifecycle_idempotency/{lockId} {
       allow read, write: if false;
     }
+
+    // --- Immutable Compliance Snapshots, Overrides & Audit Events (Server / Admin SDK only) ---
+    match /compliance_snapshots/{snapshotId} {
+      allow read, write: if false;
+    }
+
+    match /compliance_overrides/{overrideId} {
+      allow read, write: if false;
+    }
+
+    match /compliance_audit_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /compliance_override_idempotency/{lockId} {
+      allow read, write: if false;
+    }
   }
 }
