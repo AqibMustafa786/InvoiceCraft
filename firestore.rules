@@ -106,7 +106,9 @@ service cloud.firestore {
           && !('amountPaid' in resource.data && resource.data.amountPaid > 0)
           && !('clientSignature' in resource.data && resource.data.clientSignature != null)
           && !('convertedInvoiceId' in resource.data && resource.data.convertedInvoiceId != null)
-          && !('revisionCount' in resource.data && resource.data.revisionCount > 0);
+          && !('revisionCount' in resource.data && resource.data.revisionCount > 0)
+          && !('latestApprovalRequestId' in resource.data && resource.data.latestApprovalRequestId != null)
+          && !('complianceSnapshotId' in resource.data && resource.data.complianceSnapshotId != null);
       }
 
       match /invoices/{docId} {
@@ -237,6 +239,19 @@ service cloud.firestore {
     }
 
     match /compliance_override_idempotency/{lockId} {
+      allow read, write: if false;
+    }
+
+    // --- Immutable Document Versions & Audit Events (Server / Admin SDK only) ---
+    match /document_versions/{versionId} {
+      allow read, write: if false;
+    }
+
+    match /document_version_audit_events/{eventId} {
+      allow read, write: if false;
+    }
+
+    match /version_idempotency/{lockId} {
       allow read, write: if false;
     }
   }
