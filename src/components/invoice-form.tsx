@@ -44,6 +44,7 @@ import { collection, query } from 'firebase/firestore';
 import { cn } from '@/lib/utils';
 import { CurrencyCombobox } from '@/components/ui/currency-combobox';
 import { CountrySelector } from '@/components/localization/country-selector';
+import { PakistanCompliancePanel } from '@/components/pakistan-compliance-panel';
 import { GlobalTaxDiscountPanel } from '@/components/global-tax-discount-panel';
 import { PaymentSchedulePanel } from '@/components/payment-schedule-panel';
 import { SmartClientSelector } from '@/components/smart-client-selector';
@@ -915,6 +916,16 @@ export function InvoiceForm({ invoice, setInvoice, accentColor, setAccentColor, 
                 <Label htmlFor="currency" className="text-xs">Currency (100+ ISO)</Label>
                 <CurrencyCombobox id="currency" value={invoice.currency} onChange={handleCurrencyChange} className="h-9 text-xs" />
               </div>
+              {invoice.localization?.countryCode === 'PK' && (
+                <div className="md:col-span-2 pt-2">
+                  <PakistanCompliancePanel
+                    document={invoice as any}
+                    onUpdateContext={(nextCtx) =>
+                      setInvoice((prev) => (prev ? ({ ...prev, complianceContext: nextCtx } as Invoice) : null))
+                    }
+                  />
+                </div>
+              )}
               <div className="space-y-2">
                 <Label htmlFor="language" className="text-xs">Invoice Language</Label>
                 <Select value={invoice.language} onValueChange={handleLanguageChange}>

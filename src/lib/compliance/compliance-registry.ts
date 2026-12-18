@@ -4,6 +4,7 @@ import type {
   ComplianceProfile,
   ComplianceRule,
 } from '@/lib/compliance/compliance-types';
+import { PAKISTAN_COMPLIANCE_RULES } from '@/lib/compliance/modules/pakistan/pakistan-rules';
 
 const ALL_DOC_TYPES: ComplianceDocumentType[] = ['invoice', 'estimate', 'quote', 'insurance'];
 
@@ -154,6 +155,7 @@ const BASELINE_RULES: ComplianceRule[] = [
 
 function buildProfileForCountry(countryCode: string): ComplianceProfile {
   const preset = COUNTRY_PRESETS[countryCode] || COUNTRY_PRESETS.INTL;
+  const isPakistan = preset.countryCode === 'PK';
   return {
     profileId: `compliance-${preset.countryCode.toLowerCase()}`,
     countryCode: preset.countryCode,
@@ -162,11 +164,15 @@ function buildProfileForCountry(countryCode: string): ComplianceProfile {
     effectiveFrom: '2026-01-01T00:00:00.000Z',
     status: 'active',
     applicableDocumentTypes: ALL_DOC_TYPES,
-    sourceName: 'InvoiceCraft Baseline Compliance Foundation',
+    sourceName: isPakistan
+      ? 'FBR (Sales Tax Act, 1990 s.23) & Provincial Services Authorities (PRA/SRB/KPRA/BRA)'
+      : 'InvoiceCraft Baseline Compliance Foundation',
+    sourceUrl: isPakistan ? 'https://www.fbr.gov.pk/' : undefined,
     lastVerifiedAt: '2026-12-18',
-    limitations:
-      'Foundation profile only: validates structural completeness and best-practice disclosures. Does not constitute statutory tax advice or legal compliance certification.',
-    rules: BASELINE_RULES,
+    limitations: isPakistan
+      ? 'Verifies FBR Section 23(1) registered invoice particulars and federal/provincial jurisdiction separation. Does not verify active FBR ATL status or apply hardcoded statutory tax/withholding rates.'
+      : 'Foundation profile only: validates structural completeness and best-practice disclosures. Does not constitute statutory tax advice or legal compliance certification.',
+    rules: isPakistan ? [...BASELINE_RULES, ...PAKISTAN_COMPLIANCE_RULES] : BASELINE_RULES,
   };
 }
 

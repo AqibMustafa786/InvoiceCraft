@@ -107,6 +107,7 @@ export function computeComplianceContentHash(document: Record<string, any>): str
     },
     summary: document.summary || null,
     localization: document.localization || null,
+    complianceContext: document.complianceContext || null,
   });
   return crypto.createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
