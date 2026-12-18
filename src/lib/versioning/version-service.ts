@@ -634,9 +634,12 @@ export async function getHistoricalVersionForPdfServer(params: {
     const assetSnap = await db.collection('document_version_assets').doc(data.assetRefs.logoAssetId).get();
     if (assetSnap.exists) {
       const assetData = assetSnap.data() as any;
-      const digest = crypto.createHash('sha256').update(String(assetData.dataUri || '')).digest('hex');
-      if (digest === assetData.sha256 && rehydratedContent.business) {
-        rehydratedContent.business.logoUrl = assetData.dataUri;
+      const rawUri = String(assetData.dataUri || '');
+      const isOwnedByWorkspace = assetData.companyId === params.companyId;
+      const isValidSizeAndType = rawUri.startsWith('data:image/') && rawUri.length <= 2_500_000;
+      const digest = crypto.createHash('sha256').update(rawUri).digest('hex');
+      if (isOwnedByWorkspace && isValidSizeAndType && digest === assetData.sha256 && rehydratedContent.business) {
+        rehydratedContent.business.logoUrl = rawUri;
       }
     }
   }

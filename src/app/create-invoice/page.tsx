@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo, ChangeEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { Invoice, LineItem, AuditLogEntry, Client } from '@/lib/types';
 import { InvoiceForm } from '@/components/invoice-form';
+import { DocumentVersionHistoryPanel } from '@/components/document-version-history-panel';
 import { ClientInvoicePreview } from '@/components/invoice-preview';
 import { Button } from '@/components/ui/button';
 import { Printer, Edit, FilePlus, LayoutDashboard, MoreVertical, Brush, X } from 'lucide-react';
@@ -895,6 +896,30 @@ export default function CreateInvoicePage() {
                 toast={toast}
                 onLogoUpload={handleLogoUpload}
                 isUploading={isUploading}
+              />
+              <DocumentVersionHistoryPanel
+                documentType="invoice"
+                documentId={invoice.id}
+                companyId={companyId}
+                currentVersion={(invoice as any).documentVersion}
+                onBeforeCommit={() => handleSaveDraft(true)}
+                onVersionRestored={(snap) => {
+                  const c = snap.canonicalContent;
+                  setInvoice((prev) =>
+                    prev
+                      ? ({
+                          ...prev,
+                          client: c.client ?? prev.client,
+                          lineItems: c.lineItems ?? prev.lineItems,
+                          summary: c.summary ?? prev.summary,
+                          termsAndConditions: c.termsAndConditions ?? prev.termsAndConditions,
+                          paymentInstructions: c.paymentInstructions ?? prev.paymentInstructions,
+                          currency: c.currency ?? prev.currency,
+                          documentVersion: snap.versionNumber,
+                        } as Invoice)
+                      : prev
+                  );
+                }}
               />
             </div>
           </div>

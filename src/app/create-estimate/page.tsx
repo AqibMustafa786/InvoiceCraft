@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { Estimate, LineItem, Quote, AuditLogEntry, Client } from '@/lib/types';
 import { DocumentForm } from '@/components/document-form';
+import { DocumentVersionHistoryPanel } from '@/components/document-version-history-panel';
 import { ClientDocumentPreview } from '@/components/document-preview';
 import { Button } from '@/components/ui/button';
 import { Printer, FilePlus, LayoutDashboard, Edit, Share2, Mail, Loader2, MoreVertical, Brush, X, ShieldCheck } from 'lucide-react';
@@ -906,6 +907,29 @@ export default function CreateEstimatePage() {
                 setTextColor={setTextColor}
                 toast={toast}
                 documentType="estimate"
+              />
+              <DocumentVersionHistoryPanel
+                documentType="estimate"
+                documentId={document?.id}
+                companyId={companyId}
+                currentVersion={(document as any)?.documentVersion}
+                onBeforeCommit={() => handleSaveDraft(true)}
+                onVersionRestored={(snap) => {
+                  const c = snap.canonicalContent;
+                  setDocument((prev) =>
+                    prev
+                      ? ({
+                          ...prev,
+                          client: c.client ?? prev.client,
+                          lineItems: c.lineItems ?? prev.lineItems,
+                          summary: c.summary ?? prev.summary,
+                          termsAndConditions: c.termsAndConditions ?? prev.termsAndConditions,
+                          currency: c.currency ?? prev.currency,
+                          documentVersion: snap.versionNumber,
+                        } as Estimate)
+                      : prev
+                  );
+                }}
               />
             </div>
           </div>

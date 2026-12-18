@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import type { InsuranceDocument, LineItem, AuditLogEntry, Client } from '@/lib/types';
 import { InsuranceForm } from '@/components/insurance-form';
+import { DocumentVersionHistoryPanel } from '@/components/document-version-history-panel';
 import { InsurancePreview } from '@/components/insurance-preview';
 import { Button } from '@/components/ui/button';
 import { Printer, FilePlus, LayoutDashboard, Brush, MoreVertical, Edit, History, Loader2, Copy, Archive, ShieldCheck, Share2, X } from 'lucide-react';
@@ -694,6 +695,32 @@ export default function CreateInsurancePage() {
                 textColor={textColor}
                 setTextColor={setTextColor}
                 toast={toast}
+              />
+              <DocumentVersionHistoryPanel
+                documentType="insurance"
+                documentId={document?.id}
+                companyId={companyId}
+                currentVersion={(document as any)?.documentVersion}
+                onBeforeCommit={async () => {
+                  await handleSaveDraft(true);
+                  return true;
+                }}
+                onVersionRestored={(snap) => {
+                  const c = snap.canonicalContent;
+                  setDocument((prev) =>
+                    prev
+                      ? ({
+                          ...prev,
+                          client: c.client ?? prev.client,
+                          lineItems: c.lineItems ?? prev.lineItems,
+                          summary: c.summary ?? prev.summary,
+                          termsAndConditions: c.termsAndConditions ?? prev.termsAndConditions,
+                          currency: c.currency ?? prev.currency,
+                          documentVersion: snap.versionNumber,
+                        } as InsuranceDocument)
+                      : prev
+                  );
+                }}
               />
             </div>
           </div>
