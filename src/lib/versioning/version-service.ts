@@ -80,6 +80,7 @@ export async function commitDocumentVersionServer(params: {
         )
     : null;
 
+  const operationNowIso = new Date().toISOString();
   try {
     return await db.runTransaction(async (tx) => {
       // 1. Reads before writes
@@ -163,6 +164,7 @@ export async function commitDocumentVersionServer(params: {
               actorUid: params.actor.uid,
               triggerEvent: 'version_committed',
               documentVersion: nextVersion,
+              fallbackNowIso: operationNowIso,
             });
 
       // No-op check
@@ -367,6 +369,7 @@ export async function restoreDocumentVersionAsNewServer(params: {
         )
     : null;
 
+  const restoreOpNowIso = new Date().toISOString();
   try {
     return await db.runTransaction(async (tx) => {
       const [existingLock, docSnap, targetSnap] = await Promise.all([
@@ -446,6 +449,7 @@ export async function restoreDocumentVersionAsNewServer(params: {
         triggerEvent: 'version_restored',
         countryCode: restoredCanonical.localization?.countryCode || currentDoc.localization?.countryCode,
         documentVersion: nextVersion,
+        fallbackNowIso: restoreOpNowIso,
       });
 
       const complianceEval = preparedCompliance.validation;

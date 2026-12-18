@@ -43,6 +43,7 @@ export async function prepareComplianceSnapshotInTx(
     triggerEvent: ComplianceSnapshotTrigger;
     countryCode?: string | null;
     documentVersion?: number;
+    fallbackNowIso?: string;
   }
 ): Promise<PreparedComplianceSnapshot> {
   const overridesSnap = await tx.get(
@@ -59,6 +60,7 @@ export async function prepareComplianceSnapshotInTx(
     document: params.documentData,
     countryCode: params.countryCode || params.documentData.localization?.countryCode,
     triggerEvent: params.triggerEvent,
+    fallbackNowIso: params.fallbackNowIso,
     activeOverrides,
   });
 

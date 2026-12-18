@@ -28,7 +28,8 @@ export function isRuleOverridable(rule: Pick<ComplianceRule, 'classification' | 
  */
 export function resolveDocumentEffectiveDate(
   document: Record<string, any>,
-  triggerEvent?: string
+  triggerEvent?: string,
+  fallbackNowIso?: string
 ): { effectiveDateUsed: string; effectiveDateSource: EffectiveDateSource } {
   const candidates: Array<{ source: EffectiveDateSource; value: unknown }> =
     triggerEvent === 'approved'
@@ -63,7 +64,10 @@ export function resolveDocumentEffectiveDate(
       return { effectiveDateUsed: parsed.toISOString(), effectiveDateSource: c.source };
     }
   }
-  return { effectiveDateUsed: new Date().toISOString(), effectiveDateSource: 'fallback_now' };
+  return {
+    effectiveDateUsed: fallbackNowIso || new Date().toISOString(),
+    effectiveDateSource: 'fallback_now',
+  };
 }
 
 function canonicalizeValue(val: unknown): unknown {
@@ -112,6 +116,7 @@ export function evaluateDocumentCompliance(params: {
   document: Record<string, any>;
   countryCode?: string | null;
   asOfDate?: Date | string | null;
+  fallbackNowIso?: string;
   triggerEvent?: string;
   profileVersion?: string | null;
   activeOverrides?: Pick<ComplianceOverride, 'ruleId'>[];
@@ -131,7 +136,7 @@ export function evaluateDocumentCompliance(params: {
         effectiveDateUsed: new Date(params.asOfDate).toISOString(),
         effectiveDateSource: 'explicit_asOfDate' as const,
       }
-    : resolveDocumentEffectiveDate(params.document, params.triggerEvent);
+    : resolveDocumentEffectiveDate(params.document, params.triggerEvent, params.fallbackNowIso);
   const { effectiveDateUsed, effectiveDateSource } = resolvedDate;
 
   const profile = resolveComplianceProfile({
