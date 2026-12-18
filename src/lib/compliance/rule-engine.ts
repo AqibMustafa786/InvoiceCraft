@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type {
   ComplianceDocumentType,
   ComplianceOverride,
@@ -88,8 +87,8 @@ function canonicalizeValue(val: unknown): unknown {
   return val;
 }
 
-export function computeComplianceContentHash(document: Record<string, any>): string {
-  const canonical = canonicalizeValue({
+export function canonicalizeComplianceInput(document: Record<string, any>): unknown {
+  return canonicalizeValue({
     documentType: document.documentType || null,
     invoiceNumber: document.invoiceNumber || null,
     estimateNumber: document.estimateNumber || null,
@@ -109,7 +108,6 @@ export function computeComplianceContentHash(document: Record<string, any>): str
     localization: document.localization || null,
     complianceContext: document.complianceContext || null,
   });
-  return crypto.createHash('sha256').update(JSON.stringify(canonical)).digest('hex');
 }
 
 export function evaluateDocumentCompliance(params: {

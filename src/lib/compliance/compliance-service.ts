@@ -3,10 +3,17 @@ import { Timestamp, type Firestore, type Transaction } from 'firebase-admin/fire
 import { initializeAdminApp } from '@/firebase/server';
 import type { VerifiedWorkspaceActor } from '@/lib/server-auth';
 import {
-  computeComplianceContentHash,
+  canonicalizeComplianceInput,
   evaluateDocumentCompliance,
   isRuleOverridable,
 } from '@/lib/compliance/rule-engine';
+
+export function computeComplianceContentHash(document: Record<string, any>): string {
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify(canonicalizeComplianceInput(document)))
+    .digest('hex');
+}
 import { resolveComplianceProfile } from '@/lib/compliance/compliance-registry';
 import type {
   ComplianceAuditEvent,
