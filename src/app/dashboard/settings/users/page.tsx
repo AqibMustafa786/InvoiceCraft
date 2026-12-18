@@ -75,17 +75,17 @@ export default function UsersSettingsPage() {
     const isLoading = isAuthLoading || isLoadingUsers;
 
     return (
-        <div className="space-y-6">
-            <div className="flex items-center justify-between">
+        <div className="space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                    <h3 className="text-lg font-medium">Employees & Roles</h3>
-                    <p className="text-sm text-muted-foreground">
+                    <h3 className="text-base font-semibold">Employees &amp; Roles</h3>
+                    <p className="text-xs text-muted-foreground">
                         Manage your team members and their workspace permissions.
                     </p>
                 </div>
                 {hasAccess(userProfile, 'manage:employees') && (
-                    <Button onClick={() => { setEditingUser(null); setIsInviteOpen(true); }} className="rounded-full shadow-lg">
-                        <UserPlus className="mr-2 h-4 w-4" /> Add Employee
+                    <Button size="sm" onClick={() => { setEditingUser(null); setIsInviteOpen(true); }} className="h-8 text-xs rounded-full shadow-sm self-start sm:self-auto">
+                        <UserPlus className="mr-1.5 h-3.5 w-3.5" /> Add Employee
                     </Button>
                 )}
             </div>

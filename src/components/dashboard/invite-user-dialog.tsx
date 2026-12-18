@@ -292,15 +292,15 @@ export function InviteUserDialog({ open, onOpenChange, onUserInvited, user: edit
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl bg-card/95 backdrop-blur-sm">
-        <DialogHeader>
-          <DialogTitle className="text-xl">
+      <DialogContent className="sm:max-w-lg bg-card/95 backdrop-blur-sm p-5">
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="text-base font-semibold">
             {inviteLink ? 'Invitation Link' : (isNewUser ? 'Invite New Employee' : `Edit ${editingUser?.name}`)}
           </DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="text-xs">
             {inviteLink
               ? 'Share this link with the employee to allow them to join your company.'
-              : (isNewUser ? 'Enter the employee\'s details and set their permissions.' : 'Update the details and permissions for this employee.')}
+              : (isNewUser ? 'Enter employee details and assign workspace permissions.' : 'Update employee details and permissions.')}
           </DialogDescription>
         </DialogHeader>
 
@@ -344,23 +344,23 @@ export function InviteUserDialog({ open, onOpenChange, onUserInvited, user: edit
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-[70vh] pr-6 -mr-6">
+          <ScrollArea className="max-h-[65vh] pr-3 -mr-3">
             <Form {...form}>
-              <form className="space-y-6 px-1" onSubmit={form.handleSubmit(onSubmit)}>
+              <form className="space-y-4 px-0.5" onSubmit={form.handleSubmit(onSubmit)}>
                 {/* Hidden UID field */}
                 <input type="hidden" {...form.register('uid')} />
 
-                <div className="flex items-center gap-4 py-2 border-b border-white/10">
-                  <Avatar className="h-16 w-16">
+                <div className="flex items-center gap-3 pb-3 border-b border-border/60">
+                  <Avatar className="h-11 w-11">
                     <AvatarImage src={avatarPreview || ''} />
-                    <AvatarFallback>{form.watch('name')?.charAt(0) || 'E'}</AvatarFallback>
+                    <AvatarFallback className="text-xs">{form.watch('name')?.charAt(0) || 'E'}</AvatarFallback>
                   </Avatar>
-                  <div className="flex-1 space-y-1">
-                    <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Profile Picture</Label>
-                    <div className="flex gap-2">
-                      <Button asChild variant="outline" size="sm" className="h-8">
+                  <div className="flex-1 flex items-center justify-between gap-2">
+                    <Label className="text-[11px] font-medium text-muted-foreground">Profile Photo (Optional)</Label>
+                    <div>
+                      <Button asChild variant="outline" size="sm" className="h-7 text-xs px-2.5">
                         <label htmlFor="avatar-upload" className="cursor-pointer">
-                          {isUploading ? <Loader2 className="mr-2 h-3 w-3 animate-spin" /> : <UploadCloud className="mr-2 h-3 w-3" />}
+                          {isUploading ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : <UploadCloud className="mr-1.5 h-3 w-3" />}
                           {isUploading ? 'Uploading...' : 'Upload'}
                         </label>
                       </Button>
@@ -369,88 +369,83 @@ export function InviteUserDialog({ open, onOpenChange, onUserInvited, user: edit
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <FormField control={form.control} name="name" render={({ field }) => (
-                    <FormItem><FormLabel>Full Name</FormLabel><FormControl><Input placeholder="John Doe" {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem className="space-y-1"><FormLabel className="text-xs">Full Name</FormLabel><FormControl><Input className="h-8 text-xs" placeholder="John Doe" {...field} /></FormControl><FormMessage className="text-[11px]" /></FormItem>
                   )} />
                   <FormField control={form.control} name="email" render={({ field }) => (
-                    <FormItem><FormLabel>Email Address</FormLabel><FormControl><Input placeholder="john@example.com" type="email" {...field} disabled={!isNewUser} /></FormControl><FormMessage /></FormItem>
+                    <FormItem className="space-y-1"><FormLabel className="text-xs">Email Address</FormLabel><FormControl><Input className="h-8 text-xs" placeholder="john@example.com" type="email" {...field} disabled={!isNewUser} /></FormControl><FormMessage className="text-[11px]" /></FormItem>
                   )} />
                   <FormField control={form.control} name="phone" render={({ field }) => (
-                    <FormItem><FormLabel>Phone (Optional)</FormLabel><FormControl><Input placeholder="+1 234 567 890" type="tel" {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem className="space-y-1"><FormLabel className="text-xs">Phone (Optional)</FormLabel><FormControl><Input className="h-8 text-xs" placeholder="+1 234 567 890" type="tel" {...field} /></FormControl><FormMessage className="text-[11px]" /></FormItem>
                   )} />
                   <FormField control={form.control} name="role" render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>App Role</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormItem className="space-y-1">
+                      <FormLabel className="text-xs">App Role</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a role for the employee" />
+                          <SelectTrigger className="h-8 text-xs">
+                            <SelectValue placeholder="Select role" />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="admin">Admin (Full Access)</SelectItem>
-                          <SelectItem value="employee">Staff (Create & Edit)</SelectItem>
-                          <SelectItem value="viewer">Viewer (Read-only)</SelectItem>
+                          <SelectItem value="admin" className="text-xs">Admin (Full Access)</SelectItem>
+                          <SelectItem value="employee" className="text-xs">Staff (Create &amp; Edit)</SelectItem>
+                          <SelectItem value="viewer" className="text-xs">Viewer (Read-only)</SelectItem>
                         </SelectContent>
                       </Select>
-                      <FormMessage />
+                      <FormMessage className="text-[11px]" />
                     </FormItem>
                   )} />
                 </div>
 
-                <div className="space-y-4 pt-4 border-t border-white/10">
+                <div className="space-y-2.5 pt-2 border-t border-border/60">
                   <div className="flex items-center justify-between">
-                    <Label className="text-sm font-bold flex items-center gap-2">
-                      <ShieldCheck className="h-4 w-4 text-primary" />
-                      Granular Permissions
+                    <Label className="text-xs font-semibold flex items-center gap-1.5">
+                      <ShieldCheck className="h-3.5 w-3.5 text-primary" />
+                      Permissions ({form.watch('permissions')?.length || 0})
                     </Label>
-                    <span className="text-[10px] uppercase font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full">Override Default Role Access</span>
+                    <span className="text-[10px] text-muted-foreground">Auto-set by role · customizable</span>
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 bg-muted/30 p-4 rounded-xl border border-white/5">
+                  <div className="bg-muted/30 p-3 rounded-xl border border-border/60 max-h-40 overflow-y-auto">
                     <FormField
                       control={form.control}
                       name="permissions"
                       render={() => (
-                        <FormItem className="col-span-full">
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
+                        <FormItem>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-y-2 gap-x-3">
                             {GRANULAR_PERMISSIONS.map((permission) => (
                               <FormField
                                 key={permission.id}
                                 control={form.control}
                                 name="permissions"
-                                render={({ field }) => {
-                                  return (
-                                    <FormItem
-                                      key={permission.id}
-                                      className="flex flex-row items-start space-x-3 space-y-0"
-                                    >
-                                      <FormControl>
-                                        <Checkbox
-                                          checked={field.value?.includes(permission.id)}
-                                          onCheckedChange={(checked) => {
-                                            return checked
-                                              ? field.onChange([...field.value, permission.id])
-                                              : field.onChange(
+                                render={({ field }) => (
+                                  <FormItem
+                                    key={permission.id}
+                                    title={permission.description}
+                                    className="flex flex-row items-center space-x-2 space-y-0"
+                                  >
+                                    <FormControl>
+                                      <Checkbox
+                                        className="h-3.5 w-3.5"
+                                        checked={field.value?.includes(permission.id)}
+                                        onCheckedChange={(checked) => {
+                                          return checked
+                                            ? field.onChange([...field.value, permission.id])
+                                            : field.onChange(
                                                 field.value?.filter(
                                                   (value) => value !== permission.id
                                                 )
-                                              )
-                                          }}
-                                        />
-                                      </FormControl>
-                                      <div className="space-y-1 leading-none">
-                                        <FormLabel className="text-sm font-medium">
-                                          {permission.label}
-                                        </FormLabel>
-                                        <p className="text-[10px] text-muted-foreground">
-                                          {permission.description}
-                                        </p>
-                                      </div>
-                                    </FormItem>
-                                  )
-                                }}
+                                              );
+                                        }}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="text-xs font-normal cursor-pointer leading-tight">
+                                      {permission.label}
+                                    </FormLabel>
+                                  </FormItem>
+                                )}
                               />
                             ))}
                           </div>
@@ -466,12 +461,12 @@ export function InviteUserDialog({ open, onOpenChange, onUserInvited, user: edit
         )}
 
         {!inviteLink && (
-          <DialogFooter className="mt-auto pt-4 gap-2">
+          <DialogFooter className="mt-2 pt-3 border-t border-border/60 gap-2">
             <DialogClose asChild>
-              <Button type="button" variant="outline">Cancel</Button>
+              <Button type="button" variant="outline" size="sm" className="h-8 text-xs">Cancel</Button>
             </DialogClose>
-            <Button type="submit" disabled={isSaving} onClick={form.handleSubmit(onSubmit)}>
-              {isSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+            <Button type="submit" size="sm" className="h-8 text-xs" disabled={isSaving} onClick={form.handleSubmit(onSubmit)}>
+              {isSaving ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Send className="mr-1.5 h-3.5 w-3.5" />}
               {isSaving ? (isNewUser ? 'Sending...' : 'Saving...') : (isNewUser ? 'Send Invitation' : 'Save Changes')}
             </Button>
           </DialogFooter>
