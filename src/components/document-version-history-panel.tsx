@@ -118,6 +118,10 @@ export function DocumentVersionHistoryPanel({
     void loadVersions();
   }, [loadVersions]);
 
+  useEffect(() => {
+    saveIdempotencyRef.current = null;
+  }, [changeReason, documentId]);
+
   const handleSaveVersion = async () => {
     if (!user || !documentId || !companyId || isSavingVersion) return;
     setIsSavingVersion(true);
@@ -151,7 +155,9 @@ export function DocumentVersionHistoryPanel({
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        saveIdempotencyRef.current = null;
+        if (res.status === 409) {
+          saveIdempotencyRef.current = null;
+        }
         toast({
           title: data.code === 'VERSION_CONFLICT' ? 'Version Conflict' : 'Version Save Failed',
           description: data.error || 'Could not save document version.',
@@ -247,7 +253,9 @@ export function DocumentVersionHistoryPanel({
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        restoreIdempotencyRef.current = null;
+        if (res.status === 409) {
+          restoreIdempotencyRef.current = null;
+        }
         toast({
           title: 'Restore Failed',
           description: data.error || 'Could not restore historical version.',

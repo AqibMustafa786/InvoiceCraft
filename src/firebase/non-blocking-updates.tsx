@@ -69,6 +69,7 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
     } catch (innerError) {
       console.error("Error emitting permission-error:", innerError);
     }
+    throw error;
   })
 }
 
