@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import {
   History,
@@ -9,7 +9,7 @@ import {
   RotateCcw,
   Download,
   Loader2,
-  ShieldCheck,
+  RefreshCw,
   AlertTriangle,
   PenTool,
   CheckCircle2,
@@ -84,6 +84,8 @@ export function DocumentVersionHistoryPanel({
   const [restoreTarget, setRestoreTarget] = useState<DocumentVersionSnapshot | null>(null);
   const [isRestoring, setIsRestoring] = useState(false);
   const [downloadingVersion, setDownloadingVersion] = useState<number | null>(null);
+  const saveIdempotencyRef = useRef<string | null>(null);
+  const restoreIdempotencyRef = useRef<string | null>(null);
 
   const loadVersions = useCallback(async () => {
     if (!user || !documentId || !companyId) return;
@@ -117,8 +119,11 @@ export function DocumentVersionHistoryPanel({
   }, [loadVersions]);
 
   const handleSaveVersion = async () => {
-    if (!user || !documentId || !companyId) return;
+    if (!user || !documentId || !companyId || isSavingVersion) return;
     setIsSavingVersion(true);
+    if (!saveIdempotencyRef.current) {
+      saveIdempotencyRef.current = crypto.randomUUID();
+    }
     try {
       if (onBeforeCommit) {
         const savedOk = await onBeforeCommit();
@@ -141,11 +146,12 @@ export function DocumentVersionHistoryPanel({
           companyId,
           changeReason: changeReason.trim() || 'Manual version snapshot',
           ...(currentVersion && currentVersion > 0 ? { expectedVersion: currentVersion } : {}),
-          idempotencyKey: `ver-${documentId}-${Date.now()}`,
+          idempotencyKey: saveIdempotencyRef.current,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
+        saveIdempotencyRef.current = null;
         toast({
           title: data.code === 'VERSION_CONFLICT' ? 'Version Conflict' : 'Version Save Failed',
           description: data.error || 'Could not save document version.',
@@ -153,6 +159,7 @@ export function DocumentVersionHistoryPanel({
         });
         return;
       }
+      saveIdempotencyRef.current = null;
       if (data.noOp) {
         toast({
           title: 'No Meaningful Changes',
@@ -212,8 +219,11 @@ export function DocumentVersionHistoryPanel({
   };
 
   const handleConfirmRestore = async () => {
-    if (!user || !documentId || !companyId || !restoreTarget) return;
+    if (!user || !documentId || !companyId || !restoreTarget || isRestoring) return;
     setIsRestoring(true);
+    if (!restoreIdempotencyRef.current) {
+      restoreIdempotencyRef.current = crypto.randomUUID();
+    }
     try {
       const token = await user.getIdToken();
       const latestVer =
@@ -232,11 +242,12 @@ export function DocumentVersionHistoryPanel({
           targetVersionNumber: restoreTarget.versionNumber,
           ...(latestVer ? { expectedVersion: latestVer } : {}),
           reason: `Restored from v${restoreTarget.versionNumber}`,
-          idempotencyKey: `restore-${documentId}-v${restoreTarget.versionNumber}-${Date.now()}`,
+          idempotencyKey: restoreIdempotencyRef.current,
         }),
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
+        restoreIdempotencyRef.current = null;
         toast({
           title: 'Restore Failed',
           description: data.error || 'Could not restore historical version.',
@@ -244,6 +255,7 @@ export function DocumentVersionHistoryPanel({
         });
         return;
       }
+      restoreIdempotencyRef.current = null;
       toast({
         title: `Restored as v${data.restoredVersion?.versionNumber}`,
         description: `Created new version v${data.restoredVersion?.versionNumber} from v${restoreTarget.versionNumber}. Financial ledger & historical approvals preserved.`,
@@ -328,9 +340,21 @@ export function DocumentVersionHistoryPanel({
           />
           <Button
             type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => void loadVersions()}
+            disabled={isLoading}
+            aria-label="Refresh version history"
+            className="h-8 w-8"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          </Button>
+          <Button
+            type="button"
             size="sm"
             onClick={handleSaveVersion}
             disabled={isSavingVersion}
+            aria-label="Save document version"
             className="h-8 text-xs"
           >
             {isSavingVersion ? (
@@ -459,6 +483,31 @@ export function DocumentVersionHistoryPanel({
               Server-verified commercial &amp; compliance diff between historical snapshots.
             </DialogDescription>
           </DialogHeader>
+          {versions.length >= 2 && (
+            <div className="flex items-center gap-2 text-xs pb-1">
+              <select
+                aria-label="Compare from version"
+                value={compareFrom}
+                onChange={(e) => void handleCompare(Number(e.target.value), compareTo)}
+                className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+              >
+                {versions.map((v) => (
+                  <option key={v.versionId} value={v.versionNumber}>v{v.versionNumber}</option>
+                ))}
+              </select>
+              <span>→</span>
+              <select
+                aria-label="Compare to version"
+                value={compareTo}
+                onChange={(e) => void handleCompare(compareFrom, Number(e.target.value))}
+                className="h-8 rounded-md border border-border bg-background px-2 text-xs"
+              >
+                {versions.map((v) => (
+                  <option key={v.versionId} value={v.versionNumber}>v{v.versionNumber}</option>
+                ))}
+              </select>
+            </div>
+          )}
           {isComparing ? (
             <div className="flex items-center gap-2 py-6 text-xs text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" /> Computing version diff...

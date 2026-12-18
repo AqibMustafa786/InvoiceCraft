@@ -55,7 +55,7 @@ export function setDocumentNonBlocking(docRef: DocumentReference, data: any, opt
     preparedData.userId = data.userId;
   }
 
-  setDoc(docRef, preparedData, options).catch(error => {
+  return setDoc(docRef, preparedData, options).catch(error => {
     console.error("Firestore setDoc error:", error);
     try {
       errorEmitter.emit(
